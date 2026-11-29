@@ -37,6 +37,8 @@ Show the owner the output. For each file marked `edited` or `removed`, the repo 
 
 Then run `kit.sh apply` with the same groups, plus `--confirm <dest>` for each file the owner said yes to. Apply writes the copy and seed files and refreshes the stamp.
 
+With the parallel group, add `.claude/worktrees/` to the repo's `.gitignore` if it isn't there, because `claude -w` creates its worktrees in that folder. Check that every env file the app needs locally is listed in `.worktreeinclude` and is gitignored. Only files that are both get copied into a new worktree.
+
 ## 3. Settings
 
 Start from `kit/settings.json`, plus `kit/settings.parallel.json` for the parallel group. Fill in the placeholders:
