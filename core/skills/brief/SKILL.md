@@ -10,7 +10,7 @@ Follow [the workflow](../../workflow.md): [the risk tiers](../../workflow.md#ris
 
 The ask: `$ARGUMENTS`
 
-Write the brief first, every time, even for a trivial ask. Then stop. Don't change any code before the brief is written. Start the work only after the owner says go, or right after the brief if the ask itself said to go ahead (for example "fix it").
+Your first output, before any edit, is the brief. That holds for a trivial ask too, where the brief is just three lines: **Tier**, **Done check** and **Route**. Then stop. Don't change any code before the brief is written. Start the work only after the owner says go, or right after the brief if the ask itself said to go ahead (for example "fix it").
 
 ## 1. Read what the repo says
 
@@ -59,7 +59,7 @@ Use this shape:
 **Review:** <see step 4>
 ```
 
-The done check must be one command someone can paste into a terminal. It must fail now, and pass only when the work is done:
+The done check must be one command someone can paste into a terminal in a fresh checkout of the repo. So it can use only files that are in the repo, or that the work itself adds (such as a new test), and never a scratch file in `/tmp`. It must fail now, and pass only when the work is done:
 
 - For a bug, it reproduces the bug. Run it now when it's cheap to, and quote the failing output under the check.
 - For new behavior, it's the test or driver run that will cover it, written first and watched failing (red, then green).
