@@ -1,0 +1,14 @@
+{
+  "name": "cyberdeck",
+  "description": "A workflow kit for building software with coding agents.",
+  "owner": {
+    "name": "AGrupper"
+  },
+  "plugins": [
+    {
+      "name": "cyberdeck",
+      "source": "./",
+      "description": "Make one coding agent trustworthy through verification, take the human out of the checking, and only then scale up."
+    }
+  ]
+}

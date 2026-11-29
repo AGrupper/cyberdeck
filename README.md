@@ -2,11 +2,11 @@
 
 My own workflow kit for building software with coding agents: a lot of output, at very high quality.
 
-**Status:** empty. The plan comes next, in `PLAN.md`.
+**Status:** skeleton. The plugin installs, but its four skills are stubs. The plan is in `PLAN.md`.
 
 ## What it will be
 
-- **A harness-neutral core** (`core/`): skills (`SKILL.md`), agents, principles and per-repo templates.
+- **A harness-neutral core** (`core/`): the workflow rules and the skills, as plain markdown in the open `SKILL.md` format. Claude Code formats such as agents, hooks and settings live in `harness/claude-code/`.
 - **Thin adapters for each agent harness** (`harness/`), starting with Claude Code and installable as a plugin:
 
   ```bash
