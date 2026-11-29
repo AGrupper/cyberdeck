@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(__TEST__ *)",
+      "Bash(__TYPECHECK__ *)",
+      "Bash(__LINT__ *)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git show *)"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "Bash(__DEPLOY__ *)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.local)",
+      "Read(./.env.*.local)",
+      "Read(./**/*.pem)",
+      "Read(./**/*.key)"
+    ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "network": {
+      "allowLocalBinding": true
+    },
+    "filesystem": {
+      "denyRead": ["./.env", "./.env.local"],
+      "denyWrite": [
+        "./.claude/settings.json",
+        "./.claude/hooks",
+        "./.claude/cyberdeck.json",
+        "./.github/workflows"
+      ]
+    }
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/protect-paths.sh '.claude/settings.json' '.claude/settings.local.json' '.claude/hooks/*' '.claude/cyberdeck.json' '.github/workflows/*' __PROTECTED__",
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/format-on-edit.sh __FORMAT__"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/stop-check.sh __TYPECHECK__",
+            "timeout": 120
+          }
+        ]
+      }
+    ]
+  },
+  "enabledPlugins": {
+    "cyberdeck@cyberdeck": true
+  },
+  "extraKnownMarketplaces": {
+    "cyberdeck": {
+      "source": { "source": "github", "repo": "AGrupper/cyberdeck" }
+    }
+  }
+}

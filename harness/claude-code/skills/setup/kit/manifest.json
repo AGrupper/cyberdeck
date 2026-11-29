@@ -1,0 +1,19 @@
+{
+  "about": "Every file the setup skill can write into a target repo. src is relative to this folder, dest to the target repo root. mode: copy = tracked in the stamp and updated by kit.sh; seed = written once if missing, then owned by the repo; merge = the setup skill merges it by hand. group: core is always installed; parallel and github only when asked.",
+  "files": [
+    { "src": "CLAUDE.md.sections.md", "dest": "CLAUDE.md", "mode": "merge", "group": "core" },
+    { "src": "settings.json", "dest": ".claude/settings.json", "mode": "merge", "group": "core" },
+    { "src": "hooks/protect-paths.sh", "dest": ".claude/hooks/protect-paths.sh", "mode": "copy", "group": "core" },
+    { "src": "hooks/format-on-edit.sh", "dest": ".claude/hooks/format-on-edit.sh", "mode": "copy", "group": "core" },
+    { "src": "hooks/stop-check.sh", "dest": ".claude/hooks/stop-check.sh", "mode": "copy", "group": "core" },
+    { "src": "agents/reviewer.md", "dest": ".claude/agents/reviewer.md", "mode": "copy", "group": "core" },
+    { "src": "agents/log-reader.md", "dest": ".claude/agents/log-reader.md", "mode": "copy", "group": "core" },
+    { "src": "pull_request_template.md", "dest": ".github/pull_request_template.md", "mode": "seed", "group": "core" },
+    { "src": "escaped-bugs.md", "dest": "docs/escaped-bugs.md", "mode": "seed", "group": "core" },
+    { "src": "settings.parallel.json", "dest": ".claude/settings.json", "mode": "merge", "group": "parallel" },
+    { "src": "hooks/session-start-cloud.sh", "dest": ".claude/hooks/session-start-cloud.sh", "mode": "copy", "group": "parallel" },
+    { "src": "worktreeinclude", "dest": ".worktreeinclude", "mode": "seed", "group": "parallel" },
+    { "src": "workflows/claude.yml", "dest": ".github/workflows/claude.yml", "mode": "copy", "group": "github" },
+    { "src": "workflows/code-review.yml", "dest": ".github/workflows/code-review.yml", "mode": "copy", "group": "github" }
+  ]
+}

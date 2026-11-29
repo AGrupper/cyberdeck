@@ -1,0 +1,4 @@
+# Files `claude -w` copies into each new worktree. Gitignore syntax.
+# Only files that are also gitignored are copied, so tracked files are never duplicated.
+.env
+.env.local
