@@ -24,6 +24,9 @@
   },
   "sandbox": {
     "enabled": true,
+    "network": {
+      "allowLocalBinding": true
+    },
     "filesystem": {
       "denyRead": ["./.env", "./.env.local"],
       "denyWrite": [

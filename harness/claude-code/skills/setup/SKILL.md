@@ -22,7 +22,7 @@ Find each of these, and note where you found it:
 
 - **Commands**: install, start, test, typecheck, lint, format, deploy. Use the exact commands the repo defines, such as `package.json` scripts, a Makefile or CI steps. Run test, typecheck and lint once each. Record whether each one exits 0, and how long typecheck takes. If typecheck takes more than about 30 seconds, look for a faster check for the Stop hook.
 - **Secret files**: gitignored env files (`.env`, `.env.local`, `.dev.vars`), key files, and credentials. Don't open them. Listing their names is enough.
-- **High paths**: auth, payments, anything that stores or deletes user data, migrations, deploy and infra config, and code that much other code depends on. Give each one a reason.
+- **High paths**: where a bug becomes a security hole, lost or leaked data, or an outage that's hard to undo. That means auth and secrets handling, payments, code that writes or deletes persisted user data, migrations, and deploy and infra config. Give each one a reason. Keep the list short. An in-memory store, the route table or a module many files import isn't High on that ground alone. If most of the code ends up High, the tiers stop meaning anything, so cut the list back.
 - **What's already there**: `CLAUDE.md`, `.claude/`, and `.github/`. Keep what the repo has. Merge into it rather than replacing it.
 
 ## 2. Plan, and get a yes for edited files
@@ -52,7 +52,7 @@ Merge the result into the repo's `.claude/settings.json` if it has one. Keep eve
 bash "${CLAUDE_SKILL_DIR}/scripts/kit.sh" put "$PWD" .claude/settings.json <temp-file>
 ```
 
-`put` refuses invalid JSON and any leftover `__PLACEHOLDER__`. Use `put` rather than editing the file directly, because the protect-paths hook refuses edits to `.claude/settings.json` once it's installed.
+`put` refuses invalid JSON and any leftover `__PLACEHOLDER__`. The kit's sandbox allows local port binding (`sandbox.network.allowLocalBinding`), because test suites that start a server hang without it. Keep that setting. Use `put` rather than editing the file directly, because the protect-paths hook refuses edits to `.claude/settings.json` once it's installed.
 
 ## 4. CLAUDE.md
 
