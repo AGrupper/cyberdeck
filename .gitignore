@@ -4,3 +4,4 @@ node_modules/
 .env.*
 PLAN.local.md
 .privacy-patterns
+!.env.example
