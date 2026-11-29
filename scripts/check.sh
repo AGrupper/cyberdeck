@@ -134,7 +134,7 @@ check_kit() {
 	bad=$(jq -r '[.files[] | select(.mode != "merge") | .dest] | group_by(.) | map(select(length > 1) | .[0]) | .[]' "$m")
 	[ -z "$bad" ] || { printf 'two kit files write %s\n' $bad; rc=1; }
 	bad=$(comm -3 <(jq -r '.files[].src' "$m" | sort) <(cd "$kitdir" && find . -type f ! -name manifest.json | sed 's|^\./||' | sort))
-	[ -z "$bad" ] || { printf '%s\n' "$bad" | sed 's/^\t/on disk but not in the manifest: /; t; s/^/in the manifest but not on disk: /'; rc=1; }
+	[ -z "$bad" ] || { printf '%s\n' "$bad" | awk '{ if (sub(/^\t/, "")) print "on disk but not in the manifest: " $0; else print "in the manifest but not on disk: " $0 }'; rc=1; }
 	for f in "$kitdir"/settings*.json; do
 		jq -e 'type == "object"' "$f" > /dev/null 2>&1 || { echo "$f isn't a JSON object"; rc=1; continue; }
 		for hook in $(jq -r '.. | .command? // empty' "$f" | grep -o '\.claude/hooks/[A-Za-z0-9._-]*\.sh'); do
