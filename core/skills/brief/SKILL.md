@@ -10,7 +10,7 @@ Follow [the workflow](../../workflow.md): [the risk tiers](../../workflow.md#ris
 
 The ask: `$ARGUMENTS`
 
-Write the brief and stop. Don't change any code. Start the work only after the owner says go, or right away if the ask itself said to go ahead.
+Write the brief first, every time, even for a trivial ask. Then stop. Don't change any code before the brief is written. Start the work only after the owner says go, or right after the brief if the ask itself said to go ahead (for example "fix it").
 
 ## 1. Read what the repo says
 

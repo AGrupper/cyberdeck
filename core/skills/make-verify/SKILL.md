@@ -63,7 +63,9 @@ Run each of these, and keep the real output:
 
 1. **Five runs, one verdict.** Run the driver five times in a row. All five must give the same rows and the same exit code. If they don't, find the cause and fix the driver or the app, then run five again. Never add retries or sleeps to make the runs agree.
 2. **Nothing left behind.** After each run, nothing is listening on the app's port, for example `lsof -nP -iTCP:<port> -sTCP:LISTEN` prints nothing, and no app process is still running.
-3. **It catches a break.** Break one listed feature on purpose with a small edit to the app code. Run the driver. That feature's row must say `FAIL`, and the exit code must be non-zero. Undo the edit with `git checkout -- <file>`, then run once more and confirm every row passes.
+3. **It catches a break.** Pick a feature whose row passes. Break it on purpose with a small edit to the app code. Run the driver. That feature's row must say `FAIL`, and the exit code must be non-zero. Undo the edit with `git checkout -- <file>`, then run once more and confirm every row passes.
+
+A row that fails on the unchanged app is a finding, not a driver bug. Confirm it by hand, report it to the owner, and keep the row as it is. Never loosen a check so that it passes. The five runs then have to agree on that row's `FAIL`.
 
 If one of these keeps failing after three rounds of fixes, stop and report what you saw.
 
@@ -75,3 +77,4 @@ Give a table of claim → evidence → confidence for the three checks in step 5
 
 - A driver that only checks status codes misses most real bugs. Check the values in the body, and read data back after you write it.
 - Background processes started without their own process group survive `kill $pid`. Use `set -m`, `setsid`, or kill the process group.
+- Claude Code asks before each write under `.claude/`, even when edits are auto-accepted. Write the skill in place at `.claude/skills/verify/`, and let the owner approve those writes. Don't build it somewhere else and copy it over.
