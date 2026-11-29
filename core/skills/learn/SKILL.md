@@ -12,7 +12,7 @@ What happened: `$ARGUMENTS`
 
 If that's `weekly`, skip to [Weekly](#weekly). Otherwise, start at step 1.
 
-The log is `.claude/escaped-bugs.md`. If it's missing, create it with the three tables that `/cyberdeck:setup` seeds: Escaped bugs, Corrections seen once, and Corrections turned into checks.
+The log is `docs/escaped-bugs.md`. If it's missing, create it with the three tables that `/cyberdeck:setup` seeds: Escaped bugs, Corrections seen once, and Corrections turned into checks.
 
 ## 1. Name the miss
 
@@ -57,7 +57,7 @@ The check has to run without anyone remembering it. Put it in the lint or test c
 
 ## 7. Log and report
 
-Add the row to the right table in `.claude/escaped-bugs.md`. For an escaped bug, record the layer that should have caught it and what the model didn't have in front of it.
+Add the row to the right table in `docs/escaped-bugs.md`. For an escaped bug, record the layer that should have caught it and what the model didn't have in front of it.
 
 Report as a table of claim → evidence → confidence. It needs these rows: the check fails on the old code (with the output), the check passes after the fix (with the output), the full tests still pass, and the check runs every time (say where it's wired in).
 

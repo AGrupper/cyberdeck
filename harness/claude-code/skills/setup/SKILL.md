@@ -20,7 +20,7 @@ The groups come from the arguments: `$ARGUMENTS`. `core` is always installed. `p
 
 Find each of these, and note where you found it:
 
-- **Commands**: install, start, test, typecheck, lint, format, deploy. Use the exact commands the repo defines, such as `package.json` scripts, a Makefile or CI steps. Run test, typecheck and lint once each. Record whether each one exits 0, and how long typecheck takes. If typecheck takes more than about 30 seconds, look for a faster check for the Stop hook.
+- **Commands**: install, start, test, typecheck, lint, format, deploy. Use the exact commands the repo defines, such as `package.json` scripts, a Makefile or CI steps. Run test, typecheck and lint once each. Record whether each one exits 0, and how long typecheck takes. The Stop hook runs one fast check. If typecheck and lint each take a few seconds, give it a command that runs both, such as a `check` script, so a lint rule added later by `/cyberdeck:learn` runs every time too. If typecheck takes more than about 30 seconds, look for a faster check.
 - **Secret files**: gitignored env files (`.env`, `.env.local`, `.dev.vars`), key files, and credentials. Don't open them. Listing their names is enough.
 - **High paths**: where a bug becomes a security hole, lost or leaked data, or an outage that's hard to undo. That means auth and secrets handling, payments, code that writes or deletes persisted user data, migrations, and deploy and infra config. Give each one a reason. Keep the list short. An in-memory store, the route table or a module many files import isn't High on that ground alone. If most of the code ends up High, the tiers stop meaning anything, so cut the list back.
 - **What's already there**: `CLAUDE.md`, `.claude/`, and `.github/`. Keep what the repo has. Merge into it rather than replacing it.
@@ -43,7 +43,7 @@ With the parallel group, add `.claude/worktrees/` to the repo's `.gitignore` if 
 
 Start from `kit/settings.json`, plus `kit/settings.parallel.json` for the parallel group. Fill in the placeholders:
 
-- `__TEST__`, `__TYPECHECK__`, `__LINT__`, `__INSTALL__`, `__DEPLOY__`, `__FORMAT__`: the exact commands from step 1. `__FORMAT__` takes a file path as its last argument, for example `npx biome format --write`.
+- `__TEST__`, `__TYPECHECK__`, `__LINT__`, `__INSTALL__`, `__DEPLOY__`, `__FORMAT__`: the exact commands from step 1. In the Stop hook, `__TYPECHECK__` is the fast check from step 1, which may run lint too. `__FORMAT__` takes a file path as its last argument, for example `npx biome format --write`.
 - `__PROTECTED__`: the High paths the owner wants an agent never to edit, each in single quotes, such as `'src/auth/*'`. Leave it empty if there are none. The guard files the template already lists stay protected regardless.
 - Add a `Read(./<file>)` deny rule and a sandbox `denyRead` entry for each secret file from step 1.
 - Remove any line whose command the repo doesn't have. With no formatter, remove the whole `PostToolUse` entry. With no deploy command, remove its `ask` rule.

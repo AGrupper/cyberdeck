@@ -138,7 +138,12 @@ done < <(statuses)
 
 gate='{"passed": false}'
 [ -f "$stamp" ] && gate=$(jq '.trust_gate // {"passed": false}' "$stamp")
-jq -n --arg v "$version" --argjson g "$groups_json" --argjson gate "$gate" --argjson f "$files_json" \
-	'{kit_version: $v, groups: $g, trust_gate: $gate, files: $f}' > "$stamp.tmp"
-mv "$stamp.tmp" "$stamp"
-echo "stamped  .claude/cyberdeck.json (kit $version)"
+new=$(jq -n --arg v "$version" --argjson g "$groups_json" --argjson gate "$gate" --argjson f "$files_json" \
+	'{kit_version: $v, groups: $g, trust_gate: $gate, files: $f}')
+# Rewrite the stamp only when it changes. It's a guard file, so the sandbox may refuse a write to it.
+if [ -f "$stamp" ] && [ "$(jq -S . "$stamp")" = "$(jq -S . <<<"$new")" ]; then
+	echo "current  .claude/cyberdeck.json (kit $version)"
+else
+	printf '%s\n' "$new" > "$stamp"
+	echo "stamped  .claude/cyberdeck.json (kit $version)"
+fi

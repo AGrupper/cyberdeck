@@ -9,7 +9,7 @@
     { "src": "agents/reviewer.md", "dest": ".claude/agents/reviewer.md", "mode": "copy", "group": "core" },
     { "src": "agents/log-reader.md", "dest": ".claude/agents/log-reader.md", "mode": "copy", "group": "core" },
     { "src": "pull_request_template.md", "dest": ".github/pull_request_template.md", "mode": "seed", "group": "core" },
-    { "src": "escaped-bugs.md", "dest": ".claude/escaped-bugs.md", "mode": "seed", "group": "core" },
+    { "src": "escaped-bugs.md", "dest": "docs/escaped-bugs.md", "mode": "seed", "group": "core" },
     { "src": "settings.parallel.json", "dest": ".claude/settings.json", "mode": "merge", "group": "parallel" },
     { "src": "hooks/session-start-cloud.sh", "dest": ".claude/hooks/session-start-cloud.sh", "mode": "copy", "group": "parallel" },
     { "src": "worktreeinclude", "dest": ".worktreeinclude", "mode": "seed", "group": "parallel" },
