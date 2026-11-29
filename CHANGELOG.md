@@ -12,3 +12,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `scripts/check.sh`, which runs strict manifest validation, a privacy scan, a `core/` neutrality check, a skill name clash check, and a local install check.
 - A CI workflow that runs `scripts/check.sh` on every pull request and on every push to `main`.
 - The MIT license.
+- `core/workflow.md`: the risk tiers, the brief, the 8-step loop, the quality ladder and the throughput rungs, cited to Anthropic's docs and posts.
+- The `brief`, `make-verify` and `learn` skills, replacing their stubs.
+- The `setup` skill and its kit in `harness/claude-code/skills/setup/kit/`. `scripts/kit.sh` installs and updates kit files, and keeps a file the repo edited until the owner confirms.
+- The `reviewer` and `log-reader` agents, and the `parallel` and `github` kit groups.
+- An eval fixture in `evals/fixtures/sample-app/`, with the faults it plants listed in `evals/fixtures/sample-app.planted.json`.
+- `scripts/check.sh` checks for kit consistency, kit updates, the hook scripts, links to `core/workflow.md`, and out-of-scope commands.
