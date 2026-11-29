@@ -1,7 +1,95 @@
 ---
 name: setup
-description: Copy the per-repo kit into a target repo and keep it updated. Not built yet.
+description: Set up a repo so a coding agent can work in it safely and prove its own work. Writes or updates the cyberdeck kit (CLAUDE.md sections, permissions, sandbox, hooks, reviewer and log-reader agents, PR template, escaped-bugs log, stamp). Rerun it to pick up kit updates. Pass "parallel" or "github" to add those groups.
+argument-hint: "[parallel] [github]"
 disable-model-invocation: true
 ---
 
-Not built yet. See PLAN.md §2.
+# Set up the repo
+
+Follow [the workflow](../../../../core/workflow.md). This skill builds its first rung: an agent that can check its own work in this repo. What the agent needs while it works goes into the repo itself, because cloud sessions load no plugins.
+
+The kit is in `kit/`, next to this file. `kit/manifest.json` lists every file, where it goes, and its mode:
+- **copy** files are tracked in the stamp, so `scripts/kit.sh` can update them later without overwriting the repo's own edits.
+- **seed** files are written once, and from then on the repo owns them.
+- **merge** files (`CLAUDE.md`, `.claude/settings.json`) you merge by hand in steps 3 and 4.
+
+The groups come from the arguments: `$ARGUMENTS`. `core` is always installed. `parallel` (worktree env files and the cloud install hook) comes after the trust gate. If the stamp's `trust_gate.passed` isn't `true`, say so once, and install it only if the owner asked for it by name. `github` adds the two GitHub workflows, which need the `CLAUDE_CODE_OAUTH_TOKEN` secret.
+
+## 1. Read the repo
+
+Find each of these, and note where you found it:
+
+- **Commands**: install, start, test, typecheck, lint, format, deploy. Use the exact commands the repo defines, such as `package.json` scripts, a Makefile or CI steps. Run test, typecheck and lint once each. Record whether each one exits 0, and how long typecheck takes. If typecheck takes more than about 30 seconds, look for a faster check for the Stop hook.
+- **Secret files**: gitignored env files (`.env`, `.env.local`, `.dev.vars`), key files, and credentials. Don't open them. Listing their names is enough.
+- **High paths**: auth, payments, anything that stores or deletes user data, migrations, deploy and infra config, and code that much other code depends on. Give each one a reason.
+- **What's already there**: `CLAUDE.md`, `.claude/`, and `.github/`. Keep what the repo has. Merge into it rather than replacing it.
+
+## 2. Plan, and get a yes for edited files
+
+Run, with the groups from the arguments:
+
+```bash
+bash "${CLAUDE_SKILL_DIR}/scripts/kit.sh" plan "$PWD" [--with parallel] [--with github]
+```
+
+Show the owner the output. For each file marked `edited` or `removed`, the repo changed it since the kit last wrote it. Show its diff and ask whether to replace it. Never answer for the owner. If you can't ask, because no one is there, leave the file as it is and list it in the report.
+
+Then run `kit.sh apply` with the same groups, plus `--confirm <dest>` for each file the owner said yes to. Apply writes the copy and seed files and refreshes the stamp.
+
+## 3. Settings
+
+Start from `kit/settings.json`, plus `kit/settings.parallel.json` for the parallel group. Fill in the placeholders:
+
+- `__TEST__`, `__TYPECHECK__`, `__LINT__`, `__INSTALL__`, `__DEPLOY__`, `__FORMAT__`: the exact commands from step 1. `__FORMAT__` takes a file path as its last argument, for example `npx biome format --write`.
+- `__PROTECTED__`: the High paths the owner wants an agent never to edit, each in single quotes, such as `'src/auth/*'`. Leave it empty if there are none. The guard files the template already lists stay protected regardless.
+- Add a `Read(./<file>)` deny rule and a sandbox `denyRead` entry for each secret file from step 1.
+- Remove any line whose command the repo doesn't have. With no formatter, remove the whole `PostToolUse` entry. With no deploy command, remove its `ask` rule.
+
+Merge the result into the repo's `.claude/settings.json` if it has one. Keep every key and rule the repo already has, and add the kit's. Write the merged file to a temporary path, then install it:
+
+```bash
+bash "${CLAUDE_SKILL_DIR}/scripts/kit.sh" put "$PWD" .claude/settings.json <temp-file>
+```
+
+`put` refuses invalid JSON and any leftover `__PLACEHOLDER__`. Use `put` rather than editing the file directly, because the protect-paths hook refuses edits to `.claude/settings.json` once it's installed.
+
+## 4. CLAUDE.md
+
+Merge `kit/CLAUDE.md.sections.md` into the repo's `CLAUDE.md`. Create the file if there isn't one.
+
+- Fill every placeholder with what step 1 found. List the High paths with their reasons in `__HIGH_PATHS__`, and the protected patterns in `__PROTECTED_LIST__`.
+- Keep the repo's own sections. Where one already says the same thing as a kit section, keep one copy.
+- Add a line only if an agent couldn't learn it by reading the repo. No directory tours, no restating `package.json`.
+- The file must stay under 200 lines.
+- If a fact in it turns out to be wrong in step 5, fix the fact rather than adding a caveat.
+
+## 5. Check the result
+
+Run each check, and keep its real output for the report:
+
+1. `wc -l CLAUDE.md` is under 200, and the file has no `__` placeholders left.
+2. The test command written in `CLAUDE.md` runs and exits 0.
+3. Each hook is registered: `jq '.hooks | map_values(length)' .claude/settings.json`. The core group gives `PreToolUse`, `PostToolUse` and `Stop`, and parallel adds `SessionStart`. Tell the owner they can run `/hooks` to see them.
+4. The protect-paths hook refuses a guard file. Pipe it a fake edit:
+   `echo '{"tool_input":{"file_path":"'"$PWD"'/.claude/settings.json"}}' | CLAUDE_PROJECT_DIR="$PWD" .claude/hooks/protect-paths.sh '.claude/settings.json'`
+   The output must contain `"permissionDecision": "deny"`.
+5. The Stop check passes on the clean repo: `CLAUDE_PROJECT_DIR="$PWD" .claude/hooks/stop-check.sh <typecheck command> < /dev/null; echo $?` prints 0.
+
+New hooks and permission rules take effect in the next session. Don't try to prove them live in this one.
+
+## 6. Report
+
+Give the owner a table of claim → evidence → confidence, one row per step 5 check, then:
+
+- Files written, files kept, and any edited files still waiting for a yes.
+- The High paths and protected paths, so the owner can correct them.
+- Next steps: start a new session so the hooks load. Run `/cyberdeck:make-verify` to build the verify skill. After a week of real use, run `/fewer-permission-prompts` to pre-allow the safe commands the agent actually runs. Run `/sandbox` to look at the sandbox settings.
+
+Commit the kit files on a branch when the owner asks. `/ship` doesn't commit `CLAUDE.md`, `.claude/` or `.github/`, so commit those yourself.
+
+## Gotchas
+
+- Matching in the protect-paths hook ignores case, and `*` also matches `/`. So `'src/auth*'` covers `src/auth.ts` and everything under `src/auth/`.
+- The sandbox `denyWrite` list makes a Bash write to a guard file fail until the owner allows that one command. That's by design, so `kit.sh` writes to those files may ask for permission.
+- A `Read(...)` deny also blocks `cat` and other file commands Claude can recognize, but not every indirect read. The sandbox `denyRead` entry covers Bash at the OS level.
