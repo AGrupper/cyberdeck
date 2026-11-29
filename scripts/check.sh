@@ -43,6 +43,7 @@ plugin_setup() {
 		return 1
 	fi
 	init_event "$d/cfg" "$d/repo" | jq -r '.slash_commands[] | select(startswith("cyberdeck:"))' | sort > "$d/commands"
+	return 0
 }
 
 check_validate() {
