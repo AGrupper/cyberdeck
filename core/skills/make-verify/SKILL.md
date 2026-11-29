@@ -77,4 +77,5 @@ Give a table of claim → evidence → confidence for the three checks in step 5
 
 - A driver that only checks status codes misses most real bugs. Check the values in the body, and read data back after you write it.
 - Background processes started without their own process group survive `kill $pid`. Use `set -m`, `setsid`, or kill the process group.
+- Under a sandbox, `pgrep` and `ps` may be blocked, and `lsof` may see only processes started by the same command. Check teardown from a separate command: the port must refuse a new connection, for example `curl` fails to connect.
 - Claude Code asks before each write under `.claude/`, even when edits are auto-accepted. Write the skill in place at `.claude/skills/verify/`, and let the owner approve those writes. Don't build it somewhere else and copy it over.

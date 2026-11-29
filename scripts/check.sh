@@ -201,6 +201,9 @@ check_hooks() {
 	jq -n --arg p "$r/src/app.ts" '{tool_input: {file_path: $p}}' | CLAUDE_PROJECT_DIR=$r "$h/format-on-edit.sh" "$r/bin/fmt" --write ||
 		{ echo "format-on-edit failed when its formatter did"; rc=1; }
 	[ "$(cat "$r/formatted" 2> /dev/null)" = "--write $r/src/app.ts" ] || { echo "format-on-edit didn't run the formatter on the file"; rc=1; }
+	mkdir -p "$r/.claude/skills/x" && touch "$r/.claude/skills/x/SKILL.md" && rm -f "$r/formatted"
+	jq -n --arg p "$r/.claude/skills/x/SKILL.md" '{tool_input: {file_path: $p}}' | CLAUDE_PROJECT_DIR=$r "$h/format-on-edit.sh" "$r/bin/fmt" --write
+	[ ! -e "$r/formatted" ] || { echo "format-on-edit formatted a file under .claude/"; rc=1; }
 
 	printf '#!/bin/sh\necho run >> "%s/installs"\n' "$r" > "$r/bin/install" && chmod +x "$r/bin/install"
 	start() { echo '{}' | env -u CLAUDE_CODE_REMOTE CLAUDE_PROJECT_DIR=$r TMPDIR=$r "$@" "$h/session-start-cloud.sh" "$r/bin/install"; }
