@@ -10,7 +10,7 @@ Follow [the workflow](../../workflow.md): [the risk tiers](../../workflow.md#ris
 
 The ask: `$ARGUMENTS`
 
-Your first output, before any edit, is the brief. That holds for a trivial ask too, where the brief is just three lines: **Tier**, **Done check** and **Route**. Then stop. Don't change any code before the brief is written. Start the work only after the owner says go, or right after the brief if the ask itself said to go ahead (for example "fix it").
+Your first output, before any edit, is the brief. That holds for a trivial ask too, where the brief is just three lines: **Tier**, **Done check** and **Route**. If you go on to do the work, your final reply opens with the brief again, so the owner sees the tier you chose next to the result. Then stop. Don't change any code before the brief is written. Start the work only after the owner says go, or right after the brief if the ask itself said to go ahead (for example "fix it").
 
 ## 1. Read what the repo says
 
