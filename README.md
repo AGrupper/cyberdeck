@@ -24,7 +24,7 @@ The rules they all follow are in [`core/workflow.md`](core/workflow.md).
 
 ## What it will be
 
-- **A harness-neutral core** (`core/`): the workflow rules and the skills, as plain markdown in the open `SKILL.md` format. Claude Code formats such as agents, hooks and settings live in `harness/claude-code/`.
+- **A harness-neutral core** (`core/`): the workflow rules and the skills, as plain markdown in the open `SKILL.md` format. Claude Code formats such as hooks and settings live in `harness/claude-code/`.
 - **Thin adapters for each agent harness** (`harness/`), starting with Claude Code and installable as a plugin:
 
   ```bash

@@ -1,6 +1,6 @@
 # cyberdeck: PLAN
 
-Status: approved. §1 and §2 are built and merged (PR #3). §3 is done: its cases and `paired.sh` merged in PR #4, and the release run on 2026-11-30 kept 7 pieces and cut the two agents. v0.1.0 is next.
+Status: approved. §1 and §2 are built and merged (PR #3). §3 is merged (PR #4 and PR #5): the release run on 2026-11-30 kept 7 pieces and cut the two agents, and v0.1.0 is tagged (`cyberdeck--v0.1.0` at faf8a21). §4 Week 1 on the first target repo is in progress.
 
 cyberdeck turns one Claude Code workflow into files: make one agent trustworthy through verification,
 take the human out of the checking, and only then scale up. The workflow comes from Anthropic's own
