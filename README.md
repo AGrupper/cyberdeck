@@ -15,7 +15,7 @@ Then, inside the repo you want to work in:
 
 | Command | What it does |
 |---|---|
-| `/cyberdeck:setup` | Writes the kit into the repo: `CLAUDE.md` sections, permissions and sandbox, 3 hooks, the `reviewer` and `log-reader` agents, a PR template, and an escaped-bugs log. Rerun it to update the kit. Add `parallel` or `github` for those files. |
+| `/cyberdeck:setup` | Writes the kit into the repo: `CLAUDE.md` sections, permissions and sandbox, 3 hooks, the `reviewer` agent, a PR template, and an escaped-bugs log. Rerun it to update the kit. Add `parallel` or `github` for those files. |
 | `/cyberdeck:make-verify` | Builds the repo's `verify` skill: a driver script that runs the app and checks each feature. |
 | `/cyberdeck:brief <ask>` | Sizes an ask against the repo's risk tiers, and writes a brief with a done check that can fail. |
 | `/cyberdeck:learn <what went wrong>` | Turns a repeated correction into the strongest check that works. `weekly` prunes the checks. |

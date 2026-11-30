@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Set up a repo so a coding agent can work in it safely and prove its own work. Writes or updates the cyberdeck kit (CLAUDE.md sections, permissions, sandbox, hooks, reviewer and log-reader agents, PR template, escaped-bugs log, stamp). Rerun it to pick up kit updates. Pass "parallel" or "github" to add those groups.
+description: Set up a repo so a coding agent can work in it safely and prove its own work. Writes or updates the cyberdeck kit (CLAUDE.md sections, permissions, sandbox, hooks, reviewer agent, PR template, escaped-bugs log, stamp). Rerun it to pick up kit updates. Pass "parallel" or "github" to add those groups.
 argument-hint: "[parallel] [github]"
 disable-model-invocation: true
 ---

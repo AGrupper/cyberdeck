@@ -37,7 +37,6 @@ Claude Code docs and posts. Other engineers' setups are second opinions, marked 
           settings.json             # allow / ask / deny, sandbox, hooks
           hooks/                    # format-on-edit, quick Stop check, protected-path block
           agents/reviewer.md        # read-only (Read, Grep, Glob), reviews against SPEC.md
-          agents/log-reader.md      # model: haiku, returns only failures
           pull_request_template.md
           escaped-bugs.md
           worktreeinclude           # for `claude -w` (parallel, gated)
@@ -103,7 +102,7 @@ It's meant for daily use, and later versions change it to fit preferences.
 | **Brief** `/cyberdeck:brief` | Sizes the ask against the repo's tiers (trivial / well-scoped / vague-big / high-risk). Writes goal, a done check that can fail, the proof wanted (as a table with confidence), what's known, and constraints. Picks the route and review depth. Vague or big work routes to a spec interview → `SPEC.md` → a fresh session. Parallel routes (`claude -w`, `claude --cloud`) are offered only once the repo's trust gate is marked passed | `/goal` (done condition), `/code-review`, `/simplify`, `/security-review` (High), `/ship` | On 3 fixture asks (one per tier): the tier matches the label the fixture repo planted; every brief's done check is a runnable command; a High-tier ask includes `/security-review` |
 | **Learn** `/cyberdeck:learn` | A repeated correction or an escaped bug becomes the strongest check that works (type → lint/hook/deny → test → verify step → CLAUDE.md line). The skill shows the check failing on the old code and passing on the fix, and logs escaped bugs with the layer that missed. Rule of two: a first-time correction is only recorded. A weekly mode prunes CLAUDE.md, rules and hooks and replays the escaped-bugs log against `/code-review` | `/code-review` (replay) | On the fixture: the added check fails on the old code and passes after the fix (transcript shows both); a lint-able mistake isn't answered with only a CLAUDE.md line |
 | **Spec reviewer agent** (kit file) | `.claude/agents/reviewer.md`, tools `Read, Grep, Glob`, "Skip style" | Works alongside `/code-review`, not in place of it | Finds a planted missing SPEC requirement; makes no edits; reports no style nits |
-| **Log-reader agent** (kit file) | `model: haiku`; reads bulky test or log output and returns only the failures | n/a | Names the single planted failure in about 500 lines of output; costs less than the main model reading it (report cost column) |
+| ~~**Log-reader agent** (kit file)~~ | Cut in §3: both arms named the failure, and the with arm cost no less ($0.152 vs $0.151 over 2 runs). Without the agent the main model greps the log rather than reading it all, so the haiku agent saves nothing to start with | n/a | n/a |
 | **Parallel, gated** (kit files) | `.worktreeinclude` for env files under `claude -w`; a SessionStart hook gated on `CLAUDE_CODE_REMOTE` that installs dependencies in about 5 minutes or less | `claude -w`, `claude --cloud`, `/teleport` | `claude -w` worktree has its env file; a `claude --cloud "run the tests and report"` session runs the suite within 5 minutes of start |
 | **core/workflow.md** | One page of rules, written fresh and cited to Anthropic | n/a | Every skill's SKILL.md links it; check.sh fails if any link is broken |
 

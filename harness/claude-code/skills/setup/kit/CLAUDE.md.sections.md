@@ -46,7 +46,6 @@ The change sets the tier, not who wrote it. A change that touches a High path is
 - Run `/code-review` on every change that isn't trivial. Run `/simplify` after it when the diff is over about 20 lines. Add `/security-review` on High.
 - When there's a spec, have the `reviewer` agent check the diff against it.
 - Skip style. Formatting and lint belong in hooks and CI. Answer every finding with a fix or a reason. Stop after three rounds.
-- For test or log output longer than about 100 lines, save it to a file and hand it to the `log-reader` agent.
 
 ## Protected paths
 

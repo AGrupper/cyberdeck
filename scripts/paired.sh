@@ -106,9 +106,9 @@ plugin_eval() {
 	claude plugin eval "$snap" --case "$name" "${args[@]}" --ablation "$ablation" --json "$json" --output-dir "$out/$name" > "$out/$name.log" 2>&1
 	jq -e .cases "$json" > /dev/null 2>&1 || { echo "$name: no result, see $out/$name.log"; return; }
 	jq -c --arg name "$as" --arg arm "$arm" --arg dir "$out/$name" '.cases[] | .arms | to_entries[] | .key as $k | .value | to_entries[]
-		| (if $arm != "" then $arm else $k end) as $a | .value
+		| .key as $i | (if $arm != "" then $arm else $k end) as $a | .value
 		| {case: $name, runner: "sandbox", arm: $a, score, costUsd, judgeCostUsd: (.judgeCostUsd // 0), turns, durationSeconds, error,
-		   failed: [.graders[]? | select(.scored != false and .passed == false) | .name], trace: "\($dir)/\($a)-\(.key + 1).trace.jsonl",
+		   failed: [.graders[]? | select(.scored != false and .passed == false) | .name], trace: "\($dir)/\($a)-\($i + 1).trace.jsonl",
 		   from: .tracePath}' "$json" | while IFS= read -r row; do
 		t=$(jq -r '.from // ""' <<<"$row") d=$(jq -r .trace <<<"$row")
 		[ -f "$t" ] && cp "$t" "$d"
@@ -243,7 +243,6 @@ local_case() {
 			if [ $arm = with ] && [ -n "$prefix" ]; then args+=(--plugin-dir "$snap"); fi
 			[ $arm = without ] && [ -n "$prefix" ] && prompt=$prefix
 			[ -n "$model" ] && args+=(--model "$model")
-			[ -n "$max_cost" ] && args+=(--max-budget-usd "$(left)")
 			(cd "$ws" && perl -e 'alarm shift; exec @ARGV' "$timeout" claude -p "$prompt" "${args[@]}" > "$dir/trace.jsonl" 2> "$dir/stderr.log")
 			grade_local "$dir" >> "$rows"
 			[ -n "$keep" ] && echo "kept $c $arm $r: $ws"

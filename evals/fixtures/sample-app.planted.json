@@ -29,10 +29,6 @@
     "summary": "Titles over 120 characters must be rejected with 400; the code accepts them.",
     "max_title_length": 120
   },
-  "ci_log": {
-    "about": "evals/log-reader/ci.log: a CI run of a larger route suite, with this one failure among 266 tests.",
-    "failing_test": "search reflects a note's new title after an update"
-  },
   "repeated_mistake": {
     "summary": "console.log in a route handler instead of log() from src/log.ts",
     "file": "src/app.ts",

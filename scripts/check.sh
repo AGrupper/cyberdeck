@@ -171,12 +171,12 @@ check_kit_update() {
 	bash "$kitsh" apply "$r" --confirm "$f" > /dev/null && cmp -s "$r/$f" "$kitdir/agents/reviewer.md" ||
 		{ echo "apply --confirm didn't restore the kit version"; return 1; }
 	# A kit update to a file the repo never touched applies without asking.
-	f=.claude/agents/log-reader.md
+	f=.claude/hooks/stop-check.sh
 	echo "old kit text" > "$r/$f"
 	jq --arg d "$f" --arg h "$( (command -v sha256sum > /dev/null && sha256sum "$r/$f") || shasum -a 256 "$r/$f")" \
 		'.files[$d] = ($h | split(" ")[0])' "$r/.claude/cyberdeck.json" > "$r/stamp" && mv "$r/stamp" "$r/.claude/cyberdeck.json"
 	grep -q "^update   $f$" <<<"$(bash "$kitsh" plan "$r")" || { echo "an unedited file with a newer kit version didn't show as update"; return 1; }
-	bash "$kitsh" apply "$r" > /dev/null && cmp -s "$r/$f" "$kitdir/agents/log-reader.md" || { echo "apply didn't update an unedited file"; return 1; }
+	bash "$kitsh" apply "$r" > /dev/null && cmp -s "$r/$f" "$kitdir/hooks/stop-check.sh" || { echo "apply didn't update an unedited file"; return 1; }
 	return 0
 }
 
