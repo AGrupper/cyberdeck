@@ -2,7 +2,7 @@
 
 My own workflow kit for building software with coding agents: a lot of output, at very high quality.
 
-**Status:** v0.1 in progress, not released. The four skills and the per-repo kit are built. The with/without evals (`PLAN.md` §3) come next, and a release waits for them.
+**Status:** v0.1 in progress, not released. The four skills, the per-repo kit and the with/without eval cases (`PLAN.md` §3) are built. A release waits for the eval suite's release runs.
 
 ## Use it
 
@@ -32,7 +32,7 @@ The rules they all follow are in [`core/workflow.md`](core/workflow.md).
   ```
 
   Other harnesses get added when they're needed.
-- **Evals** (`evals/`): every piece has to show it helps, measured as runs with it vs without it.
+- **Evals** (`evals/`): every piece has to show it helps, measured as runs with it vs without it. `scripts/paired.sh --runs 1` runs each case once per arm and prints Δ.
 
 ## Design basis
 
