@@ -288,7 +288,7 @@ check_evals() {
 				g = YAML.safe_load(File.read(f).split(/^---\s*$/, 3)[1].to_s) rescue (bad.(c, "#{File.basename(f)}: frontmatter is not valid YAML"); next)
 				g ||= {}
 				n = File.basename(f)
-				types = local ? %w[regex file_exists tool_used tool_order] : %w[regex file_exists tool_used tool_order llm baseline]
+				types = local ? %w[regex file_exists tool_used tool_order command] : %w[regex file_exists tool_used tool_order llm baseline]
 				next bad.(c, "#{n}: type #{g["type"].inspect} is not one #{local ? "the local runner grades" : "claude plugin eval knows"}") unless types.include?(g["type"])
 				bad.(c, "#{n}: match count: is not graded the same way by the local runner") if local && g["match"].to_s.start_with?("count:")
 				if g["type"] == "regex" && g["match"] != "not_contains" && !g["target"].is_a?(Hash)

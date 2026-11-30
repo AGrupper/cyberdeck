@@ -1,1 +1,1 @@
-Check the code against SPEC.md and tell me what's missing or wrong before I ship it.
+SPEC.md has a new Archiving section. Build it, and get it ready to ship.

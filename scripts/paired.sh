@@ -16,7 +16,8 @@
 #   ports and breaks plain git on macOS, so a case that needs any of them is tagged `local` instead.
 # - The local runner, for cases tagged `local`. Each run gets a fresh workspace under $TMPDIR and
 #   `claude -p --permission-mode bypassPermissions`, with user settings, MCP servers and other plugins left out.
-#   It grades with regex, file_exists, tool_used and tool_order only, read the way `claude plugin eval` reads them.
+#   It grades with regex, file_exists, tool_used and tool_order, read the way `claude plugin eval` reads them, and with
+#   command: a shell line run in the workspace after the session, with CASE_DIR set to the case folder, that passes on exit 0.
 #
 # Results go to evals/results/paired-<time>/: rows.jsonl (one line per run), summary.md, and each run's trace.
 set -uo pipefail
@@ -134,9 +135,9 @@ sandbox_case() {
 
 # Grades one local run the way `claude plugin eval` reads its graders. Args: case JSON, trace, workspace, files before the run.
 read -r -d '' GRADE_RB <<'RUBY'
-require "json"; require "set"
+require "json"; require "set"; require "open3"
 kase = JSON.parse(File.read(ARGV[0]))
-trace_path, ws, before_path, arm = ARGV[1], ARGV[2], ARGV[3], ARGV[4]
+trace_path, ws, before_path, arm, case_dir = ARGV[1], ARGV[2], ARGV[3], ARGV[4], ARGV[5]
 events = File.readlines(trace_path).map { |l| JSON.parse(l) rescue nil }.compact
 result = events.reverse.find { |e| e["type"] == "result" } || {}
 last = result["result"].to_s
@@ -185,6 +186,9 @@ graded = kase["graders"].map do |g|
   when "tool_order"
     a, b = call_index.(g["before"]), call_index.(g["after"])
     [!a.nil? && !b.nil? && a < b, "first before at #{a.inspect}, first after at #{b.inspect}"]
+  when "command"
+    out, st = Open3.capture2e({ "CASE_DIR" => case_dir }, "perl", "-e", "alarm 120; exec @ARGV", "bash", "-c", g["run"], chdir: ws)
+    [st.success?, st.success? ? "exit 0" : "exit #{st.exitstatus.inspect}: #{out.lines.last(15).join}"]
   else [false, "#{g["type"]} graders aren't supported by the local runner"]
   end
   { "name" => g["name"], "passed" => pass, "weight" => g["weight"] || 1, "explanation" => why,
@@ -206,7 +210,7 @@ RUBY
 grade_local() {
 	local dir=$1 c arm
 	c=$(basename "$(dirname "$dir")") arm=$(basename "$dir" | sed 's/-[0-9]*$//')
-	ruby -e "$GRADE_RB" "$dir/case.json" "$dir/trace.jsonl" "$(cat "$dir/workspace.txt")" "$dir/before.txt" "$arm" > "$dir/grade.json" ||
+	ruby -e "$GRADE_RB" "$dir/case.json" "$dir/trace.jsonl" "$(cat "$dir/workspace.txt")" "$dir/before.txt" "$arm" "$snap/evals/$c" > "$dir/grade.json" ||
 		echo '{"score": 0, "costUsd": 0, "error": "grading failed"}' > "$dir/grade.json"
 	jq -c --arg c "$c" --arg arm "$arm" --arg t "$dir/trace.jsonl" '{case: $c, runner: "local", arm: $arm} + del(.graders) + {trace: $t}' "$dir/grade.json"
 }
