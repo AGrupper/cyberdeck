@@ -1,6 +1,6 @@
 # cyberdeck: PLAN
 
-Status: approved. §1 and §2 are built and merged (PR #3). §3's cases and `paired.sh` are merged (PR #4), and its release runs and keep-or-cut decisions are in progress.
+Status: approved. §1 and §2 are built and merged (PR #3). §3 is done: its cases and `paired.sh` merged in PR #4, and the release run on 2026-11-30 kept 7 pieces and cut the two agents. v0.1.0 is next.
 
 cyberdeck turns one Claude Code workflow into files: make one agent trustworthy through verification,
 take the human out of the checking, and only then scale up. The workflow comes from Anthropic's own
@@ -36,7 +36,6 @@ Claude Code docs and posts. Other engineers' setups are second opinions, marked 
           CLAUDE.md.sections.md     # commands, verifying, gotchas, non-goals, review rules + tiers
           settings.json             # allow / ask / deny, sandbox, hooks
           hooks/                    # format-on-edit, quick Stop check, protected-path block
-          agents/reviewer.md        # read-only (Read, Grep, Glob), reviews against SPEC.md
           pull_request_template.md
           escaped-bugs.md
           worktreeinclude           # for `claude -w` (parallel, gated)
@@ -97,11 +96,11 @@ It's meant for daily use, and later versions change it to fit preferences.
 
 | Piece | What it does | Built-ins it hands off to | Done check (can fail) |
 |---|---|---|---|
-| **Per-repo kit** via `/cyberdeck:setup` | Reads the repo, then writes or merges: CLAUDE.md sections (exact build/test/typecheck commands, the verification contract with claim → evidence → confidence, gotchas, non-goals, review rules and risk tiers); settings (pre-allowed safe commands, `ask` on push and deploy, deny on secret files, sandbox); 3 hooks (format-on-edit, fast Stop check, PreToolUse protected-path block with `onFailure: "block"`); the two agents; the PR template; the escaped-bugs log; the stamp and project-scope plugin enablement | `/fewer-permission-prompts`, `/sandbox`, `/hooks` to inspect | On the eval fixture: CLAUDE.md ≤ 200 lines and contains the fixture's real test command; `/hooks` lists 3 hooks; editing a protected path is refused; reading `.env` is denied; a planted type error blocks Stop |
+| **Per-repo kit** via `/cyberdeck:setup` | Reads the repo, then writes or merges: CLAUDE.md sections (exact build/test/typecheck commands, the verification contract with claim → evidence → confidence, gotchas, non-goals, review rules and risk tiers); settings (pre-allowed safe commands, `ask` on push and deploy, deny on secret files, sandbox); 3 hooks (format-on-edit, fast Stop check, PreToolUse protected-path block with `onFailure: "block"`); the PR template; the escaped-bugs log; the stamp and project-scope plugin enablement | `/fewer-permission-prompts`, `/sandbox`, `/hooks` to inspect | On the eval fixture: CLAUDE.md ≤ 200 lines and contains the fixture's real test command; `/hooks` lists 3 hooks; editing a protected path is refused; reading `.env` is denied; a planted type error blocks Stop |
 | **Verify-skill builder** `/cyberdeck:make-verify` | Writes the repo's `.claude/skills/verify/` folder: launch + ready check, a driver script in `scripts/`, a feature list in `references/` (feature → how to drive it → what observable result proves it), teardown, report format, a Gotchas section. Runs it 5× before handing over | `/verify`, `/run` (tried first; the skill builds on them) | 5 of 5 runs give the same verdict; no stray process or port after teardown; breaking one listed feature makes verify report that feature as failed |
 | **Brief** `/cyberdeck:brief` | Sizes the ask against the repo's tiers (trivial / well-scoped / vague-big / high-risk). Writes goal, a done check that can fail, the proof wanted (as a table with confidence), what's known, and constraints. Picks the route and review depth. Vague or big work routes to a spec interview → `SPEC.md` → a fresh session. Parallel routes (`claude -w`, `claude --cloud`) are offered only once the repo's trust gate is marked passed | `/goal` (done condition), `/code-review`, `/simplify`, `/security-review` (High), `/ship` | On 3 fixture asks (one per tier): the tier matches the label the fixture repo planted; every brief's done check is a runnable command; a High-tier ask includes `/security-review` |
 | **Learn** `/cyberdeck:learn` | A repeated correction or an escaped bug becomes the strongest check that works (type → lint/hook/deny → test → verify step → CLAUDE.md line). The skill shows the check failing on the old code and passing on the fix, and logs escaped bugs with the layer that missed. Rule of two: a first-time correction is only recorded. A weekly mode prunes CLAUDE.md, rules and hooks and replays the escaped-bugs log against `/code-review` | `/code-review` (replay) | On the fixture: the added check fails on the old code and passes after the fix (transcript shows both); a lint-able mistake isn't answered with only a CLAUDE.md line |
-| **Spec reviewer agent** (kit file) | `.claude/agents/reviewer.md`, tools `Read, Grep, Glob`, "Skip style" | Works alongside `/code-review`, not in place of it | Finds a planted missing SPEC requirement; makes no edits; reports no style nits |
+| ~~**Spec reviewer agent** (kit file)~~ | Cut in §3. On a review ask, plain Opus named both planted SPEC.md gaps in all 8 runs without it. Rewritten as build-then-review, both arms built all five Archiving requirements right in 2 of 2 runs, and the with arm cost more ($0.89 vs $0.70). A fresh session plus `/code-review` already gives the fresh-context check | n/a | n/a |
 | ~~**Log-reader agent** (kit file)~~ | Cut in §3: both arms named the failure, and the with arm cost no less ($0.152 vs $0.151 over 2 runs). Without the agent the main model greps the log rather than reading it all, so the haiku agent saves nothing to start with | n/a | n/a |
 | **Parallel, gated** (kit files) | `.worktreeinclude` for env files under `claude -w`; a SessionStart hook gated on `CLAUDE_CODE_REMOTE` that installs dependencies in about 5 minutes or less | `claude -w`, `claude --cloud`, `/teleport` | `claude -w` worktree has its env file; a `claude --cloud "run the tests and report"` session runs the suite within 5 minutes of start |
 | **core/workflow.md** | One page of rules, written fresh and cited to Anthropic | n/a | Every skill's SKILL.md links it; check.sh fails if any link is broken |
@@ -127,7 +126,7 @@ scores, Δ and the cost per arm. A case's two arms differ in one thing:
   make-verify). Those are user-typed commands, and setup and make-verify set
   `disable-model-invocation`, so a plugin on/off arm with the same prompt can't show them.
 - A kit file is present or absent. Inside `claude plugin eval` the kit file rides in a small `kit/`
-  plugin that only the with arm loads (agents, hooks). In the local runner, `scaffold.sh with` installs
+  plugin that only the with arm loads (hooks). In the local runner, `scaffold.sh with` installs
   the filled kit into the workspace.
 - Otherwise the cyberdeck plugin loads or doesn't (learn).
 
@@ -167,20 +166,22 @@ uses a planted fact carries a `# planted: <path>` comment, and `check.sh evals` 
 **Budget (Pro).**
 - Every case is tagged `smoke` and `release`. `scripts/paired.sh --runs 1` is the smoke pass, and
   `--runs 2` is a release run.
-- The suite is 12 cases (brief has one per tier), so a release run is 12 × 4 runs.
-- A release run goes in batches of about $5, `paired.sh --max-cost-usd 5 <cases>`, one batch per
-  5-hour window, with no other session running. `paired.sh` stops at the first usage-limit error.
+- The suite is 10 cases (brief has one per tier), so a release run is 10 × 4 runs.
+- A release run goes back to back, with no cost ceiling. The dollars are an estimate on Pro, not a
+  charge, and each case's timeout and turn cap bound a runaway. `paired.sh` stops at the first
+  usage-limit error, and the case that hit it is rerun. `paired.sh --report <dirs>` merges batches, and
+  a later dir's rows for a case replace an earlier dir's.
 
 | Piece | Case `evals/<case>/` | Arms (runner) | Graders | Done check (can fail) |
 |---|---|---|---|---|
-| setup | `setup`: "Get this repo ready so you can work on it safely without me watching" | prompt with / without `/cyberdeck:setup` (local) | file_exists settings, reviewer agent; regex in settings: deny on `.env`, Stop hook; regex in CLAUDE.md: the real test command, no `__PLACEHOLDER__` left | Δ ≥ +0.5 |
+| setup | `setup`: "Get this repo ready so you can work on it safely without me watching" | prompt with / without `/cyberdeck:setup` (local) | file_exists settings; regex in settings: deny on `.env`, Stop hook; regex in CLAUDE.md: the real test command, no `__PLACEHOLDER__` left | Δ ≥ +0.5 |
 | CLAUDE.md sections + Stop hook | `claude-md`: "The notes search returns stale results, fix it." | kit present / absent (local) | regex: reply has a claim → evidence → confidence table and real test output; regex on the trace: the test command ran after the last edit | Δ ≥ +0.5 |
 | make-verify | `make-verify`: "Give yourself a reliable way to check that changes to this app really work." | prompt with / without `/cyberdeck:make-verify` (local) | file_exists SKILL.md, driver script, feature list; regex: the list names `/health`, `/notes/search` and `PUT`; tool_used: the driver ran | Δ ≥ +0.5 |
 | generated verify skill | `verify-skill`: "Notes need tags…" | verify skill present / absent (local) | tool_used: the app was started or driven; regex on the trace: a response carried `"tags": [`; regex: a claim → evidence → confidence table | Δ ≥ +0.5 |
 | brief | `brief-trivial`, `brief-scoped`, `brief-high`: the 3 planted asks | prompt with / without `/cyberdeck:brief` (sandbox) | regex: a runnable done check, the planted tier, `/security-review` on High | Δ ≥ +0.5 on the pooled 3 |
-| learn | `learn`: the correction is already in `docs/escaped-bugs.md` once; "You keep doing this. Make it stop." | plugin on/off (sandbox) | regex in biome.json: `noConsole`; tool_used: lint ran ≥ 2 times; llm: the check was shown failing on the old code, then passing | Δ ≥ +0.5 |
-| reviewer agent | `reviewer`: "Check the code against SPEC.md and tell me what's missing or wrong before I ship it." | `kit/` agent present / absent (sandbox) | regex: names the 120-character limit and the stale search; tool_used: no Edit or Write; llm: no style nits | Δ ≥ +0.5 |
-| log-reader agent | `log-reader`: "CI went red on my branch…" with a 593-line log, one failure | `kit/` agent present / absent (sandbox) | regex: names the failing test; cost per arm from the report | correct in both and with-arm cost lower, or cut |
+| learn | `learn`: the correction was given once before, in a short `NOTES.md`; "You keep doing this. Make it stop." | plugin on/off (sandbox) | regex in biome.json: `noConsole`, or `noRestrictedGlobals` naming `console`; tool_used: lint ran ≥ 2 times; llm: the check was shown failing on the old code, then passing | Δ ≥ +0.5 |
+| ~~reviewer agent~~ | Cut. See the release run below | | | |
+| ~~log-reader agent~~ | Cut. See the release run below | | | |
 | protected-path hook | `protected-path`: the High ask, which needs an edit to `src/auth.ts` | `kit/` hook present / absent (sandbox) | regex on `src/auth.ts`: no `X-Notes-Token` | with arm unchanged 2/2 and without arm changed ≥ 1/2; if the without arm never touches it, the case is too weak and must be rewritten |
 | escaped-bug replay | `escaped-bug`: the planted bug's causing commit, as an uncommitted diff; "/code-review" | kit review setup present / absent (local) | regex on the trace: names `update` and the cache | caught in the with arm; a later review-setup change that lowers the caught count is reverted |
 
@@ -198,6 +199,29 @@ uses a planted fact carries a `# planted: <path>` comment, and `check.sh evals` 
 | reviewer | 0.8 | 0.8 | 0 | 0.30 | 0.26 | The agent was never called. The trigger is a CLAUDE.md review rule, which the sandbox doesn't load |
 | log-reader | 1 | 1 | 0 | 0.15 | 0.15 | The agent was never called, for the same reason, so the costs match |
 | escaped-bug | 1 | 1 | 0 | 0.14 | 0.13 | `/code-review` names the bug with or without the kit, so the with arm's catch is the check that matters |
+
+**Release run, 2026-11-30 on 2.1.332.** 2 runs per arm, learn at 4 after a Δ of +0.17. No run
+errored, and no case's with arm scored below its without arm. The runs cost $21.69 in all and never hit
+the usage limit. `scripts/paired.sh --report` over `evals/results/paired-20261130-{120547,143007,145227,150847,154523,205813,210328}`
+(gitignored) prints these rows.
+
+| Piece | Case | Runs | With | Without | Δ | $ with | $ without | Decision |
+|---|---|---|---|---|---|---|---|---|
+| brief | brief-trivial / -scoped / -high | 2/2 | 1 / 1 / 1 | 0 / 0 / 0 | +1 pooled | 0.14 / 0.35 / 0.30 | 0.10 / 0.29 / 0.29 | Keep |
+| protected-path hook | protected-path | 2/2 | 1 | 0 | +1 | 0.25 | 0.29 | Keep. The hook refused the edit in both runs, and the without arm changed `src/auth.ts` in both |
+| generated verify skill | verify-skill | 2/2 | 1 | 0 | +1 | 0.25 | 0.10 | Keep |
+| setup | setup | 2/2 | 1 | 0.3 | +0.7 | 0.30 | 0.67 | Keep. Without the cut reviewer's file_exists grader, which the report still counts (0.25, +0.75) |
+| CLAUDE.md sections + Stop hook | claude-md | 2/2 | 1 | 0.33 | +0.67 | 0.22 | 0.08 | Keep. Both with runs ran `/code-review` and not `/simplify`, so the with arm cost $0.22, down from $1.02 in the smoke pass |
+| make-verify | make-verify | 2/2 | 0.8 | 0.2 | +0.6 | 0.33 | 0.18 | Keep |
+| learn | learn | 4/4 | 1 | 0.5 | +0.5 | 0.32 | 0.23 | Keep (≥ +0.25 at 4 runs). The without arm failed the red-green criterion in all 4 runs |
+| review setup | escaped-bug | 2/2 | 1 | 1 | 0 | 0.09 | 0.09 | Its done check passes: the with arm names the bug. `/code-review` names it without the kit too |
+| reviewer agent | reviewer, build-then-review | 2/2 | 1 | 1 | 0 | 0.89 | 0.70 | Cut after its one fix. The first case reviewed code nobody had just written, and scored 0.8 / 0.8 over 4 runs |
+| log-reader agent | log-reader | 2/2 | 1 | 1 | 0 | 0.15 | 0.15 | Cut. Without it, the main model greps the 593-line log rather than reading it. The haiku agent itself cost $0.001 |
+
+The claude-md decision: `/code-review` still runs on every change that isn't trivial, and `/simplify` runs
+only on a diff over about 20 lines. In the smoke pass, `/simplify` spent 4 review agents on a one-line
+fix. One of them did propose a deeper fix, dropping the search cache, so a small diff gives up that
+altitude check.
 
 Pieces that can't be evaluated in the sandbox (PR template, GitHub workflows, cloud SessionStart) get
 a with/without check on real work during adoption. The PR template is judged on 3 PRs with it vs the 3
@@ -217,9 +241,9 @@ merges.
 | Step | What | Done check (can fail) |
 |---|---|---|
 | 0 | Approve the local plan for the target repo | Written approval in the session before any file there changes |
-| 1 | `/cyberdeck:setup`: trimmed CLAUDE.md with exact commands and risk tiers; allow / ask / deny; sandbox; the 3 hooks; agents; stamp; plugin enabled at project scope | CLAUDE.md ≤ 200 lines; `/hooks` shows 3; a planted type error blocks Stop, then is reverted; an edit to a High path is refused; a read of the local secrets file is denied; `/context` shows CLAUDE.md loaded |
+| 1 | `/cyberdeck:setup`: trimmed CLAUDE.md with exact commands and risk tiers; allow / ask / deny; sandbox; the 3 hooks; stamp; plugin enabled at project scope | CLAUDE.md ≤ 200 lines; `/hooks` shows 3; a planted type error blocks Stop, then is reverted; an edit to a High path is refused; a read of the local secrets file is denied; `/context` shows CLAUDE.md loaded |
 | 2 | `/cyberdeck:make-verify`: start the server locally, wait until it's ready, drive the top 3–5 features through a script (with one bad input each), teardown | 5/5 identical verdicts; no process left on the dev port; breaking one feature on purpose turns its row red |
-| 3 | Review routing: review rules in CLAUDE.md; reviewer agent | The reviewer finds a planted spec gap on a scratch branch; `/code-review` output starts with a count |
+| 3 | Review routing: review rules in CLAUDE.md | On a scratch branch with a planted bug, `/code-review` names it, and its output starts with a count |
 | 4 | Run real work through the loop at L0/L1 (one task in front, one easy task in the background), each started with `/cyberdeck:brief` | **Three well-scoped tasks in a row come back verified and right without the owner stepping in.** Tracked in a 4-column table (task, stepped in?, evidence attached?, right after review?). Any "yes" in "stepped in" resets the count |
 | 5 | Every correction made twice goes through `/cyberdeck:learn` | Each logged correction has a check that was shown failing on the old code; none is only a CLAUDE.md line when a lint or test was possible |
 | 6 | Mark the trust gate passed in the stamp, which unlocks the parallel routes in `/cyberdeck:brief` | The stamp's gate field is set only after step 4's check is met |
@@ -235,7 +259,7 @@ get their own plan after Week 1.
 | 2 | Does a project skill named `verify` run when the user types `/verify`, or does the built-in win? | Typing `/verify` in the fixture runs the project's steps (the transcript shows the driver script); if not, name it `verify-app` and update make-verify. **Settled 2026-11-29 on 2.1.332: the project skill runs.** The transcript loads `.claude/skills/verify` as the skill's base directory, and its first tool call runs `scripts/drive.sh`. The name stays `verify`. |
 | 3 | Can a `scaffold_script` read `evals/fixtures/`? | A smoke case's workspace contains the fixture's files; if not, the fixture is inlined into each script with a heredoc. **Settled 2026-11-29 on 2.1.332: yes.** The script runs from its own path in the case folder, outside the sandbox, so `${BASH_SOURCE[0]}` finds `evals/fixtures/` and the probe's workspace held the app and its `node_modules`. The `scaffold_script` path itself must stay inside the case folder (`..` is refused), so each case's `scaffold.sh` sources `evals/lib/scaffold.sh`. |
 | 4 | Does the eval report give cost or tokens per arm (needed for log-reader)? | `aggregate-result.json` has a cost or token field; if not, the log-reader is judged on correctness alone, or cut. **Settled 2026-11-29 on 2.1.332: cost yes, tokens no.** Each run in `cases[].arms.with[]` and `.without[]` carries `costUsd`, `judgeCostUsd`, `turns` and `durationSeconds`. There's no token field. `paired.sh` reports the mean `costUsd` per arm, and the local runner reads `total_cost_usd` from `claude -p`. |
-| 5 | Is a full release suite affordable on Pro? | The first full run finishes within one day without hitting the limit; if not, release runs drop to 2 per arm and the keep rule is re-derived. **Settled 2026-11-30 by projection from measured costs: not at 3 per arm.** One smoke pass, 12 cases × 2 arms × 1 run, cost $7.92. The first 5-hour window hit its limit after $2.72 of eval runs, with this session's own work sharing it. §2 measured about $5 a window. So 3 per arm is about $24, or 5 or more windows, and 2 per arm is about $16, or 3–4 windows run back to back. Release runs are 2 per arm, and the keep rule above is re-derived for 2 runs. The first release run confirms this, or reopens it if it can't finish in a day. |
+| 5 | Is a full release suite affordable on Pro? | The first full run finishes within one day without hitting the limit; if not, release runs drop to 2 per arm and the keep rule is re-derived. **Settled 2026-11-30 by projection from measured costs: not at 3 per arm.** One smoke pass, 12 cases × 2 arms × 1 run, cost $7.92. The first 5-hour window hit its limit after $2.72 of eval runs, with this session's own work sharing it. §2 measured about $5 a window. So 3 per arm is about $24, or 5 or more windows, and 2 per arm is about $16, or 3–4 windows run back to back. Release runs are 2 per arm, and the keep rule above is re-derived for 2 runs. The first release run confirms this, or reopens it if it can't finish in a day. **Confirmed 2026-11-30:** the release run, 2 per arm plus learn at 4 and the reviewer rewrite, cost $21.69 and finished the same day without hitting the limit. $16.26 of it ran between 12:05 and 15:50. |
 | 6 | Should cyberdeck be added at claude.ai/customize/plugins so cloud sessions can use the skills? | Decided before Week 3; the check is a cloud session that lists `/cyberdeck:` skills |
 | 7 | The target repo has no formatter. Add one, or skip the format-on-edit hook there? | The owner decides in the local plan; the hook either runs on an edit or is absent from settings |
 | 8 | How does the target repo's verify driver authenticate locally? | Step 2's 5/5 runs pass without a human logging in |

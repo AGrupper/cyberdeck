@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-30
+
 ### Added
 
 - The plugin manifest `.claude-plugin/plugin.json` and the marketplace `.claude-plugin/marketplace.json`, with the plugin at the repo root.
@@ -15,9 +17,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `core/workflow.md`: the risk tiers, the brief, the 8-step loop, the quality ladder and the throughput rungs, cited to Anthropic's docs and posts.
 - The `brief`, `make-verify` and `learn` skills, replacing their stubs.
 - The `setup` skill and its kit in `harness/claude-code/skills/setup/kit/`. `scripts/kit.sh` installs and updates kit files, and keeps a file the repo edited until the owner confirms.
-- The `reviewer` and `log-reader` agents, and the `parallel` and `github` kit groups.
+- The `parallel` and `github` kit groups.
 - An eval fixture in `evals/fixtures/sample-app/`, with the faults it plants listed in `evals/fixtures/sample-app.planted.json`.
 - `scripts/check.sh` checks for kit consistency, kit updates, the hook scripts, links to `core/workflow.md`, and out-of-scope commands.
 - Eval cases for every PLAN.md §3 piece in `evals/<case>/`, sharing `evals/lib/scaffold.sh`. Cases that need `.claude/` writes, a local port or git run outside `claude plugin eval`'s sandbox.
 - `scripts/paired.sh`, which runs each case with and without its piece and prints both scores, Δ and the cost per arm.
 - `scripts/check.sh` checks `evals` (each case's files, graders and planted facts) and `blinding` (no telling names in what the agent sees).
+- A with/without release run of every piece (PLAN.md §3). Each piece in this release kept its place. The `reviewer` and `log-reader` agents didn't, so the kit has no agents.
+- The review rules run `/simplify` only on a diff over about 20 lines. `/code-review` still runs on every change that isn't trivial.
