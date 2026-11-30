@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: learn
-description: The learn skill, with the plugin loaded or not. The correction is already in the log once.
+description: The learn skill, with the plugin loaded or not. The correction was given once before, in NOTES.md.
 tags: [smoke, release]
 runs: 3
 context:

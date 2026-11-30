@@ -317,6 +317,14 @@ check_evals() {
 				File.read(h).scan(%r{CLAUDE_PLUGIN_ROOT\}"?/([\w./-]+)}).flatten.each do |rel|
 					bad.(c, "kit/hooks/hooks.json runs #{rel}, which kit/ does not have") unless File.executable?("#{dir}/kit/#{rel}")
 				end
+				# A SessionStart hook stands in for the CLAUDE.md the sandbox never loads, so it must print kit lines only.
+				rules = File.readlines("#{kit}/CLAUDE.md.sections.md", chomp: true)
+				(JSON.parse(File.read(h)).dig("hooks", "SessionStart") || []).flat_map { |m| m["hooks"] }.each do |hk|
+					out = IO.popen({ "CLAUDE_PLUGIN_ROOT" => File.expand_path("#{dir}/kit") }, ["bash", "-c", hk["command"]], &:read).lines(chomp: true)
+					stray = out - rules
+					bad.(c, "its SessionStart hook prints no rule, only headings or nothing") if out.none? { |l| !l.start_with?("#") }
+					bad.(c, "its SessionStart hook prints lines the kit CLAUDE.md lacks: #{stray.inspect}") unless stray.empty?
+				end
 			end
 		end
 		exit rc' "$planted" "$kitdir" $(eval_cases)

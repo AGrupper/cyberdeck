@@ -73,7 +73,7 @@ Leave out step-by-step instructions, and your theory of the cause. List the fact
 | Tier | Route | Review |
 |---|---|---|
 | trivial | Make the change in this session, and check the diff | The diff |
-| well-scoped | This session. Hold it to the done check with `/goal <done check passes>`, then `/ship` | `/code-review`, then `/simplify` |
+| well-scoped | This session. Hold it to the done check with `/goal <done check passes>`, then `/ship` | `/code-review`, then `/simplify` when the diff is over about 20 lines |
 | vague or big | Interview the owner, write `SPEC.md`, then build it in a fresh session | `/code-review`, `/simplify`, and the `reviewer` agent against `SPEC.md` |
 | high | Like vague or big if it isn't clear yet, otherwise like well-scoped. Plus a staging run before release | Everything above, plus `/security-review`, and the owner reads it line by line |
 

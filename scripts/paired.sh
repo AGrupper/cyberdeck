@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Runs the PLAN.md §3 eval cases, each with and without the piece it measures, and prints both scores and Δ.
 # Usage: scripts/paired.sh [--runs N] [--model M] [--max-cost-usd X] [--keep] [case ...]
-#        scripts/paired.sh --report <results dir>...   one Δ table from earlier runs
+#        scripts/paired.sh --report <results dir>...   one Δ table from earlier runs. A case in a later dir replaces its rows from earlier ones,
+#                                                    so a rerun of an errored case or a --runs 4 rerun counts alone.
 #        scripts/paired.sh --regrade <results dir>     grade a --keep run's local cases again, without new runs
 #
 # Each case is a folder in evals/ with case.yaml, prompt.md and graders/. A case's arms differ in one thing:
@@ -44,7 +45,8 @@ while [ $# -gt 0 ]; do
 		--max-cost-usd) max_cost=$2; shift 2 ;;
 		--keep) keep=1; shift ;;
 		--regrade) regrade=$2; shift 2 ;;
-		--report) shift; for d in "$@"; do cat "$d/rows.jsonl"; done | summarize; exit ;;
+		--report) shift; n=0; for d in "$@"; do n=$((n + 1)); jq -c --argjson n $n '. + {batch: $n}' "$d/rows.jsonl"; done |
+			jq -c -s 'group_by(.case) | map(map(.batch) as $b | map(select(.batch == ($b | max)))) | flatten[]' | summarize; exit ;;
 		-h | --help) awk 'NR > 1 && /^set /{exit} NR > 1 {sub(/^# ?/, ""); print}' "$0"; exit 0 ;;
 		-*) echo "unknown option: $1" >&2; exit 2 ;;
 		*) cases+=("$1"); shift ;;

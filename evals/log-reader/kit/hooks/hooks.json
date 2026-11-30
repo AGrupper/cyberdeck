@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "grep -e '^## Review rules' -e '`log-reader` agent' \"${CLAUDE_PLUGIN_ROOT}\"/CLAUDE.md.sections.md"
+          }
+        ]
+      }
+    ]
+  }
+}

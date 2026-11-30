@@ -1,6 +1,6 @@
 # cyberdeck: PLAN
 
-Status: approved. §1 and §2 are built and merged (PR #3). §3 is in progress.
+Status: approved. §1 and §2 are built and merged (PR #3). §3's cases and `paired.sh` are merged (PR #4), and its release runs and keep-or-cut decisions are in progress.
 
 cyberdeck turns one Claude Code workflow into files: make one agent trustworthy through verification,
 take the human out of the checking, and only then scale up. The workflow comes from Anthropic's own
