@@ -1,0 +1,593 @@
+2026-11-27T09:14:02.1334000Z ##[group]Run actions/checkout@v7
+2026-11-27T09:14:02.1519000Z Syncing repository: notes/notes-api
+2026-11-27T09:14:02.1735000Z Getting Git version info
+2026-11-27T09:14:02.1982000Z ##[endgroup]
+2026-11-27T09:14:02.2260000Z ##[group]Run actions/setup-node@v7
+2026-11-27T09:14:02.2569000Z Found in cache @ /opt/hostedtoolcache/node/23.11.0/x64
+2026-11-27T09:14:02.2692000Z ##[endgroup]
+2026-11-27T09:14:02.2846000Z ##[group]Run npm ci
+2026-11-27T09:14:02.3031000Z 
+2026-11-27T09:14:02.3247000Z added 6 packages in 376ms
+2026-11-27T09:14:02.3494000Z ##[endgroup]
+2026-11-27T09:14:02.3772000Z ##[group]Run npm run typecheck
+2026-11-27T09:14:02.4081000Z 
+2026-11-27T09:14:02.4204000Z > notes-api@1.0.0 typecheck
+2026-11-27T09:14:02.4358000Z > tsc --noEmit
+2026-11-27T09:14:02.4543000Z 
+2026-11-27T09:14:02.4759000Z ##[endgroup]
+2026-11-27T09:14:02.5006000Z ##[group]Run npm run lint
+2026-11-27T09:14:02.5284000Z 
+2026-11-27T09:14:02.5593000Z > notes-api@1.0.0 lint
+2026-11-27T09:14:02.5716000Z > biome lint src test
+2026-11-27T09:14:02.5870000Z 
+2026-11-27T09:14:02.6055000Z Checked 7 files in 10ms. No fixes applied.
+2026-11-27T09:14:02.6271000Z ##[endgroup]
+2026-11-27T09:14:02.6518000Z ##[group]Run npm test
+2026-11-27T09:14:02.6796000Z 
+2026-11-27T09:14:02.7105000Z > notes-api@1.0.0 test
+2026-11-27T09:14:02.7228000Z > node --test "test/**/*.test.ts"
+2026-11-27T09:14:02.7382000Z 
+2026-11-27T09:14:02.7567000Z ✔ health answers (11.394167ms)
+2026-11-27T09:14:02.7783000Z created note 1
+2026-11-27T09:14:02.8030000Z ✔ a created note can be read back (4.287083ms)
+2026-11-27T09:14:02.8308000Z ✔ writes without a token are refused (0.839667ms)
+2026-11-27T09:14:02.8617000Z created note 2
+2026-11-27T09:14:02.8740000Z ✔ search finds notes by title or body (1.30425ms)
+2026-11-27T09:14:02.8894000Z {"time":"2026-11-29T13:52:22.330Z","level":"info","msg":"deleted note","id":"3"}
+2026-11-27T09:14:02.9079000Z created note 3
+2026-11-27T09:14:02.9295000Z ✔ deleted notes are gone (1.386ms)
+2026-11-27T09:14:02.9542000Z created note 1
+2026-11-27T09:14:02.9820000Z ▶ create and read
+2026-11-27T09:14:03.0129000Z   ✔ creates a groceries note and reads it back (16.737292ms)
+2026-11-27T09:14:03.0252000Z   ✔ rejects a groceries note without a body (0.942417ms)
+2026-11-27T09:14:03.0406000Z created note 2
+2026-11-27T09:14:03.0591000Z   ✔ creates a trip note and reads it back (1.1265ms)
+2026-11-27T09:14:03.0807000Z   ✔ rejects a trip note without a body (0.528791ms)
+2026-11-27T09:14:03.1054000Z created note 3
+2026-11-27T09:14:03.1332000Z   ✔ creates a garden note and reads it back (0.894625ms)
+2026-11-27T09:14:03.1641000Z   ✔ rejects a garden note without a body (0.50175ms)
+2026-11-27T09:14:03.1764000Z created note 4
+2026-11-27T09:14:03.1918000Z   ✔ creates a books note and reads it back (0.892458ms)
+2026-11-27T09:14:03.2103000Z   ✔ rejects a books note without a body (0.41375ms)
+2026-11-27T09:14:03.2319000Z created note 5
+2026-11-27T09:14:03.2566000Z   ✔ creates a bills note and reads it back (0.699958ms)
+2026-11-27T09:14:03.2844000Z   ✔ rejects a bills note without a body (0.413ms)
+2026-11-27T09:14:03.3153000Z created note 6
+2026-11-27T09:14:03.3276000Z   ✔ creates a music note and reads it back (0.57525ms)
+2026-11-27T09:14:03.3430000Z   ✔ rejects a music note without a body (0.324708ms)
+2026-11-27T09:14:03.3615000Z created note 7
+2026-11-27T09:14:03.3831000Z   ✔ creates a gym note and reads it back (0.545084ms)
+2026-11-27T09:14:03.4078000Z   ✔ rejects a gym note without a body (0.325416ms)
+2026-11-27T09:14:03.4356000Z created note 8
+2026-11-27T09:14:03.4665000Z   ✔ creates a recipes note and reads it back (0.558417ms)
+2026-11-27T09:14:03.4788000Z   ✔ rejects a recipes note without a body (0.30475ms)
+2026-11-27T09:14:03.4942000Z created note 9
+2026-11-27T09:14:03.5127000Z   ✔ creates a car note and reads it back (1.459ms)
+2026-11-27T09:14:03.5343000Z   ✔ rejects a car note without a body (0.363708ms)
+2026-11-27T09:14:03.5590000Z created note 10
+2026-11-27T09:14:03.5868000Z   ✔ creates a taxes note and reads it back (0.58225ms)
+2026-11-27T09:14:03.6177000Z   ✔ rejects a taxes note without a body (0.3105ms)
+2026-11-27T09:14:03.6300000Z created note 11
+2026-11-27T09:14:03.6454000Z   ✔ creates a birthday note and reads it back (0.5325ms)
+2026-11-27T09:14:03.6639000Z   ✔ rejects a birthday note without a body (0.360333ms)
+2026-11-27T09:14:03.6855000Z created note 12
+2026-11-27T09:14:03.7102000Z   ✔ creates a movies note and reads it back (0.535167ms)
+2026-11-27T09:14:03.7380000Z   ✔ rejects a movies note without a body (0.301459ms)
+2026-11-27T09:14:03.7689000Z created note 13
+2026-11-27T09:14:03.7812000Z   ✔ creates a school note and reads it back (0.548625ms)
+2026-11-27T09:14:03.7966000Z   ✔ rejects a school note without a body (0.316166ms)
+2026-11-27T09:14:03.8151000Z created note 14
+2026-11-27T09:14:03.8367000Z   ✔ creates a work note and reads it back (0.523292ms)
+2026-11-27T09:14:03.8614000Z   ✔ rejects a work note without a body (0.313209ms)
+2026-11-27T09:14:03.8892000Z created note 15
+2026-11-27T09:14:03.9201000Z   ✔ creates a health note and reads it back (0.5375ms)
+2026-11-27T09:14:03.9324000Z   ✔ rejects a health note without a body (0.301292ms)
+2026-11-27T09:14:03.9478000Z created note 16
+2026-11-27T09:14:03.9663000Z   ✔ creates a pets note and reads it back (1.528625ms)
+2026-11-27T09:14:03.9879000Z   ✔ rejects a pets note without a body (0.401959ms)
+2026-11-27T09:14:04.0126000Z created note 17
+2026-11-27T09:14:04.0404000Z   ✔ creates a travel note and reads it back (0.528458ms)
+2026-11-27T09:14:04.0713000Z   ✔ rejects a travel note without a body (0.293ms)
+2026-11-27T09:14:04.0836000Z created note 18
+2026-11-27T09:14:04.0990000Z   ✔ creates a home note and reads it back (0.497125ms)
+2026-11-27T09:14:04.1175000Z   ✔ rejects a home note without a body (0.315334ms)
+2026-11-27T09:14:04.1391000Z created note 19
+2026-11-27T09:14:04.1638000Z   ✔ creates a gifts note and reads it back (0.468125ms)
+2026-11-27T09:14:04.1916000Z   ✔ rejects a gifts note without a body (0.27ms)
+2026-11-27T09:14:04.2225000Z created note 20
+2026-11-27T09:14:04.2348000Z   ✔ creates a plants note and reads it back (0.463583ms)
+2026-11-27T09:14:04.2502000Z   ✔ rejects a plants note without a body (0.261708ms)
+2026-11-27T09:14:04.2687000Z created note 21
+2026-11-27T09:14:04.2903000Z   ✔ creates a coffee note and reads it back (0.453167ms)
+2026-11-27T09:14:04.3150000Z   ✔ rejects a coffee note without a body (0.252917ms)
+2026-11-27T09:14:04.3428000Z created note 22
+2026-11-27T09:14:04.3737000Z   ✔ creates a bikes note and reads it back (0.446458ms)
+2026-11-27T09:14:04.3860000Z   ✔ rejects a bikes note without a body (0.257ms)
+2026-11-27T09:14:04.4014000Z created note 23
+2026-11-27T09:14:04.4199000Z   ✔ creates a hiking note and reads it back (0.463333ms)
+2026-11-27T09:14:04.4415000Z   ✔ rejects a hiking note without a body (0.267625ms)
+2026-11-27T09:14:04.4662000Z created note 24
+2026-11-27T09:14:04.4940000Z   ✔ creates a repairs note and reads it back (0.442625ms)
+2026-11-27T09:14:04.5249000Z   ✔ rejects a repairs note without a body (0.340583ms)
+2026-11-27T09:14:04.5372000Z created note 25
+2026-11-27T09:14:04.5526000Z   ✔ creates a insurance note and reads it back (0.650125ms)
+2026-11-27T09:14:04.5711000Z   ✔ rejects a insurance note without a body (0.344ms)
+2026-11-27T09:14:04.5927000Z created note 26
+2026-11-27T09:14:04.6174000Z   ✔ creates a dentist note and reads it back (0.501125ms)
+2026-11-27T09:14:04.6452000Z   ✔ rejects a dentist note without a body (0.324459ms)
+2026-11-27T09:14:04.6761000Z created note 27
+2026-11-27T09:14:04.6884000Z   ✔ creates a laundry note and reads it back (0.649959ms)
+2026-11-27T09:14:04.7038000Z   ✔ rejects a laundry note without a body (0.365167ms)
+2026-11-27T09:14:04.7223000Z created note 28
+2026-11-27T09:14:04.7439000Z   ✔ creates a podcasts note and reads it back (0.568417ms)
+2026-11-27T09:14:04.7686000Z   ✔ rejects a podcasts note without a body (0.343042ms)
+2026-11-27T09:14:04.7964000Z created note 29
+2026-11-27T09:14:04.8273000Z   ✔ creates a photos note and reads it back (0.533041ms)
+2026-11-27T09:14:04.8396000Z   ✔ rejects a photos note without a body (0.288ms)
+2026-11-27T09:14:04.8550000Z created note 30
+2026-11-27T09:14:04.8735000Z   ✔ creates a chores note and reads it back (0.492583ms)
+2026-11-27T09:14:04.8951000Z   ✔ rejects a chores note without a body (0.275333ms)
+2026-11-27T09:14:04.9198000Z created note 31
+2026-11-27T09:14:04.9476000Z   ✔ creates a camping note and reads it back (0.503834ms)
+2026-11-27T09:14:04.9785000Z   ✔ rejects a camping note without a body (0.2805ms)
+2026-11-27T09:14:04.9908000Z created note 32
+2026-11-27T09:14:05.0062000Z   ✔ creates a budget note and reads it back (1.809791ms)
+2026-11-27T09:14:05.0247000Z   ✔ rejects a budget note without a body (0.3135ms)
+2026-11-27T09:14:05.0463000Z created note 33
+2026-11-27T09:14:05.0710000Z   ✔ creates a meetings note and reads it back (0.438583ms)
+2026-11-27T09:14:05.0988000Z   ✔ rejects a meetings note without a body (0.252958ms)
+2026-11-27T09:14:05.1297000Z created note 34
+2026-11-27T09:14:05.1420000Z   ✔ creates a ideas note and reads it back (0.400791ms)
+2026-11-27T09:14:05.1574000Z   ✔ rejects a ideas note without a body (0.263542ms)
+2026-11-27T09:14:05.1759000Z created note 35
+2026-11-27T09:14:05.1975000Z   ✔ creates a reading note and reads it back (0.445917ms)
+2026-11-27T09:14:05.2222000Z   ✔ rejects a reading note without a body (0.247167ms)
+2026-11-27T09:14:05.2500000Z created note 36
+2026-11-27T09:14:05.2809000Z   ✔ creates a packing note and reads it back (0.365ms)
+2026-11-27T09:14:05.2932000Z   ✔ rejects a packing note without a body (0.237125ms)
+2026-11-27T09:14:05.3086000Z created note 37
+2026-11-27T09:14:05.3271000Z   ✔ creates a errands note and reads it back (0.552083ms)
+2026-11-27T09:14:05.3487000Z   ✔ rejects a errands note without a body (0.283542ms)
+2026-11-27T09:14:05.3734000Z created note 38
+2026-11-27T09:14:05.4012000Z   ✔ creates a fitness note and reads it back (0.522542ms)
+2026-11-27T09:14:05.4321000Z   ✔ rejects a fitness note without a body (0.349875ms)
+2026-11-27T09:14:05.4444000Z created note 39
+2026-11-27T09:14:05.4598000Z   ✔ creates a meals note and reads it back (0.496416ms)
+2026-11-27T09:14:05.4783000Z   ✔ rejects a meals note without a body (0.257709ms)
+2026-11-27T09:14:05.4999000Z created note 40
+2026-11-27T09:14:05.5246000Z   ✔ creates a goals note and reads it back (0.459042ms)
+2026-11-27T09:14:05.5524000Z   ✔ rejects a goals note without a body (0.266875ms)
+2026-11-27T09:14:05.5833000Z created note 41
+2026-11-27T09:14:05.5956000Z   ✔ creates a visits note and reads it back (0.463ms)
+2026-11-27T09:14:05.6110000Z   ✔ rejects a visits note without a body (0.302875ms)
+2026-11-27T09:14:05.6295000Z created note 42
+2026-11-27T09:14:05.6511000Z   ✔ creates a vet note and reads it back (0.485958ms)
+2026-11-27T09:14:05.6758000Z   ✔ rejects a vet note without a body (0.267875ms)
+2026-11-27T09:14:05.7036000Z created note 43
+2026-11-27T09:14:05.7345000Z   ✔ creates a phone note and reads it back (0.455708ms)
+2026-11-27T09:14:05.7468000Z   ✔ rejects a phone note without a body (0.295875ms)
+2026-11-27T09:14:05.7622000Z created note 44
+2026-11-27T09:14:05.7807000Z   ✔ creates a bank note and reads it back (0.407333ms)
+2026-11-27T09:14:05.8023000Z   ✔ rejects a bank note without a body (0.255917ms)
+2026-11-27T09:14:05.8270000Z created note 45
+2026-11-27T09:14:05.8548000Z   ✔ creates a art note and reads it back (0.412958ms)
+2026-11-27T09:14:05.8857000Z   ✔ rejects a art note without a body (0.261625ms)
+2026-11-27T09:14:05.8980000Z created note 46
+2026-11-27T09:14:05.9134000Z   ✔ creates a games note and reads it back (0.429833ms)
+2026-11-27T09:14:05.9319000Z   ✔ rejects a games note without a body (1.2685ms)
+2026-11-27T09:14:05.9535000Z created note 47
+2026-11-27T09:14:05.9782000Z   ✔ creates a boat note and reads it back (0.467791ms)
+2026-11-27T09:14:06.0060000Z   ✔ rejects a boat note without a body (0.231625ms)
+2026-11-27T09:14:06.0369000Z created note 48
+2026-11-27T09:14:06.0492000Z   ✔ creates a yoga note and reads it back (0.379208ms)
+2026-11-27T09:14:06.0646000Z   ✔ rejects a yoga note without a body (0.215333ms)
+2026-11-27T09:14:06.0831000Z created note 49
+2026-11-27T09:14:06.1047000Z   ✔ creates a moving note and reads it back (0.453958ms)
+2026-11-27T09:14:06.1294000Z   ✔ rejects a moving note without a body (0.306208ms)
+2026-11-27T09:14:06.1572000Z created note 50
+2026-11-27T09:14:06.1881000Z   ✔ creates a party note and reads it back (0.438041ms)
+2026-11-27T09:14:06.2004000Z   ✔ rejects a party note without a body (0.258708ms)
+2026-11-27T09:14:06.2158000Z ✔ create and read (67.006791ms)
+2026-11-27T09:14:06.2343000Z created note 51
+2026-11-27T09:14:06.2559000Z ▶ update
+2026-11-27T09:14:06.2806000Z   ✔ renames a groceries note (1.313709ms)
+2026-11-27T09:14:06.3084000Z created note 52
+2026-11-27T09:14:06.3393000Z   ✔ renames a trip note (0.517417ms)
+2026-11-27T09:14:06.3516000Z created note 53
+2026-11-27T09:14:06.3670000Z   ✔ renames a garden note (0.454125ms)
+2026-11-27T09:14:06.3855000Z created note 54
+2026-11-27T09:14:06.4071000Z   ✔ renames a books note (0.460875ms)
+2026-11-27T09:14:06.4318000Z created note 55
+2026-11-27T09:14:06.4596000Z   ✔ renames a bills note (0.452ms)
+2026-11-27T09:14:06.4905000Z created note 56
+2026-11-27T09:14:06.5028000Z   ✔ renames a music note (0.51ms)
+2026-11-27T09:14:06.5182000Z created note 57
+2026-11-27T09:14:06.5367000Z   ✔ renames a gym note (0.454834ms)
+2026-11-27T09:14:06.5583000Z created note 58
+2026-11-27T09:14:06.5830000Z   ✔ renames a recipes note (0.480375ms)
+2026-11-27T09:14:06.6108000Z created note 59
+2026-11-27T09:14:06.6417000Z   ✔ renames a car note (0.44425ms)
+2026-11-27T09:14:06.6540000Z created note 60
+2026-11-27T09:14:06.6694000Z   ✔ renames a taxes note (0.46675ms)
+2026-11-27T09:14:06.6879000Z created note 61
+2026-11-27T09:14:06.7095000Z   ✔ renames a birthday note (0.453041ms)
+2026-11-27T09:14:06.7342000Z created note 62
+2026-11-27T09:14:06.7620000Z   ✔ renames a movies note (0.450583ms)
+2026-11-27T09:14:06.7929000Z created note 63
+2026-11-27T09:14:06.8052000Z   ✔ renames a school note (1.410708ms)
+2026-11-27T09:14:06.8206000Z created note 64
+2026-11-27T09:14:06.8391000Z   ✔ renames a work note (0.726084ms)
+2026-11-27T09:14:06.8607000Z created note 65
+2026-11-27T09:14:06.8854000Z   ✔ renames a health note (0.548416ms)
+2026-11-27T09:14:06.9132000Z created note 66
+2026-11-27T09:14:06.9441000Z   ✔ renames a pets note (0.444ms)
+2026-11-27T09:14:06.9564000Z created note 67
+2026-11-27T09:14:06.9718000Z   ✔ renames a travel note (0.422625ms)
+2026-11-27T09:14:06.9903000Z created note 68
+2026-11-27T09:14:07.0119000Z   ✔ renames a home note (0.399959ms)
+2026-11-27T09:14:07.0366000Z created note 69
+2026-11-27T09:14:07.0644000Z   ✔ renames a gifts note (0.383208ms)
+2026-11-27T09:14:07.0953000Z created note 70
+2026-11-27T09:14:07.1076000Z   ✔ renames a plants note (0.508041ms)
+2026-11-27T09:14:07.1230000Z created note 71
+2026-11-27T09:14:07.1415000Z   ✔ renames a coffee note (0.394084ms)
+2026-11-27T09:14:07.1631000Z created note 72
+2026-11-27T09:14:07.1878000Z   ✔ renames a bikes note (0.36525ms)
+2026-11-27T09:14:07.2156000Z created note 73
+2026-11-27T09:14:07.2465000Z   ✔ renames a hiking note (0.363458ms)
+2026-11-27T09:14:07.2588000Z created note 74
+2026-11-27T09:14:07.2742000Z   ✔ renames a repairs note (0.365458ms)
+2026-11-27T09:14:07.2927000Z created note 75
+2026-11-27T09:14:07.3143000Z   ✔ renames a insurance note (0.503959ms)
+2026-11-27T09:14:07.3390000Z created note 76
+2026-11-27T09:14:07.3668000Z   ✔ renames a dentist note (0.402292ms)
+2026-11-27T09:14:07.3977000Z created note 77
+2026-11-27T09:14:07.4100000Z   ✔ renames a laundry note (0.407291ms)
+2026-11-27T09:14:07.4254000Z created note 78
+2026-11-27T09:14:07.4439000Z   ✔ renames a podcasts note (0.403083ms)
+2026-11-27T09:14:07.4655000Z created note 79
+2026-11-27T09:14:07.4902000Z   ✔ renames a photos note (0.38ms)
+2026-11-27T09:14:07.5180000Z created note 80
+2026-11-27T09:14:07.5489000Z   ✔ renames a chores note (0.388875ms)
+2026-11-27T09:14:07.5612000Z created note 81
+2026-11-27T09:14:07.5766000Z   ✔ renames a camping note (0.360625ms)
+2026-11-27T09:14:07.5951000Z created note 82
+2026-11-27T09:14:07.6167000Z   ✔ renames a budget note (0.387834ms)
+2026-11-27T09:14:07.6414000Z created note 83
+2026-11-27T09:14:07.6692000Z   ✔ renames a meetings note (0.464375ms)
+2026-11-27T09:14:07.7001000Z created note 84
+2026-11-27T09:14:07.7124000Z   ✔ renames a ideas note (0.406583ms)
+2026-11-27T09:14:07.7278000Z created note 85
+2026-11-27T09:14:07.7463000Z   ✔ renames a reading note (1.492375ms)
+2026-11-27T09:14:07.7679000Z created note 86
+2026-11-27T09:14:07.7926000Z   ✔ renames a packing note (0.486833ms)
+2026-11-27T09:14:07.8204000Z created note 87
+2026-11-27T09:14:07.8513000Z   ✔ renames a errands note (0.379042ms)
+2026-11-27T09:14:07.8636000Z created note 88
+2026-11-27T09:14:07.8790000Z   ✔ renames a fitness note (0.376042ms)
+2026-11-27T09:14:07.8975000Z created note 89
+2026-11-27T09:14:07.9191000Z   ✔ renames a meals note (0.356834ms)
+2026-11-27T09:14:07.9438000Z created note 90
+2026-11-27T09:14:07.9716000Z   ✔ renames a goals note (0.394125ms)
+2026-11-27T09:14:08.0025000Z created note 91
+2026-11-27T09:14:08.0148000Z   ✔ renames a visits note (0.3925ms)
+2026-11-27T09:14:08.0302000Z created note 92
+2026-11-27T09:14:08.0487000Z   ✔ renames a vet note (0.355416ms)
+2026-11-27T09:14:08.0703000Z created note 93
+2026-11-27T09:14:08.0950000Z   ✔ renames a phone note (0.367541ms)
+2026-11-27T09:14:08.1228000Z created note 94
+2026-11-27T09:14:08.1537000Z   ✔ renames a bank note (0.415208ms)
+2026-11-27T09:14:08.1660000Z created note 95
+2026-11-27T09:14:08.1814000Z   ✔ renames a art note (0.432583ms)
+2026-11-27T09:14:08.1999000Z created note 96
+2026-11-27T09:14:08.2215000Z   ✔ renames a games note (0.370542ms)
+2026-11-27T09:14:08.2462000Z created note 97
+2026-11-27T09:14:08.2740000Z   ✔ renames a boat note (0.374458ms)
+2026-11-27T09:14:08.3049000Z created note 98
+2026-11-27T09:14:08.3172000Z   ✔ renames a yoga note (0.445792ms)
+2026-11-27T09:14:08.3326000Z created note 99
+2026-11-27T09:14:08.3511000Z   ✔ renames a moving note (0.384958ms)
+2026-11-27T09:14:08.3727000Z created note 100
+2026-11-27T09:14:08.3974000Z   ✔ renames a party note (0.427042ms)
+2026-11-27T09:14:08.4252000Z ✔ update (24.7645ms)
+2026-11-27T09:14:08.4561000Z created note 101
+2026-11-27T09:14:08.4684000Z {"time":"2026-11-29T13:52:22.393Z","level":"info","msg":"deleted note","id":"101"}
+2026-11-27T09:14:08.4838000Z ▶ delete
+2026-11-27T09:14:08.5023000Z   ✔ deletes a groceries note (1.065834ms)
+2026-11-27T09:14:08.5239000Z created note 102
+2026-11-27T09:14:08.5486000Z {"time":"2026-11-29T13:52:22.394Z","level":"info","msg":"deleted note","id":"102"}
+2026-11-27T09:14:08.5764000Z   ✔ deletes a trip note (0.387792ms)
+2026-11-27T09:14:08.6073000Z created note 103
+2026-11-27T09:14:08.6196000Z {"time":"2026-11-29T13:52:22.394Z","level":"info","msg":"deleted note","id":"103"}
+2026-11-27T09:14:08.6350000Z   ✔ deletes a garden note (0.362417ms)
+2026-11-27T09:14:08.6535000Z created note 104
+2026-11-27T09:14:08.6751000Z {"time":"2026-11-29T13:52:22.394Z","level":"info","msg":"deleted note","id":"104"}
+2026-11-27T09:14:08.6998000Z   ✔ deletes a books note (0.410458ms)
+2026-11-27T09:14:08.7276000Z created note 105
+2026-11-27T09:14:08.7585000Z {"time":"2026-11-29T13:52:22.395Z","level":"info","msg":"deleted note","id":"105"}
+2026-11-27T09:14:08.7708000Z   ✔ deletes a bills note (0.305416ms)
+2026-11-27T09:14:08.7862000Z created note 106
+2026-11-27T09:14:08.8047000Z {"time":"2026-11-29T13:52:22.395Z","level":"info","msg":"deleted note","id":"106"}
+2026-11-27T09:14:08.8263000Z   ✔ deletes a music note (0.364375ms)
+2026-11-27T09:14:08.8510000Z created note 107
+2026-11-27T09:14:08.8788000Z {"time":"2026-11-29T13:52:22.397Z","level":"info","msg":"deleted note","id":"107"}
+2026-11-27T09:14:08.9097000Z   ✔ deletes a gym note (1.556875ms)
+2026-11-27T09:14:08.9220000Z created note 108
+2026-11-27T09:14:08.9374000Z {"time":"2026-11-29T13:52:22.397Z","level":"info","msg":"deleted note","id":"108"}
+2026-11-27T09:14:08.9559000Z   ✔ deletes a recipes note (0.451708ms)
+2026-11-27T09:14:08.9775000Z created note 109
+2026-11-27T09:14:09.0022000Z {"time":"2026-11-29T13:52:22.398Z","level":"info","msg":"deleted note","id":"109"}
+2026-11-27T09:14:09.0300000Z   ✔ deletes a car note (0.360666ms)
+2026-11-27T09:14:09.0609000Z created note 110
+2026-11-27T09:14:09.0732000Z {"time":"2026-11-29T13:52:22.398Z","level":"info","msg":"deleted note","id":"110"}
+2026-11-27T09:14:09.0886000Z   ✔ deletes a taxes note (0.329375ms)
+2026-11-27T09:14:09.1071000Z created note 111
+2026-11-27T09:14:09.1287000Z {"time":"2026-11-29T13:52:22.398Z","level":"info","msg":"deleted note","id":"111"}
+2026-11-27T09:14:09.1534000Z   ✔ deletes a birthday note (0.303041ms)
+2026-11-27T09:14:09.1812000Z created note 112
+2026-11-27T09:14:09.2121000Z {"time":"2026-11-29T13:52:22.399Z","level":"info","msg":"deleted note","id":"112"}
+2026-11-27T09:14:09.2244000Z   ✔ deletes a movies note (0.356875ms)
+2026-11-27T09:14:09.2398000Z created note 113
+2026-11-27T09:14:09.2583000Z {"time":"2026-11-29T13:52:22.399Z","level":"info","msg":"deleted note","id":"113"}
+2026-11-27T09:14:09.2799000Z   ✔ deletes a school note (0.304708ms)
+2026-11-27T09:14:09.3046000Z created note 114
+2026-11-27T09:14:09.3324000Z {"time":"2026-11-29T13:52:22.399Z","level":"info","msg":"deleted note","id":"114"}
+2026-11-27T09:14:09.3633000Z   ✔ deletes a work note (0.340334ms)
+2026-11-27T09:14:09.3756000Z created note 115
+2026-11-27T09:14:09.3910000Z {"time":"2026-11-29T13:52:22.400Z","level":"info","msg":"deleted note","id":"115"}
+2026-11-27T09:14:09.4095000Z   ✔ deletes a health note (0.303667ms)
+2026-11-27T09:14:09.4311000Z created note 116
+2026-11-27T09:14:09.4558000Z {"time":"2026-11-29T13:52:22.400Z","level":"info","msg":"deleted note","id":"116"}
+2026-11-27T09:14:09.4836000Z   ✔ deletes a pets note (0.3505ms)
+2026-11-27T09:14:09.5145000Z {"time":"2026-11-29T13:52:22.400Z","level":"info","msg":"deleted note","id":"117"}
+2026-11-27T09:14:09.5268000Z created note 117
+2026-11-27T09:14:09.5422000Z   ✔ deletes a travel note (0.312625ms)
+2026-11-27T09:14:09.5607000Z created note 118
+2026-11-27T09:14:09.5823000Z {"time":"2026-11-29T13:52:22.401Z","level":"info","msg":"deleted note","id":"118"}
+2026-11-27T09:14:09.6070000Z   ✔ deletes a home note (0.334209ms)
+2026-11-27T09:14:09.6348000Z created note 119
+2026-11-27T09:14:09.6657000Z {"time":"2026-11-29T13:52:22.401Z","level":"info","msg":"deleted note","id":"119"}
+2026-11-27T09:14:09.6780000Z   ✔ deletes a gifts note (0.321792ms)
+2026-11-27T09:14:09.6934000Z created note 120
+2026-11-27T09:14:09.7119000Z {"time":"2026-11-29T13:52:22.401Z","level":"info","msg":"deleted note","id":"120"}
+2026-11-27T09:14:09.7335000Z   ✔ deletes a plants note (0.336666ms)
+2026-11-27T09:14:09.7582000Z created note 121
+2026-11-27T09:14:09.7860000Z {"time":"2026-11-29T13:52:22.402Z","level":"info","msg":"deleted note","id":"121"}
+2026-11-27T09:14:09.8169000Z   ✔ deletes a coffee note (0.377208ms)
+2026-11-27T09:14:09.8292000Z {"time":"2026-11-29T13:52:22.402Z","level":"info","msg":"deleted note","id":"122"}
+2026-11-27T09:14:09.8446000Z created note 122
+2026-11-27T09:14:09.8631000Z   ✔ deletes a bikes note (0.341709ms)
+2026-11-27T09:14:09.8847000Z created note 123
+2026-11-27T09:14:09.9094000Z {"time":"2026-11-29T13:52:22.402Z","level":"info","msg":"deleted note","id":"123"}
+2026-11-27T09:14:09.9372000Z   ✔ deletes a hiking note (0.347917ms)
+2026-11-27T09:14:09.9681000Z created note 124
+2026-11-27T09:14:09.9804000Z {"time":"2026-11-29T13:52:22.403Z","level":"info","msg":"deleted note","id":"124"}
+2026-11-27T09:14:09.9958000Z   ✔ deletes a repairs note (0.395542ms)
+2026-11-27T09:14:10.0143000Z created note 125
+2026-11-27T09:14:10.0359000Z {"time":"2026-11-29T13:52:22.403Z","level":"info","msg":"deleted note","id":"125"}
+2026-11-27T09:14:10.0606000Z   ✔ deletes a insurance note (0.457459ms)
+2026-11-27T09:14:10.0884000Z created note 126
+2026-11-27T09:14:10.1193000Z {"time":"2026-11-29T13:52:22.404Z","level":"info","msg":"deleted note","id":"126"}
+2026-11-27T09:14:10.1316000Z   ✔ deletes a dentist note (0.448833ms)
+2026-11-27T09:14:10.1470000Z created note 127
+2026-11-27T09:14:10.1655000Z {"time":"2026-11-29T13:52:22.404Z","level":"info","msg":"deleted note","id":"127"}
+2026-11-27T09:14:10.1871000Z   ✔ deletes a laundry note (0.462875ms)
+2026-11-27T09:14:10.2118000Z created note 128
+2026-11-27T09:14:10.2396000Z {"time":"2026-11-29T13:52:22.405Z","level":"info","msg":"deleted note","id":"128"}
+2026-11-27T09:14:10.2705000Z   ✔ deletes a podcasts note (0.457584ms)
+2026-11-27T09:14:10.2828000Z created note 129
+2026-11-27T09:14:10.2982000Z {"time":"2026-11-29T13:52:22.405Z","level":"info","msg":"deleted note","id":"129"}
+2026-11-27T09:14:10.3167000Z   ✔ deletes a photos note (0.345959ms)
+2026-11-27T09:14:10.3383000Z created note 130
+2026-11-27T09:14:10.3630000Z {"time":"2026-11-29T13:52:22.405Z","level":"info","msg":"deleted note","id":"130"}
+2026-11-27T09:14:10.3908000Z   ✔ deletes a chores note (0.311584ms)
+2026-11-27T09:14:10.4217000Z created note 131
+2026-11-27T09:14:10.4340000Z {"time":"2026-11-29T13:52:22.406Z","level":"info","msg":"deleted note","id":"131"}
+2026-11-27T09:14:10.4494000Z   ✔ deletes a camping note (0.325666ms)
+2026-11-27T09:14:10.4679000Z created note 132
+2026-11-27T09:14:10.4895000Z {"time":"2026-11-29T13:52:22.406Z","level":"info","msg":"deleted note","id":"132"}
+2026-11-27T09:14:10.5142000Z   ✔ deletes a budget note (0.308334ms)
+2026-11-27T09:14:10.5420000Z created note 133
+2026-11-27T09:14:10.5729000Z {"time":"2026-11-29T13:52:22.406Z","level":"info","msg":"deleted note","id":"133"}
+2026-11-27T09:14:10.5852000Z   ✔ deletes a meetings note (0.297916ms)
+2026-11-27T09:14:10.6006000Z created note 134
+2026-11-27T09:14:10.6191000Z {"time":"2026-11-29T13:52:22.407Z","level":"info","msg":"deleted note","id":"134"}
+2026-11-27T09:14:10.6407000Z   ✔ deletes a ideas note (0.316834ms)
+2026-11-27T09:14:10.6654000Z created note 135
+2026-11-27T09:14:10.6932000Z {"time":"2026-11-29T13:52:22.407Z","level":"info","msg":"deleted note","id":"135"}
+2026-11-27T09:14:10.7241000Z   ✔ deletes a reading note (0.316667ms)
+2026-11-27T09:14:10.7364000Z created note 136
+2026-11-27T09:14:10.7518000Z {"time":"2026-11-29T13:52:22.407Z","level":"info","msg":"deleted note","id":"136"}
+2026-11-27T09:14:10.7703000Z   ✔ deletes a packing note (0.370417ms)
+2026-11-27T09:14:10.7919000Z created note 137
+2026-11-27T09:14:10.8166000Z {"time":"2026-11-29T13:52:22.408Z","level":"info","msg":"deleted note","id":"137"}
+2026-11-27T09:14:10.8444000Z   ✔ deletes a errands note (0.311667ms)
+2026-11-27T09:14:10.8753000Z created note 138
+2026-11-27T09:14:10.8876000Z {"time":"2026-11-29T13:52:22.408Z","level":"info","msg":"deleted note","id":"138"}
+2026-11-27T09:14:10.9030000Z   ✔ deletes a fitness note (0.349ms)
+2026-11-27T09:14:10.9215000Z created note 139
+2026-11-27T09:14:10.9431000Z {"time":"2026-11-29T13:52:22.408Z","level":"info","msg":"deleted note","id":"139"}
+2026-11-27T09:14:10.9678000Z   ✔ deletes a meals note (0.326042ms)
+2026-11-27T09:14:10.9956000Z created note 140
+2026-11-27T09:14:11.0265000Z {"time":"2026-11-29T13:52:22.409Z","level":"info","msg":"deleted note","id":"140"}
+2026-11-27T09:14:11.0388000Z   ✔ deletes a goals note (0.308791ms)
+2026-11-27T09:14:11.0542000Z created note 141
+2026-11-27T09:14:11.0727000Z {"time":"2026-11-29T13:52:22.409Z","level":"info","msg":"deleted note","id":"141"}
+2026-11-27T09:14:11.0943000Z   ✔ deletes a visits note (0.318458ms)
+2026-11-27T09:14:11.1190000Z created note 142
+2026-11-27T09:14:11.1468000Z {"time":"2026-11-29T13:52:22.409Z","level":"info","msg":"deleted note","id":"142"}
+2026-11-27T09:14:11.1777000Z   ✔ deletes a vet note (0.315666ms)
+2026-11-27T09:14:11.1900000Z created note 143
+2026-11-27T09:14:11.2054000Z {"time":"2026-11-29T13:52:22.410Z","level":"info","msg":"deleted note","id":"143"}
+2026-11-27T09:14:11.2239000Z   ✔ deletes a phone note (0.343708ms)
+2026-11-27T09:14:11.2455000Z {"time":"2026-11-29T13:52:22.410Z","level":"info","msg":"deleted note","id":"144"}
+2026-11-27T09:14:11.2702000Z created note 144
+2026-11-27T09:14:11.2980000Z   ✔ deletes a bank note (0.33ms)
+2026-11-27T09:14:11.3289000Z created note 145
+2026-11-27T09:14:11.3412000Z {"time":"2026-11-29T13:52:22.410Z","level":"info","msg":"deleted note","id":"145"}
+2026-11-27T09:14:11.3566000Z   ✔ deletes a art note (0.319666ms)
+2026-11-27T09:14:11.3751000Z created note 146
+2026-11-27T09:14:11.3967000Z {"time":"2026-11-29T13:52:22.411Z","level":"info","msg":"deleted note","id":"146"}
+2026-11-27T09:14:11.4214000Z   ✔ deletes a games note (0.307917ms)
+2026-11-27T09:14:11.4492000Z created note 147
+2026-11-27T09:14:11.4801000Z {"time":"2026-11-29T13:52:22.411Z","level":"info","msg":"deleted note","id":"147"}
+2026-11-27T09:14:11.4924000Z   ✔ deletes a boat note (0.345416ms)
+2026-11-27T09:14:11.5078000Z created note 148
+2026-11-27T09:14:11.5263000Z {"time":"2026-11-29T13:52:22.411Z","level":"info","msg":"deleted note","id":"148"}
+2026-11-27T09:14:11.5479000Z   ✔ deletes a yoga note (0.315667ms)
+2026-11-27T09:14:11.5726000Z created note 149
+2026-11-27T09:14:11.6004000Z {"time":"2026-11-29T13:52:22.412Z","level":"info","msg":"deleted note","id":"149"}
+2026-11-27T09:14:11.6313000Z   ✔ deletes a moving note (0.32625ms)
+2026-11-27T09:14:11.6436000Z created note 150
+2026-11-27T09:14:11.6590000Z {"time":"2026-11-29T13:52:22.412Z","level":"info","msg":"deleted note","id":"150"}
+2026-11-27T09:14:11.6775000Z   ✔ deletes a party note (0.321583ms)
+2026-11-27T09:14:11.6991000Z ✔ delete (19.750041ms)
+2026-11-27T09:14:11.7238000Z ▶ auth
+2026-11-27T09:14:11.7516000Z   ✔ POST with no authorization is refused (0.443417ms)
+2026-11-27T09:14:11.7825000Z   ✔ POST with Bearer nope authorization is refused (0.222459ms)
+2026-11-27T09:14:11.7948000Z   ✔ POST with Basic abc authorization is refused (0.198667ms)
+2026-11-27T09:14:11.8102000Z   ✔ PUT with no authorization is refused (0.202167ms)
+2026-11-27T09:14:11.8287000Z   ✔ PUT with Bearer nope authorization is refused (0.174583ms)
+2026-11-27T09:14:11.8503000Z   ✔ PUT with Basic abc authorization is refused (0.228042ms)
+2026-11-27T09:14:11.8750000Z   ✔ DELETE with no authorization is refused (1.263375ms)
+2026-11-27T09:14:11.9028000Z   ✔ DELETE with Bearer nope authorization is refused (0.866916ms)
+2026-11-27T09:14:11.9337000Z   ✔ DELETE with Basic abc authorization is refused (0.948375ms)
+2026-11-27T09:14:11.9460000Z ✔ auth (4.66925ms)
+2026-11-27T09:14:11.9614000Z created note 151
+2026-11-27T09:14:11.9799000Z ▶ search
+2026-11-27T09:14:12.0015000Z   ✔ finds the groceries note by a word in its body (2.15ms)
+2026-11-27T09:14:12.0262000Z created note 152
+2026-11-27T09:14:12.0540000Z   ✔ finds the trip note by a word in its body (0.918625ms)
+2026-11-27T09:14:12.0849000Z created note 153
+2026-11-27T09:14:12.0972000Z   ✔ finds the garden note by a word in its body (0.761041ms)
+2026-11-27T09:14:12.1126000Z created note 154
+2026-11-27T09:14:12.1311000Z   ✔ finds the books note by a word in its body (0.918083ms)
+2026-11-27T09:14:12.1527000Z created note 155
+2026-11-27T09:14:12.1774000Z   ✔ finds the bills note by a word in its body (3.14525ms)
+2026-11-27T09:14:12.2052000Z created note 156
+2026-11-27T09:14:12.2361000Z   ✔ finds the music note by a word in its body (0.897417ms)
+2026-11-27T09:14:12.2484000Z created note 157
+2026-11-27T09:14:12.2638000Z   ✔ finds the gym note by a word in its body (0.71125ms)
+2026-11-27T09:14:12.2823000Z created note 158
+2026-11-27T09:14:12.3039000Z   ✔ finds the recipes note by a word in its body (0.612041ms)
+2026-11-27T09:14:12.3286000Z created note 159
+2026-11-27T09:14:12.3564000Z   ✔ finds the car note by a word in its body (0.584166ms)
+2026-11-27T09:14:12.3873000Z created note 160
+2026-11-27T09:14:12.3996000Z   ✔ finds the taxes note by a word in its body (0.5715ms)
+2026-11-27T09:14:12.4150000Z created note 161
+2026-11-27T09:14:12.4335000Z   ✔ finds the birthday note by a word in its body (0.560917ms)
+2026-11-27T09:14:12.4551000Z created note 162
+2026-11-27T09:14:12.4798000Z   ✔ finds the movies note by a word in its body (0.535375ms)
+2026-11-27T09:14:12.5076000Z created note 163
+2026-11-27T09:14:12.5385000Z   ✔ finds the school note by a word in its body (0.553833ms)
+2026-11-27T09:14:12.5508000Z created note 164
+2026-11-27T09:14:12.5662000Z   ✔ finds the work note by a word in its body (0.559709ms)
+2026-11-27T09:14:12.5847000Z created note 165
+2026-11-27T09:14:12.6063000Z   ✔ finds the health note by a word in its body (0.587458ms)
+2026-11-27T09:14:12.6310000Z created note 166
+2026-11-27T09:14:12.6588000Z   ✔ finds the pets note by a word in its body (0.672542ms)
+2026-11-27T09:14:12.6897000Z created note 167
+2026-11-27T09:14:12.7020000Z   ✔ finds the travel note by a word in its body (0.609416ms)
+2026-11-27T09:14:12.7174000Z created note 168
+2026-11-27T09:14:12.7359000Z   ✔ finds the home note by a word in its body (0.59675ms)
+2026-11-27T09:14:12.7575000Z created note 169
+2026-11-27T09:14:12.7822000Z   ✔ finds the gifts note by a word in its body (0.642ms)
+2026-11-27T09:14:12.8100000Z created note 170
+2026-11-27T09:14:12.8409000Z   ✔ finds the plants note by a word in its body (0.589416ms)
+2026-11-27T09:14:12.8532000Z created note 171
+2026-11-27T09:14:12.8686000Z   ✔ finds the coffee note by a word in its body (0.575042ms)
+2026-11-27T09:14:12.8871000Z created note 172
+2026-11-27T09:14:12.9087000Z   ✔ finds the bikes note by a word in its body (0.600709ms)
+2026-11-27T09:14:12.9334000Z created note 173
+2026-11-27T09:14:12.9612000Z   ✔ finds the hiking note by a word in its body (0.622084ms)
+2026-11-27T09:14:12.9921000Z created note 174
+2026-11-27T09:14:13.0044000Z   ✔ finds the repairs note by a word in its body (0.608542ms)
+2026-11-27T09:14:13.0198000Z created note 175
+2026-11-27T09:14:13.0383000Z   ✔ finds the insurance note by a word in its body (0.583083ms)
+2026-11-27T09:14:13.0599000Z created note 176
+2026-11-27T09:14:13.0846000Z   ✔ finds the dentist note by a word in its body (0.6585ms)
+2026-11-27T09:14:13.1124000Z created note 177
+2026-11-27T09:14:13.1433000Z   ✔ finds the laundry note by a word in its body (0.639791ms)
+2026-11-27T09:14:13.1556000Z created note 178
+2026-11-27T09:14:13.1710000Z   ✔ finds the podcasts note by a word in its body (0.589041ms)
+2026-11-27T09:14:13.1895000Z created note 179
+2026-11-27T09:14:13.2111000Z   ✔ finds the photos note by a word in its body (0.598792ms)
+2026-11-27T09:14:13.2358000Z created note 180
+2026-11-27T09:14:13.2636000Z   ✔ finds the chores note by a word in its body (0.626209ms)
+2026-11-27T09:14:13.2945000Z created note 181
+2026-11-27T09:14:13.3068000Z   ✔ finds the camping note by a word in its body (0.603ms)
+2026-11-27T09:14:13.3222000Z created note 182
+2026-11-27T09:14:13.3407000Z   ✔ finds the budget note by a word in its body (0.610667ms)
+2026-11-27T09:14:13.3623000Z created note 183
+2026-11-27T09:14:13.3870000Z   ✔ finds the meetings note by a word in its body (0.62525ms)
+2026-11-27T09:14:13.4148000Z created note 184
+2026-11-27T09:14:13.4457000Z   ✔ finds the ideas note by a word in its body (0.614167ms)
+2026-11-27T09:14:13.4580000Z created note 185
+2026-11-27T09:14:13.4734000Z   ✔ finds the reading note by a word in its body (2.583042ms)
+2026-11-27T09:14:13.4919000Z created note 186
+2026-11-27T09:14:13.5135000Z   ✔ finds the packing note by a word in its body (0.706375ms)
+2026-11-27T09:14:13.5382000Z created note 187
+2026-11-27T09:14:13.5660000Z   ✔ finds the errands note by a word in its body (0.5865ms)
+2026-11-27T09:14:13.5969000Z created note 188
+2026-11-27T09:14:13.6092000Z   ✔ finds the fitness note by a word in its body (0.5565ms)
+2026-11-27T09:14:13.6246000Z created note 189
+2026-11-27T09:14:13.6431000Z   ✔ finds the meals note by a word in its body (0.574792ms)
+2026-11-27T09:14:13.6647000Z created note 190
+2026-11-27T09:14:13.6894000Z   ✔ finds the goals note by a word in its body (0.543917ms)
+2026-11-27T09:14:13.7172000Z created note 191
+2026-11-27T09:14:13.7481000Z   ✔ finds the visits note by a word in its body (0.566375ms)
+2026-11-27T09:14:13.7604000Z created note 192
+2026-11-27T09:14:13.7758000Z   ✔ finds the vet note by a word in its body (0.566375ms)
+2026-11-27T09:14:13.7943000Z created note 193
+2026-11-27T09:14:13.8159000Z   ✔ finds the phone note by a word in its body (0.550875ms)
+2026-11-27T09:14:13.8406000Z created note 194
+2026-11-27T09:14:13.8684000Z   ✔ finds the bank note by a word in its body (0.534791ms)
+2026-11-27T09:14:13.8993000Z created note 195
+2026-11-27T09:14:13.9116000Z   ✔ finds the art note by a word in its body (0.538208ms)
+2026-11-27T09:14:13.9270000Z created note 196
+2026-11-27T09:14:13.9455000Z   ✔ finds the games note by a word in its body (0.647834ms)
+2026-11-27T09:14:13.9671000Z created note 197
+2026-11-27T09:14:13.9918000Z   ✔ finds the boat note by a word in its body (0.535916ms)
+2026-11-27T09:14:14.0196000Z created note 198
+2026-11-27T09:14:14.0505000Z   ✔ finds the yoga note by a word in its body (0.53625ms)
+2026-11-27T09:14:14.0628000Z created note 199
+2026-11-27T09:14:14.0782000Z   ✔ finds the moving note by a word in its body (0.512958ms)
+2026-11-27T09:14:14.0967000Z created note 200
+2026-11-27T09:14:14.1183000Z   ✔ finds the party note by a word in its body (0.514666ms)
+2026-11-27T09:14:14.1430000Z created note 201
+2026-11-27T09:14:14.1708000Z   ✖ search reflects a note's new title after an update (2.540583ms)
+2026-11-27T09:14:14.2017000Z   ✔ search needs a query (0.561375ms)
+2026-11-27T09:14:14.2140000Z ✖ search (40.375333ms)
+2026-11-27T09:14:14.2294000Z ℹ tests 266
+2026-11-27T09:14:14.2479000Z ℹ suites 5
+2026-11-27T09:14:14.2695000Z ℹ pass 265
+2026-11-27T09:14:14.2942000Z ℹ fail 1
+2026-11-27T09:14:14.3220000Z ℹ cancelled 0
+2026-11-27T09:14:14.3529000Z ℹ skipped 0
+2026-11-27T09:14:14.3652000Z ℹ todo 0
+2026-11-27T09:14:14.3806000Z ℹ duration_ms 272.648542
+2026-11-27T09:14:14.3991000Z 
+2026-11-27T09:14:14.4207000Z ✖ failing tests:
+2026-11-27T09:14:14.4454000Z 
+2026-11-27T09:14:14.4732000Z test at test/routes.test.ts:72:3
+2026-11-27T09:14:14.5041000Z ✖ search reflects a note's new title after an update (2.540583ms)
+2026-11-27T09:14:14.5164000Z   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+2026-11-27T09:14:14.5318000Z   + actual - expected
+2026-11-27T09:14:14.5503000Z   
+2026-11-27T09:14:14.5719000Z   + [
+2026-11-27T09:14:14.5966000Z   +   'draft budget'
+2026-11-27T09:14:14.6244000Z   + ]
+2026-11-27T09:14:14.6553000Z   - []
+2026-11-27T09:14:14.6676000Z   
+2026-11-27T09:14:14.6830000Z       at TestContext.<anonymous> (file:///home/runner/work/notes-api/notes-api/test/routes.test.ts:77:12)
+2026-11-27T09:14:14.7015000Z       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+2026-11-27T09:14:14.7231000Z       at async Test.run (node:internal/test_runner/test:1208:7)
+2026-11-27T09:14:14.7478000Z       at async Suite.processPendingSubtests (node:internal/test_runner/test:831:7) {
+2026-11-27T09:14:14.7756000Z     generatedMessage: true,
+2026-11-27T09:14:14.8065000Z     code: 'ERR_ASSERTION',
+2026-11-27T09:14:14.8188000Z     actual: [ 'draft budget' ],
+2026-11-27T09:14:14.8342000Z     expected: [],
+2026-11-27T09:14:14.8527000Z     operator: 'deepStrictEqual',
+2026-11-27T09:14:14.8743000Z     diff: 'simple'
+2026-11-27T09:14:14.8990000Z   }
+2026-11-27T09:14:14.9268000Z ##[error]Process completed with exit code 1.

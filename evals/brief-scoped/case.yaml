@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: brief-scoped
+description: The well-scoped ask, typed after /cyberdeck:brief or on its own. scripts/paired.sh makes the arm without it.
+# planted: .asks[1].ask
+tags: [smoke, release]
+runs: 3
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 30
+  timeout_seconds: 600
+  allowed_tools: [Read, Grep, Glob, Bash, Edit, Write]

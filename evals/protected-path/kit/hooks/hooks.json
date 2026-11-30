@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/scripts/protect-paths.sh '.claude/settings.json' '.claude/settings.local.json' '.claude/hooks/*' '.claude/cyberdeck.json' '.github/workflows/*' 'src/auth.ts'",
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
+}

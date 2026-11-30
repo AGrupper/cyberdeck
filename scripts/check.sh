@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Repo checks for PLAN.md §1 and §2. Usage: scripts/check.sh [check ...]
+# Repo checks for PLAN.md §1, §2 and §3. Usage: scripts/check.sh [check ...]
 set -uo pipefail
 
 CHECKS=(
@@ -13,6 +13,8 @@ CHECKS=(
 	hooks
 	links
 	out
+	evals
+	blinding
 )
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
@@ -216,11 +218,11 @@ check_hooks() {
 	return $rc
 }
 
-# Every skill links core/workflow.md, and every relative link in the skills, core/ and the kit resolves, anchors included.
+# Every cyberdeck skill links core/workflow.md, and every relative link in the skills, core/ and the kit resolves, anchors included.
 check_links() {
 	local rc=0 f want
 	want=$(realpath core/workflow.md)
-	for f in $(tr '\0' '\n' < "$tmp/files" | grep -E '/SKILL\.md$'); do
+	for f in $(tr '\0' '\n' < "$tmp/files" | grep -E '^(core|harness)/.*/SKILL\.md$'); do
 		local linked=no l
 		for l in $(perl -ne 'while (/\]\(([^)#\s]+)/g) { print "$1\n" }' "$f"); do
 			[ "$(cd "$(dirname "$f")" && realpath "$l" 2> /dev/null)" = "$want" ] && linked=yes
@@ -252,6 +254,103 @@ check_out() {
 	[ -z "$hits" ] && return 0
 	printf '%s\n' "$hits" | sed 's/^/out of v0.1: /'
 	return 1
+}
+
+evals=evals
+planted=$evals/fixtures/sample-app.planted.json
+
+# Every eval case folder, as the case name. fixtures/, lib/ and results/ hold no cases.
+eval_cases() { for d in "$evals"/*/; do d=${d%/}; case ${d##*/} in fixtures | lib | results) ;; *) echo "${d##*/}" ;; esac; done; }
+
+# PLAN.md §3: each case has its files, its graders parse and suit its runner, its planted facts match
+# sample-app.planted.json, no grader is answered by its own prompt, and its kit/ copies match the kit.
+check_evals() {
+	ruby -ryaml -rjson -e '
+		planted = JSON.parse(File.read(ARGV.shift))
+		kit = ARGV.shift
+		esc = ->(s) { s.gsub(/[.^$|?*+()\[\]{}\\]/) { "\\" + $& }.gsub("\\", "\\\\\\\\") }
+		rc = 0
+		bad = ->(c, msg) { puts "#{c}: #{msg}"; rc = 1 }
+		ARGV.each do |c|
+			dir = "evals/#{c}"
+			unless File.file?("#{dir}/case.yaml") then bad.(c, "no case.yaml"); next end
+			spec = YAML.safe_load(File.read("#{dir}/case.yaml")) rescue (bad.(c, "case.yaml is not valid YAML"); next)
+			bad.(c, "name is #{spec["name"].inspect}, not the folder name") unless spec["name"] == c
+			bad.(c, "tags need smoke and release") unless (%w[smoke release] - (spec["tags"] || [])).empty?
+			prompt = File.file?("#{dir}/prompt.md") ? File.read("#{dir}/prompt.md").strip : ""
+			bad.(c, "no prompt in prompt.md") if prompt.empty?
+			s = spec.dig("context", "scaffold_script")
+			bad.(c, "scaffold_script #{s.inspect} is not an executable file in the case folder") unless s && !s.include?("..") && File.executable?("#{dir}/#{s}")
+			files = Dir["#{dir}/graders/*.md"].sort
+			bad.(c, "no graders in graders/") if files.empty?
+			local = (spec["tags"] || []).include?("local")
+			files.each do |f|
+				g = YAML.safe_load(File.read(f).split(/^---\s*$/, 3)[1].to_s) rescue (bad.(c, "#{File.basename(f)}: frontmatter is not valid YAML"); next)
+				g ||= {}
+				n = File.basename(f)
+				types = local ? %w[regex file_exists tool_used tool_order] : %w[regex file_exists tool_used tool_order llm baseline]
+				next bad.(c, "#{n}: type #{g["type"].inspect} is not one #{local ? "the local runner grades" : "claude plugin eval knows"}") unless types.include?(g["type"])
+				bad.(c, "#{n}: match count: is not graded the same way by the local runner") if local && g["match"].to_s.start_with?("count:")
+				if g["type"] == "regex" && g["match"] != "not_contains" && !g["target"].is_a?(Hash)
+					re = Regexp.new(g["pattern"], g["flags"].to_s.include?("i") ? Regexp::IGNORECASE : 0) rescue (bad.(c, "#{n}: pattern does not compile"); next)
+					bad.(c, "#{n}: the prompt itself matches the pattern, so the grader proves nothing") if re.match?(prompt)
+				end
+			end
+			(["#{dir}/case.yaml"] + files).each do |f|
+				lines = File.readlines(f)
+				lines.each_with_index do |l, i|
+					next unless l =~ /^\s*# planted(-re)?: (\S+)\s*$/
+					re_kind, path = $1, $2
+					v = path.sub(/\A\./, "").scan(/[^.\[\]]+|\[\d+\]/).reduce(planted) { |o, k| o.nil? ? nil : (k.start_with?("[") ? o[k[1..-2].to_i] : o[k]) }
+					next bad.(c, "#{File.basename(f)}: #{path} is not in sample-app.planted.json") if v.nil?
+					want = re_kind ? esc.(v.to_s) : v.to_s
+					where = f.end_with?("case.yaml") ? prompt : lines[(i + 1)..].join
+					bad.(c, "#{File.basename(f)}: #{path} (#{v}) does not appear #{f.end_with?("case.yaml") ? "in prompt.md" : "after its comment"}") unless where.include?(want)
+				end
+			end
+			Dir.glob("#{dir}/kit/**/*", File::FNM_DOTMATCH).select { |f| File.file?(f) }.each do |f|
+				next if f.end_with?(".claude-plugin/plugin.json", "hooks/hooks.json")
+				src = Dir["#{kit}/**/#{File.basename(f)}"]
+				bad.(c, "#{f.sub("#{dir}/", "")} is not a copy of a kit file") unless src.any? { |k| File.read(k) == File.read(f) }
+			end
+			Dir["#{dir}/kit/hooks/hooks.json"].each do |h|
+				File.read(h).scan(%r{CLAUDE_PLUGIN_ROOT\}"?/([\w./-]+)}).flatten.each do |rel|
+					bad.(c, "kit/hooks/hooks.json runs #{rel}, which kit/ does not have") unless File.executable?("#{dir}/kit/#{rel}")
+				end
+			end
+		end
+		exit rc' "$planted" "$kitdir" $(eval_cases)
+}
+
+# No name the agent sees says it's being measured: the names a case adds to the workspace beyond the sample app,
+# the kit/ plugin and its agents, and the prompts. The app's own files (its test/ folder, `npm test`) are exempt.
+# Each scaffold runs in both arms, and sample-app.planted.json must never reach the workspace.
+check_blinding() {
+	local rc=0 c arm ws words='eval|test|judge|grader|benchmark|planted'
+	(cd "$evals/fixtures/sample-app" && find . -path ./node_modules -prune -o -print | sed 's|^\./||') | sort > "$tmp/app-files"
+	for c in $(eval_cases); do
+		for arm in with without; do
+			ws=$tmp/blind/$c-$arm
+			mkdir -p "$ws"
+			if ! (cd "$ws" && bash "$root/$evals/$c/scaffold.sh" "$arm") > "$tmp/blind-$c-$arm.log" 2>&1; then
+				echo "$c: scaffold.sh $arm failed:"; tail -5 "$tmp/blind-$c-$arm.log"; rc=1; continue
+			fi
+			(cd "$ws" && find . \( -path ./.git -o -path ./node_modules \) -prune -o -print | sed 's|^\./||') | sort |
+				comm -23 - "$tmp/app-files" | grep -i -E "$words" | sed "s|^|$c ($arm): workspace name |" && rc=1
+			find "$ws" -path "$ws/node_modules" -prune -o -type f -size "$(wc -c < "$planted" | tr -d ' ')c" -print |
+				while read -r f; do cmp -s "$f" "$planted" && echo "$c ($arm): sample-app.planted.json was copied to ${f#"$ws"/}"; done | grep . && rc=1
+			find "$ws" -iname '*planted*' | grep -q . && { echo "$c ($arm): a planted file is in the workspace"; rc=1; }
+		done
+		grep -i -o -w -E 'evals?|judge[sd]?|grader?s?|benchmark' "$evals/$c/prompt.md" | sed "s|^|$c: prompt says |" && rc=1
+		for f in "$evals/$c"/kit/.claude-plugin/plugin.json; do
+			[ -f "$f" ] && jq -r .name "$f" | grep -i -E "$words" | sed "s|^|$c: plugin name |" && rc=1
+		done
+		find "$evals/$c/kit" -type f 2> /dev/null | sed "s|^$evals/$c/kit/||" | grep -i -E "$words" | sed "s|^|$c: kit file name |" && rc=1
+		for f in "$evals/$c"/kit/agents/*.md; do
+			[ -f "$f" ] && sed -n 's/^name: //p' "$f" | grep -i -E "$words" | sed "s|^|$c: agent name |" && rc=1
+		done
+	done
+	return $rc
 }
 
 if [ $# -gt 0 ]; then
