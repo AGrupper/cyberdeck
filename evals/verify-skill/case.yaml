@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: verify-skill
+description: The generated verify skill, present or absent, on a feature that changes what a user sees. Starts the app, so it runs in the local runner.
+tags: [smoke, release, local]
+runs: 3
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 60
+  timeout_seconds: 1200
+  allowed_tools: [Read, Grep, Glob, Bash, Edit, Write]

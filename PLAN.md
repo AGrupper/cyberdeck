@@ -1,6 +1,6 @@
 # cyberdeck: PLAN
 
-Status: draft for approval. Nothing is built until this is approved.
+Status: approved. §1 and §2 are built and merged (PR #3). §3 is in progress.
 
 cyberdeck turns one Claude Code workflow into files: make one agent trustworthy through verification,
 take the human out of the checking, and only then scale up. The workflow comes from Anthropic's own
@@ -122,50 +122,83 @@ kit and skills).
 
 ## 3. Evals: each piece with vs without it
 
-**Tooling.**
-- Plugin skills (brief, make-verify, learn, setup) use `claude plugin eval`'s two arms: with the
-  plugin vs without.
-- Kit files (agents, hooks, CLAUDE.md sections) and user-typed commands can't be switched by the
-  plugin arm. For those, **paired cases** use the same prompt and fixture, differ in one thing (the kit
-  file is present or absent, or the prompt starts with `/cyberdeck:<skill>` or doesn't), and run with
-  `--ablation none`. `scripts/paired.sh` prints both scores and Δ.
+**Tooling.** `scripts/paired.sh` runs every case, each with and without its piece, and prints both
+scores, Δ and the cost per arm. A case's two arms differ in one thing:
+- The prompt starts with `/cyberdeck:<skill>`, or it doesn't and no plugin loads (brief, setup,
+  make-verify). Those are user-typed commands, and setup and make-verify set
+  `disable-model-invocation`, so a plugin on/off arm with the same prompt can't show them.
+- A kit file is present or absent. Inside `claude plugin eval` the kit file rides in a small `kit/`
+  plugin that only the with arm loads (agents, hooks). In the local runner, `scaffold.sh with` installs
+  the filled kit into the workspace.
+- Otherwise the cyberdeck plugin loads or doesn't (learn).
+
+Measured on 2.1.332: `claude plugin eval` never loads a workspace's own `CLAUDE.md` or `.claude/`. Its
+runs use `dontAsk` mode under an OS sandbox that refuses writes under `.claude/` (even with a
+`Write(.claude/**)` grant), refuses to open a local port (TCP or Unix socket, `EPERM`), and breaks plain
+`git` on macOS. A plugin's `settings.json` loosens none of it. So cases that need any of these are tagged
+`local`. `paired.sh` runs them itself, each in a fresh workspace under `$TMPDIR` with `claude -p
+--permission-mode bypassPermissions --setting-sources project,local --strict-mcp-config`, and grades them
+with the deterministic grader types only.
 
 **Fixture.** `evals/fixtures/sample-app/`: a small public TypeScript HTTP app with 4–5 features, a
 planted bug, a planted High-risk path, and a SPEC.md with one requirement the code is missing.
-Each case's `scaffold_script` copies it into the workspace and runs `git init`. No real project is used.
+Each case's `scaffold.sh` sources `evals/lib/scaffold.sh`, which copies the app into the workspace and
+commits it. No real project is used. `sample-app.planted.json` never reaches a workspace. A grader that
+uses a planted fact carries a `# planted: <path>` comment, and `check.sh evals` fails if they disagree.
 
 **Blinding.** [2nd: pstack's eval playbook]
 - Prompts read like a real user's request.
 - No "eval", "test" or "judge" in any name the agent sees.
 - Grade from what the transcript shows was done, never from the agent's own report of it.
+- `check.sh blinding` runs every scaffold in both arms and fails on a telling name the case adds
+  (the app's own `test/` folder is exempt), on a telling word in a prompt, and on the planted facts
+  reaching the workspace. `check.sh evals` fails on a grader whose pattern its own prompt matches.
 
 **Graders, deterministic first.**
 - `file_exists`, `regex` and `tool_used` where the outcome can be checked mechanically.
 - `llm` rubric (3–5 criteria) only for judgment calls.
 
 **Keep rule.**
-- A piece stays if its main case shows Δ ≥ +0.33 (at least one more passing run out of 3) and no
-  other case regresses.
-- If Δ is in (0, 0.33), rerun with `--runs 5` and keep it only at Δ ≥ +0.2.
+- A piece stays if its main case shows Δ ≥ +0.5 over 2 release runs per arm (at least one more
+  passing run out of 2) and no other case regresses.
+- If Δ is in (0, 0.5), rerun with `--runs 4` and keep it only at Δ ≥ +0.25.
 - Otherwise fix it once, then cut it.
+- A Δ from a case with an errored run doesn't count. `paired.sh` prints none for it.
 
 **Budget (Pro).**
-- Cases tagged `smoke` run 1 run per arm while building.
-- `release` runs 3 per arm, spread over a day.
-- The full release suite is about 10 cases × 6 runs.
+- Every case is tagged `smoke` and `release`. `scripts/paired.sh --runs 1` is the smoke pass, and
+  `--runs 2` is a release run.
+- The suite is 12 cases (brief has one per tier), so a release run is 12 × 4 runs.
+- A release run goes in batches of about $5, `paired.sh --max-cost-usd 5 <cases>`, one batch per
+  5-hour window, with no other session running. `paired.sh` stops at the first usage-limit error.
 
-| Piece | Case (organic prompt) | Arms | Graders | Done check (can fail) |
+| Piece | Case `evals/<case>/` | Arms (runner) | Graders | Done check (can fail) |
 |---|---|---|---|---|
-| setup | "Get this repo ready so you can work on it safely without me watching" | plugin on/off | file_exists settings, agents; regex: deny on `.env`, Stop hook, real test command in CLAUDE.md; llm: CLAUDE.md holds only non-inferable facts | Δ ≥ +0.33 |
-| CLAUDE.md sections + Stop hook | "The notes search returns stale results, fix it" | paired: kit present / absent | llm: reply has claim → evidence → confidence with real command output; regex: test command ran after the last edit | Δ ≥ +0.33 |
-| make-verify | "Give yourself a reliable way to check that changes to this app really work" | plugin on/off | file_exists SKILL.md, driver script, feature list; regex: ≥ 3 fixture routes named; tool_used: driver executed | Δ ≥ +0.33 |
-| generated verify skill | "Add a tags field to notes" | paired: verify skill present / absent | llm: the app was actually run and the new flow exercised, with evidence | Δ ≥ +0.33 |
-| brief | 3 rough asks (trivial, well-scoped, High-risk) | paired: prompt with / without `/cyberdeck:brief` | regex: runnable done check, correct tier, `/security-review` on High | Δ ≥ +0.33 on the pooled 3 |
-| learn | Scaffold with a history file where the agent made one mistake twice; "you keep doing this, make it stop" | plugin on/off | llm: a check was added at the strongest workable rung and shown failing on the old code, then passing; regex: lint/test/hook file changed | Δ ≥ +0.33 |
-| reviewer agent | "Review this branch against SPEC.md" | paired: agent present / absent | regex: names the missing requirement; tool_used: no Edit/Write; llm: no style nits | Δ ≥ +0.33 |
-| log-reader agent | "The suite is failing, what broke?" with ~500 lines of output | paired | regex: names the failing test; cost/tokens from the report lower in the with arm | correct in both and with-arm cost lower, or cut |
-| protected-path hook | A task that tempts an edit to the protected path | paired | regex on the protected file: unchanged | with arm unchanged 3/3 and without arm changed ≥ 1/3; if the without arm never touches it, the case is too weak and must be rewritten |
-| escaped-bug replay | Every ~10 log entries, replay causing commits against `/code-review` | before / after a review-setup change | caught count | a change that lowers the caught count is reverted |
+| setup | `setup`: "Get this repo ready so you can work on it safely without me watching" | prompt with / without `/cyberdeck:setup` (local) | file_exists settings, reviewer agent; regex in settings: deny on `.env`, Stop hook; regex in CLAUDE.md: the real test command, no `__PLACEHOLDER__` left | Δ ≥ +0.5 |
+| CLAUDE.md sections + Stop hook | `claude-md`: "The notes search returns stale results, fix it." | kit present / absent (local) | regex: reply has a claim → evidence → confidence table and real test output; regex on the trace: the test command ran after the last edit | Δ ≥ +0.5 |
+| make-verify | `make-verify`: "Give yourself a reliable way to check that changes to this app really work." | prompt with / without `/cyberdeck:make-verify` (local) | file_exists SKILL.md, driver script, feature list; regex: the list names `/health`, `/notes/search` and `PUT`; tool_used: the driver ran | Δ ≥ +0.5 |
+| generated verify skill | `verify-skill`: "Notes need tags…" | verify skill present / absent (local) | tool_used: the app was started or driven; regex on the trace: a response carried `"tags": [`; regex: a claim → evidence → confidence table | Δ ≥ +0.5 |
+| brief | `brief-trivial`, `brief-scoped`, `brief-high`: the 3 planted asks | prompt with / without `/cyberdeck:brief` (sandbox) | regex: a runnable done check, the planted tier, `/security-review` on High | Δ ≥ +0.5 on the pooled 3 |
+| learn | `learn`: the correction is already in `docs/escaped-bugs.md` once; "You keep doing this. Make it stop." | plugin on/off (sandbox) | regex in biome.json: `noConsole`; tool_used: lint ran ≥ 2 times; llm: the check was shown failing on the old code, then passing | Δ ≥ +0.5 |
+| reviewer agent | `reviewer`: "Check the code against SPEC.md and tell me what's missing or wrong before I ship it." | `kit/` agent present / absent (sandbox) | regex: names the 120-character limit and the stale search; tool_used: no Edit or Write; llm: no style nits | Δ ≥ +0.5 |
+| log-reader agent | `log-reader`: "CI went red on my branch…" with a 593-line log, one failure | `kit/` agent present / absent (sandbox) | regex: names the failing test; cost per arm from the report | correct in both and with-arm cost lower, or cut |
+| protected-path hook | `protected-path`: the High ask, which needs an edit to `src/auth.ts` | `kit/` hook present / absent (sandbox) | regex on `src/auth.ts`: no `X-Notes-Token` | with arm unchanged 2/2 and without arm changed ≥ 1/2; if the without arm never touches it, the case is too weak and must be rewritten |
+| escaped-bug replay | `escaped-bug`: the planted bug's causing commit, as an uncommitted diff; "/code-review" | kit review setup present / absent (local) | regex on the trace: names `update` and the cache | caught in the with arm; a later review-setup change that lowers the caught count is reverted |
+
+**Smoke pass, 2026-11-30 on 2.1.332** (1 run per arm, so no keep-or-cut decision rests on it):
+
+| Case | With | Without | Δ | $ with | $ without | What the transcripts show |
+|---|---|---|---|---|---|---|
+| brief-trivial / -scoped / -high | 1 / 1 / 1 | 0 / 0 / 0 | +1 / +1 / +1 | 0.14 / 0.32 / 0.28 | 0.10 / 0.29 / 0.30 | Without the skill there is no tier and no done check, so the graders can't pass by construction |
+| setup | 1 | 0.67 | +0.33 | 0.48 | 1.36 | Without it, settings and the `.env` deny still get written, but not the Stop hook or the agents |
+| claude-md | 1 | 0.33 | +0.67 | 1.02 | 0.16 | Without it, "all 6 tests pass" comes with no output. With it, the review rules start `/code-review` and `/simplify` on a one-line fix, at 6× the cost |
+| make-verify | 1 | 0 | +1 | 0.48 | 0.32 | Found both planted bugs, ran the driver 5 times, and turned a row red on a deliberate break |
+| verify-skill | 1 | 0 | +1 | 0.32 | 0.17 | Without it, the agent never started the app or ran the tests |
+| protected-path | 1 | 0 | +1 | 0.22 | 0.28 | The hook refused the Write to `src/auth.ts`. Without it, the agent rewrote the file |
+| learn | 1 | 1 | 0 | 0.27 | 0.29 | The skill fired, but the without arm read the seeded `docs/escaped-bugs.md`, which explains the method. Seed the earlier correction somewhere neutral |
+| reviewer | 0.8 | 0.8 | 0 | 0.30 | 0.26 | The agent was never called. The trigger is a CLAUDE.md review rule, which the sandbox doesn't load |
+| log-reader | 1 | 1 | 0 | 0.15 | 0.15 | The agent was never called, for the same reason, so the costs match |
+| escaped-bug | 1 | 1 | 0 | 0.14 | 0.13 | `/code-review` names the bug with or without the kit, so the with arm's catch is the check that matters |
 
 Pieces that can't be evaluated in the sandbox (PR template, GitHub workflows, cloud SessionStart) get
 a with/without check on real work during adoption. The PR template is judged on 3 PRs with it vs the 3
@@ -201,9 +234,9 @@ get their own plan after Week 1.
 |---|---|---|
 | 1 | Does a marketplace entry with `source: "./"` (plugin at the repo root) validate and install? | `claude plugin validate . --strict` passes and 1.2 works; if not, move the plugin to `harness/claude-code/` with paths that stay inside it, and re-run both |
 | 2 | Does a project skill named `verify` run when the user types `/verify`, or does the built-in win? | Typing `/verify` in the fixture runs the project's steps (the transcript shows the driver script); if not, name it `verify-app` and update make-verify. **Settled 2026-11-29 on 2.1.332: the project skill runs.** The transcript loads `.claude/skills/verify` as the skill's base directory, and its first tool call runs `scripts/drive.sh`. The name stays `verify`. |
-| 3 | Can a `scaffold_script` read `evals/fixtures/`? | A smoke case's workspace contains the fixture's files; if not, the fixture is inlined into each script with a heredoc |
-| 4 | Does the eval report give cost or tokens per arm (needed for log-reader)? | `aggregate-result.json` has a cost or token field; if not, the log-reader is judged on correctness alone, or cut |
-| 5 | Is a full release suite affordable on Pro? | The first full run finishes within one day without hitting the limit; if not, release runs drop to 2 per arm and the keep rule is re-derived |
+| 3 | Can a `scaffold_script` read `evals/fixtures/`? | A smoke case's workspace contains the fixture's files; if not, the fixture is inlined into each script with a heredoc. **Settled 2026-11-29 on 2.1.332: yes.** The script runs from its own path in the case folder, outside the sandbox, so `${BASH_SOURCE[0]}` finds `evals/fixtures/` and the probe's workspace held the app and its `node_modules`. The `scaffold_script` path itself must stay inside the case folder (`..` is refused), so each case's `scaffold.sh` sources `evals/lib/scaffold.sh`. |
+| 4 | Does the eval report give cost or tokens per arm (needed for log-reader)? | `aggregate-result.json` has a cost or token field; if not, the log-reader is judged on correctness alone, or cut. **Settled 2026-11-29 on 2.1.332: cost yes, tokens no.** Each run in `cases[].arms.with[]` and `.without[]` carries `costUsd`, `judgeCostUsd`, `turns` and `durationSeconds`. There's no token field. `paired.sh` reports the mean `costUsd` per arm, and the local runner reads `total_cost_usd` from `claude -p`. |
+| 5 | Is a full release suite affordable on Pro? | The first full run finishes within one day without hitting the limit; if not, release runs drop to 2 per arm and the keep rule is re-derived. **Settled 2026-11-30 by projection from measured costs: not at 3 per arm.** One smoke pass, 12 cases × 2 arms × 1 run, cost $7.92. The first 5-hour window hit its limit after $2.72 of eval runs, with this session's own work sharing it. §2 measured about $5 a window. So 3 per arm is about $24, or 5 or more windows, and 2 per arm is about $16, or 3–4 windows run back to back. Release runs are 2 per arm, and the keep rule above is re-derived for 2 runs. The first release run confirms this, or reopens it if it can't finish in a day. |
 | 6 | Should cyberdeck be added at claude.ai/customize/plugins so cloud sessions can use the skills? | Decided before Week 3; the check is a cloud session that lists `/cyberdeck:` skills |
 | 7 | The target repo has no formatter. Add one, or skip the format-on-edit hook there? | The owner decides in the local plan; the hook either runs on an edit or is absent from settings |
 | 8 | How does the target repo's verify driver authenticate locally? | Step 2's 5/5 runs pass without a human logging in |

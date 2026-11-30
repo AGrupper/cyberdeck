@@ -5,3 +5,4 @@ node_modules/
 PLAN.local.md
 .privacy-patterns
 !.env.example
+evals/results/

@@ -18,3 +18,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The `reviewer` and `log-reader` agents, and the `parallel` and `github` kit groups.
 - An eval fixture in `evals/fixtures/sample-app/`, with the faults it plants listed in `evals/fixtures/sample-app.planted.json`.
 - `scripts/check.sh` checks for kit consistency, kit updates, the hook scripts, links to `core/workflow.md`, and out-of-scope commands.
+- Eval cases for every PLAN.md §3 piece in `evals/<case>/`, sharing `evals/lib/scaffold.sh`. Cases that need `.claude/` writes, a local port or git run outside `claude plugin eval`'s sandbox.
+- `scripts/paired.sh`, which runs each case with and without its piece and prints both scores, Δ and the cost per arm.
+- `scripts/check.sh` checks `evals` (each case's files, graders and planted facts) and `blinding` (no telling names in what the agent sees).
