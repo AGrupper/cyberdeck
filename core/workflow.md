@@ -17,8 +17,8 @@ The change sets the tier. Who or what wrote it doesn't ([code-review post][revie
 | Tier | Looks like | Route | Review depth |
 |---|---|---|---|
 | **Trivial** | A typo, a rename, a one-line config change | Do it. Check the diff. | The diff |
-| **Well-scoped** (Low or Medium) | A clear bug, or a feature with an obvious shape | A [brief](#the-brief), then build, prove and review | `/code-review`, then `/simplify` |
-| **Vague or big** | A new subsystem, "add offline mode" | A spec interview writes `SPEC.md`. Then a **fresh session** builds it, and the `reviewer` agent checks the diff against it. | `/code-review`, `/simplify`, and the `reviewer` agent |
+| **Well-scoped** (Low or Medium) | A clear bug, or a feature with an obvious shape | A [brief](#the-brief), then build, prove and review | `/code-review`, then `/simplify` when the diff is over about 20 lines |
+| **Vague or big** | A new subsystem, "add offline mode" | A spec interview writes `SPEC.md`. Then a **fresh session** builds it. | `/code-review` and `/simplify` |
 | **High** | Auth, user data, deploy, money, or code that other code builds on | Like vague or big, plus a staging run first | All of the above, plus `/security-review`, and a human reads it line by line |
 
 If an ask touches a High path, it is High, however small it looks.
@@ -42,7 +42,7 @@ State the goal and the limits, not every step ([skills post][skills]).
 3. **Plan it when it isn't obvious.** Explore, then plan, then implement ([best practices][bp]). Use plan mode for anything non-trivial. Prototype open questions instead of arguing about them.
 4. **Run it.** One task per session, with `/clear` between tasks. After two failed corrections, `/clear` and start again with a better brief ([best practices][bp]).
 5. **Prove it.** Run the change: the repo's `verify` skill, then the done check. Report claim → evidence → confidence. A green build only proves it compiles. Never skip, sleep around, or retry a flaky test until it passes. Find the cause. After three fix rounds on the same failing check, stop and hand it to a human ([verification post][verify]).
-6. **Review it in a fresh context.** The agent that wrote the change doesn't grade it. Use `/code-review`, then `/simplify`, plus `/security-review` on High work ([code-review post][review]). Cap review at three rounds, fix the class of bug and not just the line, and answer every finding with a fix or a reason ([shipping post][ship]).
+6. **Review it in a fresh context.** The agent that wrote the change doesn't grade it. Use `/code-review`, then `/simplify` on a diff over about 20 lines, plus `/security-review` on High work ([code-review post][review]). Cap review at three rounds, fix the class of bug and not just the line, and answer every finding with a fix or a reason ([shipping post][ship]).
 7. **Ship it.** Use `/ship`, or `/steward` for a PR that already exists. Merge-ready isn't launch-ready. Whoever lands a change owns it ([shipping post][ship]).
 8. **Learn from it.** A correction made twice becomes a check (see [the quality ladder](#quality-ladder)). An escaped bug goes in the escaped-bugs log, with the layer that should have caught it.
 

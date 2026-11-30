@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Runs the PLAN.md §3 eval cases, each with and without the piece it measures, and prints both scores and Δ.
-# Usage: scripts/paired.sh [--runs N] [--model M] [--max-cost-usd X] [--keep] [case ...]
-#        scripts/paired.sh --report <results dir>...   one Δ table from earlier runs
+# Usage: scripts/paired.sh [--runs N] [--model M] [--keep] [case ...]
+#        scripts/paired.sh --report <results dir>...   one Δ table from earlier runs. A case in a later dir replaces its rows from earlier ones,
+#                                                    so a rerun of an errored case or a --runs 4 rerun counts alone.
 #        scripts/paired.sh --regrade <results dir>     grade a --keep run's local cases again, without new runs
 #
 # Each case is a folder in evals/ with case.yaml, prompt.md and graders/. A case's arms differ in one thing:
@@ -35,16 +36,16 @@ summarize() {
 		| .[]' "$@"
 }
 
-runs= model= max_cost= keep= regrade=
+runs= model= keep= regrade=
 cases=()
 while [ $# -gt 0 ]; do
 	case $1 in
 		--runs) runs=$2; shift 2 ;;
 		--model) model=$2; shift 2 ;;
-		--max-cost-usd) max_cost=$2; shift 2 ;;
 		--keep) keep=1; shift ;;
 		--regrade) regrade=$2; shift 2 ;;
-		--report) shift; for d in "$@"; do cat "$d/rows.jsonl"; done | summarize; exit ;;
+		--report) shift; n=0; for d in "$@"; do n=$((n + 1)); jq -c --argjson n $n '. + {batch: $n}' "$d/rows.jsonl"; done |
+			jq -c -s 'group_by(.case) | map(map(.batch) as $b | map(select(.batch == ($b | max)))) | flatten[]' | summarize; exit ;;
 		-h | --help) awk 'NR > 1 && /^set /{exit} NR > 1 {sub(/^# ?/, ""); print}' "$0"; exit 0 ;;
 		-*) echo "unknown option: $1" >&2; exit 2 ;;
 		*) cases+=("$1"); shift ;;
@@ -88,14 +89,8 @@ load_case() {
 }
 
 spent() { jq -s 'map((.costUsd // 0) + (.judgeCostUsd // 0)) | add // 0' "$rows"; }
-left() { jq -n --argjson s "$(spent)" --argjson m "$max_cost" '$m - $s'; }
 # A run that hit the plan's usage limit scores 0 for a reason that has nothing to do with the case, and so would every run after it.
-limit_hit() { grep -q -i -E "hit your [^\"]*limit|out of usage credits" "$rows"; }
-stop_reason() {
-	if limit_hit; then echo "the usage limit was hit"
-	elif [ -n "$max_cost" ] && [ "$(jq -n --argjson l "$(left)" '$l <= 0')" = true ]; then echo "the cost ceiling of \$$max_cost is reached"
-	else return 1; fi
-}
+stop_reason() { grep -q -i -E "hit your [^\"]*limit|out of usage credits" "$rows" && echo "the usage limit was hit"; }
 
 # Runs one case under `claude plugin eval`, keeps each run's trace, and appends one row per run.
 # Args: case name, --ablation value, the name its rows get, and the arm name for a one-arm run (empty for two arms).
@@ -104,9 +99,9 @@ plugin_eval() {
 	claude plugin eval "$snap" --case "$name" "${args[@]}" --ablation "$ablation" --json "$json" --output-dir "$out/$name" > "$out/$name.log" 2>&1
 	jq -e .cases "$json" > /dev/null 2>&1 || { echo "$name: no result, see $out/$name.log"; return; }
 	jq -c --arg name "$as" --arg arm "$arm" --arg dir "$out/$name" '.cases[] | .arms | to_entries[] | .key as $k | .value | to_entries[]
-		| (if $arm != "" then $arm else $k end) as $a | .value
+		| .key as $i | (if $arm != "" then $arm else $k end) as $a | .value
 		| {case: $name, runner: "sandbox", arm: $a, score, costUsd, judgeCostUsd: (.judgeCostUsd // 0), turns, durationSeconds, error,
-		   failed: [.graders[]? | select(.scored != false and .passed == false) | .name], trace: "\($dir)/\($a)-\(.key + 1).trace.jsonl",
+		   failed: [.graders[]? | select(.scored != false and .passed == false) | .name], trace: "\($dir)/\($a)-\($i + 1).trace.jsonl",
 		   from: .tracePath}' "$json" | while IFS= read -r row; do
 		t=$(jq -r '.from // ""' <<<"$row") d=$(jq -r .trace <<<"$row")
 		[ -f "$t" ] && cp "$t" "$d"
@@ -121,7 +116,6 @@ sandbox_case() {
 	args=(--scaffold --trust-plugin --no-publish --allow-tools Bash Write Edit --threshold 0 --keep-temp)
 	[ -n "$runs" ] && args+=(--runs "$runs")
 	[ -n "$model" ] && args+=(--model "$model")
-	[ -n "$max_cost" ] && args+=(--max-cost-usd "$(left)")
 	if [ -z "$prefix" ]; then
 		plugin_eval "$c" with-without "$c" ""
 		return
@@ -241,7 +235,6 @@ local_case() {
 			if [ $arm = with ] && [ -n "$prefix" ]; then args+=(--plugin-dir "$snap"); fi
 			[ $arm = without ] && [ -n "$prefix" ] && prompt=$prefix
 			[ -n "$model" ] && args+=(--model "$model")
-			[ -n "$max_cost" ] && args+=(--max-budget-usd "$(left)")
 			(cd "$ws" && perl -e 'alarm shift; exec @ARGV' "$timeout" claude -p "$prompt" "${args[@]}" > "$dir/trace.jsonl" 2> "$dir/stderr.log")
 			grade_local "$dir" >> "$rows"
 			[ -n "$keep" ] && echo "kept $c $arm $r: $ws"

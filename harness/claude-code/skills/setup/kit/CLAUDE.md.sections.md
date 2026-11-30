@@ -36,17 +36,15 @@ The change sets the tier, not who wrote it. A change that touches a High path is
 
 - **High paths:** __HIGH_PATHS__
 - **Trivial** (a typo, a rename, a one-line config change): make the change, then check the diff.
-- **Well-scoped** (a clear bug, or a feature with an obvious shape): brief it with a done check that can fail, build it, verify it, then `/code-review` and `/simplify`.
+- **Well-scoped** (a clear bug, or a feature with an obvious shape): brief it with a done check that can fail, build it, verify it, then `/code-review`. Add `/simplify` when the diff is over about 20 lines.
 - **Vague or big**: interview the owner, write `SPEC.md`, and build it in a fresh session.
 - **High**: everything above, plus `/security-review`, a staging run, and the owner reads it line by line.
 
 ## Review rules
 
 - Review in a fresh context. The session that wrote a change doesn't grade it.
-- Run `/code-review` and then `/simplify` on every change that isn't trivial. Add `/security-review` on High.
-- When there's a spec, have the `reviewer` agent check the diff against it.
+- Run `/code-review` on every change that isn't trivial. Run `/simplify` after it when the diff is over about 20 lines. Add `/security-review` on High.
 - Skip style. Formatting and lint belong in hooks and CI. Answer every finding with a fix or a reason. Stop after three rounds.
-- For test or log output longer than about 100 lines, save it to a file and hand it to the `log-reader` agent.
 
 ## Protected paths
 

@@ -73,8 +73,8 @@ Leave out step-by-step instructions, and your theory of the cause. List the fact
 | Tier | Route | Review |
 |---|---|---|
 | trivial | Make the change in this session, and check the diff | The diff |
-| well-scoped | This session. Hold it to the done check with `/goal <done check passes>`, then `/ship` | `/code-review`, then `/simplify` |
-| vague or big | Interview the owner, write `SPEC.md`, then build it in a fresh session | `/code-review`, `/simplify`, and the `reviewer` agent against `SPEC.md` |
+| well-scoped | This session. Hold it to the done check with `/goal <done check passes>`, then `/ship` | `/code-review`, then `/simplify` when the diff is over about 20 lines |
+| vague or big | Interview the owner, write `SPEC.md`, then build it in a fresh session | `/code-review` and `/simplify` |
 | high | Like vague or big if it isn't clear yet, otherwise like well-scoped. Plus a staging run before release | Everything above, plus `/security-review`, and the owner reads it line by line |
 
 Offer parallel routes only when `trust_gate.passed` is `true`. Then a well-scoped task can also go to its own worktree (`claude -w <name>`) or to a cloud session (`claude --cloud "<goal>. Done means <done check>."`, after pushing the branch). When the gate hasn't passed, don't mention parallel routes at all.
