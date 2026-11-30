@@ -10,17 +10,30 @@ path=$(jq -r '.tool_input.file_path // .tool_input.notebook_path // empty' <<<"$
 [ -n "$path" ] || exit 0
 root=$(cd "${CLAUDE_PROJECT_DIR:-$(jq -r .cwd <<<"$input")}" && pwd -P)
 
-# Resolve symlinks and .. through the nearest folder that exists, so no other spelling of the path gets past.
+# Collapse . and .. first, as the file tools do, so a folder that doesn't exist can't hide a '..'.
+# Then resolve symlinks through the nearest folder that exists, so no other spelling of the path gets past.
 case $path in /*) ;; *) path=$root/$path ;; esac
+IFS=/ read -ra parts <<<"$path"
+kept=()
+for part in "${parts[@]}"; do
+	case $part in
+	'' | .) ;;
+	..) [ ${#kept[@]} -eq 0 ] || unset "kept[$((${#kept[@]} - 1))]" ;;
+	*) kept+=("$part") ;;
+	esac
+done
+path=/$(IFS=/; echo "${kept[*]}")
 dir=$(dirname "$path") rest=$(basename "$path")
 until [ -d "$dir" ]; do
 	rest=$(basename "$dir")/$rest
 	dir=$(dirname "$dir")
 done
 real=$(cd "$dir" && pwd -P)/$rest
-case $real in "$root"/*) rel=${real#"$root"/} ;; *) exit 0 ;; esac
 
+# Matching ignores case, because macOS file names do. That includes the root, which pwd -P spells as typed.
 shopt -s nocasematch
+[[ $real == "$root"/* ]] || exit 0
+rel=${real:${#root}+1}
 for pattern in "$@"; do
 	# shellcheck disable=SC2053 # the pattern is meant to glob
 	if [[ $rel == $pattern ]]; then

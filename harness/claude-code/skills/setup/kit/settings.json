@@ -31,6 +31,7 @@
       "denyRead": ["./.env", "./.env.local"],
       "denyWrite": [
         "./.claude/settings.json",
+        "./.claude/settings.local.json",
         "./.claude/hooks",
         "./.claude/cyberdeck.json",
         "./.github/workflows"
