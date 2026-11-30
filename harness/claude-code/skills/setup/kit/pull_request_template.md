@@ -22,4 +22,3 @@
 - [ ] The done check ran after the last edit, and its output is above
 - [ ] `/code-review` ran, and every finding got a fix or a reason
 - [ ] `/security-review` ran (High tier only)
-- [ ] The `reviewer` agent checked the diff against the spec (spec-driven work only)

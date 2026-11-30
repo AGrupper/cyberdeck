@@ -44,7 +44,6 @@ The change sets the tier, not who wrote it. A change that touches a High path is
 
 - Review in a fresh context. The session that wrote a change doesn't grade it.
 - Run `/code-review` on every change that isn't trivial. Run `/simplify` after it when the diff is over about 20 lines. Add `/security-review` on High.
-- When there's a spec, have the `reviewer` agent check the diff against it.
 - Skip style. Formatting and lint belong in hooks and CI. Answer every finding with a fix or a reason. Stop after three rounds.
 
 ## Protected paths

@@ -18,7 +18,7 @@ The change sets the tier. Who or what wrote it doesn't ([code-review post][revie
 |---|---|---|---|
 | **Trivial** | A typo, a rename, a one-line config change | Do it. Check the diff. | The diff |
 | **Well-scoped** (Low or Medium) | A clear bug, or a feature with an obvious shape | A [brief](#the-brief), then build, prove and review | `/code-review`, then `/simplify` when the diff is over about 20 lines |
-| **Vague or big** | A new subsystem, "add offline mode" | A spec interview writes `SPEC.md`. Then a **fresh session** builds it, and the `reviewer` agent checks the diff against it. | `/code-review`, `/simplify`, and the `reviewer` agent |
+| **Vague or big** | A new subsystem, "add offline mode" | A spec interview writes `SPEC.md`. Then a **fresh session** builds it. | `/code-review` and `/simplify` |
 | **High** | Auth, user data, deploy, money, or code that other code builds on | Like vague or big, plus a staging run first | All of the above, plus `/security-review`, and a human reads it line by line |
 
 If an ask touches a High path, it is High, however small it looks.

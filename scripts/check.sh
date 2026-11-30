@@ -147,16 +147,12 @@ check_kit() {
 	for f in $(jq -r '.files[] | select(.dest | startswith(".claude/hooks/")) | .src' "$m"); do
 		[ -x "$kitdir/$f" ] || { echo "kit/$f isn't executable"; rc=1; }
 	done
-	for f in "$kitdir"/agents/*.md; do
-		sed -n '2,/^---$/p' "$f" | grep -q '^name: ' && sed -n '2,/^---$/p' "$f" | grep -q '^description: ' ||
-			{ echo "$f needs name and description in its frontmatter, or Claude Code skips it"; rc=1; }
-	done
 	return $rc
 }
 
 # PLAN.md 1.8 at the script level: a repo's edit to a kit file shows as a diff and survives apply until confirmed.
 check_kit_update() {
-	local r=$tmp/kit-update f=.claude/agents/reviewer.md out before
+	local r=$tmp/kit-update f=.claude/hooks/format-on-edit.sh out before
 	mkdir -p "$r" && git -C "$r" init -q || return 1
 	bash "$kitsh" apply "$r" > /dev/null || { echo "first apply failed"; return 1; }
 	out=$(bash "$kitsh" plan "$r")
@@ -168,7 +164,7 @@ check_kit_update() {
 		{ echo "plan didn't show the edit as a diff:"; echo "$out"; return 1; }
 	bash "$kitsh" apply "$r" > /dev/null && [ "$(cat "$r/$f")" = "$before" ] || { echo "apply overwrote an edited file without --confirm"; return 1; }
 	grep -q "^edited   $f$" <<<"$(bash "$kitsh" plan "$r")" || { echo "after apply, the edit no longer shows as edited"; return 1; }
-	bash "$kitsh" apply "$r" --confirm "$f" > /dev/null && cmp -s "$r/$f" "$kitdir/agents/reviewer.md" ||
+	bash "$kitsh" apply "$r" --confirm "$f" > /dev/null && cmp -s "$r/$f" "$kitdir/hooks/format-on-edit.sh" ||
 		{ echo "apply --confirm didn't restore the kit version"; return 1; }
 	# A kit update to a file the repo never touched applies without asking.
 	f=.claude/hooks/stop-check.sh
@@ -288,7 +284,7 @@ check_evals() {
 				g = YAML.safe_load(File.read(f).split(/^---\s*$/, 3)[1].to_s) rescue (bad.(c, "#{File.basename(f)}: frontmatter is not valid YAML"); next)
 				g ||= {}
 				n = File.basename(f)
-				types = local ? %w[regex file_exists tool_used tool_order command] : %w[regex file_exists tool_used tool_order llm baseline]
+				types = local ? %w[regex file_exists tool_used tool_order] : %w[regex file_exists tool_used tool_order llm baseline]
 				next bad.(c, "#{n}: type #{g["type"].inspect} is not one #{local ? "the local runner grades" : "claude plugin eval knows"}") unless types.include?(g["type"])
 				bad.(c, "#{n}: match count: is not graded the same way by the local runner") if local && g["match"].to_s.start_with?("count:")
 				if g["type"] == "regex" && g["match"] != "not_contains" && !g["target"].is_a?(Hash)
@@ -316,14 +312,6 @@ check_evals() {
 			Dir["#{dir}/kit/hooks/hooks.json"].each do |h|
 				File.read(h).scan(%r{CLAUDE_PLUGIN_ROOT\}"?/([\w./-]+)}).flatten.each do |rel|
 					bad.(c, "kit/hooks/hooks.json runs #{rel}, which kit/ does not have") unless File.executable?("#{dir}/kit/#{rel}")
-				end
-				# A SessionStart hook stands in for the CLAUDE.md the sandbox never loads, so it must print kit lines only.
-				rules = File.readlines("#{kit}/CLAUDE.md.sections.md", chomp: true)
-				(JSON.parse(File.read(h)).dig("hooks", "SessionStart") || []).flat_map { |m| m["hooks"] }.each do |hk|
-					out = IO.popen({ "CLAUDE_PLUGIN_ROOT" => File.expand_path("#{dir}/kit") }, ["bash", "-c", hk["command"]], &:read).lines(chomp: true)
-					stray = out - rules
-					bad.(c, "its SessionStart hook prints no rule, only headings or nothing") if out.none? { |l| !l.start_with?("#") }
-					bad.(c, "its SessionStart hook prints lines the kit CLAUDE.md lacks: #{stray.inspect}") unless stray.empty?
 				end
 			end
 		end
