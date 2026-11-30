@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the PLAN.md §3 eval cases, each with and without the piece it measures, and prints both scores and Δ.
-# Usage: scripts/paired.sh [--runs N] [--model M] [--max-cost-usd X] [--keep] [case ...]
+# Usage: scripts/paired.sh [--runs N] [--model M] [--keep] [case ...]
 #        scripts/paired.sh --report <results dir>...   one Δ table from earlier runs. A case in a later dir replaces its rows from earlier ones,
 #                                                    so a rerun of an errored case or a --runs 4 rerun counts alone.
 #        scripts/paired.sh --regrade <results dir>     grade a --keep run's local cases again, without new runs
@@ -36,13 +36,12 @@ summarize() {
 		| .[]' "$@"
 }
 
-runs= model= max_cost= keep= regrade=
+runs= model= keep= regrade=
 cases=()
 while [ $# -gt 0 ]; do
 	case $1 in
 		--runs) runs=$2; shift 2 ;;
 		--model) model=$2; shift 2 ;;
-		--max-cost-usd) max_cost=$2; shift 2 ;;
 		--keep) keep=1; shift ;;
 		--regrade) regrade=$2; shift 2 ;;
 		--report) shift; n=0; for d in "$@"; do n=$((n + 1)); jq -c --argjson n $n '. + {batch: $n}' "$d/rows.jsonl"; done |
@@ -90,14 +89,8 @@ load_case() {
 }
 
 spent() { jq -s 'map((.costUsd // 0) + (.judgeCostUsd // 0)) | add // 0' "$rows"; }
-left() { jq -n --argjson s "$(spent)" --argjson m "$max_cost" '$m - $s'; }
 # A run that hit the plan's usage limit scores 0 for a reason that has nothing to do with the case, and so would every run after it.
-limit_hit() { grep -q -i -E "hit your [^\"]*limit|out of usage credits" "$rows"; }
-stop_reason() {
-	if limit_hit; then echo "the usage limit was hit"
-	elif [ -n "$max_cost" ] && [ "$(jq -n --argjson l "$(left)" '$l <= 0')" = true ]; then echo "the cost ceiling of \$$max_cost is reached"
-	else return 1; fi
-}
+stop_reason() { grep -q -i -E "hit your [^\"]*limit|out of usage credits" "$rows" && echo "the usage limit was hit"; }
 
 # Runs one case under `claude plugin eval`, keeps each run's trace, and appends one row per run.
 # Args: case name, --ablation value, the name its rows get, and the arm name for a one-arm run (empty for two arms).
@@ -123,7 +116,6 @@ sandbox_case() {
 	args=(--scaffold --trust-plugin --no-publish --allow-tools Bash Write Edit --threshold 0 --keep-temp)
 	[ -n "$runs" ] && args+=(--runs "$runs")
 	[ -n "$model" ] && args+=(--model "$model")
-	[ -n "$max_cost" ] && args+=(--max-cost-usd "$(left)")
 	if [ -z "$prefix" ]; then
 		plugin_eval "$c" with-without "$c" ""
 		return
