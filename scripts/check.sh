@@ -202,6 +202,11 @@ check_hooks() {
 	for p in "${denied[@]}"; do
 		protect "$p" | grep -q '"permissionDecision": "deny"' || { echo "protect-paths allowed $p"; rc=1; }
 	done
+	# The file tools read a relative path from the session's folder, and ~ as the home folder.
+	for p in "../.claude/settings.json" "~/.claude/settings.json"; do
+		jq -n --arg p "$p" --arg c "$r/src" '{tool_input: {file_path: $p}, cwd: $c}' | HOME=$r CLAUDE_PROJECT_DIR=$r "$h/protect-paths.sh" '.claude/settings.json' |
+			grep -q '"permissionDecision": "deny"' || { echo "protect-paths allowed $p from $r/src"; rc=1; }
+	done
 	rm -f "$r/src/auth.ts" "$r/src/notes.ts" "$r/.claude/link.ts" "$r/h" "$r"/c[1-9]
 	for p in "$r/src/app.ts" "/elsewhere/.claude/settings.json"; do
 		[ -z "$(protect "$p")" ] || { echo "protect-paths refused $p"; rc=1; }

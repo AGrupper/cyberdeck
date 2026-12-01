@@ -1,6 +1,6 @@
 # Answers @claude in issue and PR comments. Needs the CLAUDE_CODE_OAUTH_TOKEN secret (from `claude setup-token`).
-# Setup fills __INSTALL__ with the repo's install command, or removes that step when there's none. The Stop hook
-# runs the repo's fast check after an edit, and that check fails if the dependencies were never installed.
+# It installs the dependencies of the commented branch first, because the Stop hook runs the repo's fast
+# check after an edit, and that check fails without them.
 # PRs from forks are skipped: their own .claude/ hooks would run with this job's secrets and write token.
 # Docs: https://code.claude.com/docs/en/github-actions
 name: Claude
@@ -32,10 +32,13 @@ jobs:
           cross=false
           [ -z "$PR" ] || cross=$(gh pr view "$PR" -R "$GITHUB_REPOSITORY" --json isCrossRepository -q .isCrossRepository)
           echo "cross=$cross" >> "$GITHUB_OUTPUT"
+          echo "pr=$PR" >> "$GITHUB_OUTPUT"
+      # A comment event checks out the default branch, so ask for the PR's head.
       - if: steps.fork.outputs.cross == 'false'
         uses: actions/checkout@v7
         with:
           fetch-depth: 1
+          ref: ${{ steps.fork.outputs.pr && format('refs/pull/{0}/head', steps.fork.outputs.pr) || '' }}
       - if: steps.fork.outputs.cross == 'false'
         name: Install dependencies
         run: __INSTALL__
