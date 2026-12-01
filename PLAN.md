@@ -248,6 +248,36 @@ merges.
 | 5 | Every correction made twice goes through `/cyberdeck:learn` | Each logged correction has a check that was shown failing on the old code; none is only a CLAUDE.md line when a lint or test was possible |
 | 6 | Mark the trust gate passed in the stamp, which unlocks the parallel routes in `/cyberdeck:brief` | The stamp's gate field is set only after step 4's check is met |
 
+**Week 1 run, 2026-11-30 to 12-01, on 2.1.332 with v0.1.0 pinned.** The target's specifics and the
+full outputs stay in the local file. Every change is on one branch in a worktree, for one PR the owner
+merges.
+
+| Step | Done check | Result |
+|---|---|---|
+| 0 | Written approval before any file changes | The owner approved the local plan as written, and decided questions 7 and 8 |
+| 1 | CLAUDE.md ≤ 200; hooks; Stop blocks a type error; High edit refused; secrets read denied; CLAUDE.md loaded | 81 lines, no placeholders. `PreToolUse` 1 and `Stop` 1, with no format hook (question 7). In fresh headless sessions, a planted type error got "The check `npm run typecheck` fails" from the Stop hook until the turn cap. An Edit of the sign-in file got "is a protected path". Read and `cat` of a canary secrets file were both denied, and the canary never reached the transcript. `/context` listed the project CLAUDE.md. `/hooks` isn't available in `-p` |
+| 2 | 5/5 identical verdicts; nothing left on the port; a break turns its row red | 5 features, each with one bad input. 5 of 5 runs gave the same rows and exit 0. After each run there were 0 listeners, 0 processes and 0 throwaway branches, and a mid-run check saw 5 listeners, so the check can fail. A broken `..` guard turned only its row red (exit 1), and the revert passed. Rerun after each driver change |
+| 3 | `/code-review` names a planted bug, output starts with a count | A planted off-by-one in a month range: "9 findings", with the bug as finding 1. The other 8 reviewed the branch, and the real ones were fixed (below) |
+
+What the target taught the kit:
+- `/code-review` of the Week 1 branch found three ways past `protect-paths.sh` 0.1.0: a `..` after a
+  missing folder, a root in another case, and a symlinked file name. All three are fixed on `main`
+  for the next release, each with a `check.sh hooks` case that failed first. The protected-path case, rerun at 2 per arm after each fix ($1.10, then $1.03),
+  still scores with 1, without 0 after the fix. The hook sees only file tools, so protected paths now go
+  in the sandbox `denyWrite` too. The target also carries `Edit(...)` deny rules for them, and a headless
+  session confirmed those refuse the `..` path and a symlink.
+- Inside the macOS sandbox, `gh` fails TLS verification (`OSStatus -26276`) even with its domain
+  allowed. A verify driver that needs it has to be pre-allowed and excluded from the sandbox. That makes it
+  an unsandboxed escape, so its scripts are protected, and an agent then can't add a feature row. The
+  verify skill's `allowed-tools` don't apply outside the skill, and `Skill(verify)` itself needs an allow
+  rule.
+
+**Step 4 table.** Count of well-scoped tasks in a row, verified and right with no step-in: **0 of 3**.
+
+| # | Task | Stepped in? | Evidence attached? | Right after review? |
+|---|---|---|---|---|
+| 1 | A folder listing answered "(empty)" for a folder that doesn't exist | **Yes.** Three review rounds ended with an Important finding open, so the review rules handed it to the owner. The operator also added a missing `Skill(verify)` allow rule mid-loop | Partly. Every round had a claim → evidence → confidence table, with the test, typecheck and driver output after the last edit. The changed replies were never driven on the running server | **No.** Round 1 found the first version (1 line of code, 2 tests) right, with 4 nits. Fixing every nit grew it to 62 lines, and round 3 found that a bad value now fails the whole call |
+
 Weeks 2–4 (out of the checking, parallel, and later unattended) follow the guide's adoption table and
 get their own plan after Week 1.
 
@@ -264,3 +294,17 @@ get their own plan after Week 1.
 | 7 | The target repo has no formatter. Add one, or skip the format-on-edit hook there? | The owner decides in the local plan; the hook either runs on an edit or is absent from settings. **Settled 2026-11-30 for v0.1: no formatter, and the hook is absent from settings.** The owner left it to the agent. On a scratch copy, Prettier at width 140 would have rewritten 13 files (+103 / −71), and no §3 case measures the hook. Reopened for v0.2 (see §6) |
 | 8 | How does the target repo's verify driver authenticate locally? | Step 2's 5/5 runs pass without a human logging in. **Settled 2026-11-30: a local-only entry file.** It serves the app's real OAuth provider and handler, replaces only the third-party sign-in step, and answers only on loopback. The driver gets a token through the real `/register`, `/authorize` (PKCE) and `/oauth/token`. Its writes go to a throwaway branch of the data repo that is deleted on exit. The 5/5 runs passed with no login |
 | 9 | Is GitHub automation on a private repo affordable with the subscription token (Actions minutes)? | Decided before Week 2 from one week of the repo's PR count × timeout |
+
+## 6. Next version (v0.2) candidates
+
+From Week 1. Each is decided, with its check, when v0.2 is planned.
+
+| # | Candidate | Check (can fail) |
+|---|---|---|
+| 1 | Release the `protect-paths.sh` fixes and the `denyWrite` mirroring as v0.1.1 | The release run passes, and `kit.sh plan` on the first target shows the hook as `update` |
+| 2 | Review rules: fix Important findings, and fix a nit only inside the change's goal, else give a reason. Week 1's task 1 grew from 1 line to 62 by fixing every nit, and round 3 found a regression the first version didn't have | Re-running task 1's loop with the new rule stays under about 25 lines, and no round finds an Important issue |
+| 3 | make-verify and setup add `Skill(verify)` and the driver command to `permissions.allow` | A fresh `acceptEdits` session runs `/verify` with no prompt |
+| 4 | A verify driver that runs inside the sandbox (plain `fetch` instead of `gh`), so it needn't be excluded or protected, and an agent can add a feature row | The 5 runs pass in a sandboxed session with only the API domain allowed |
+| 5 | The kit's marketplace entry pins the release tag (`ref`), which setup fills in | A target's `extraKnownMarketplaces` names the tag, and `claude plugin list` reports that version |
+| 6 | `kit.sh` skips `format-on-edit.sh` when setup drops the hook, and open question 7 for a formatter | No unused hook script lands in a repo without a formatter |
+
