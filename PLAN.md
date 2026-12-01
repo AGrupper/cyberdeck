@@ -276,7 +276,7 @@ What the target taught the kit:
 
 | # | Task | Stepped in? | Evidence attached? | Right after review? |
 |---|---|---|---|---|
-| 1 | A folder listing answered "(empty)" for a folder that doesn't exist | **Yes.** Three review rounds ended with an Important finding open, so the review rules handed it to the owner. The operator also added a missing `Skill(verify)` allow rule mid-loop | Partly. Every round had a claim → evidence → confidence table, with the test, typecheck and driver output after the last edit. The changed replies were never driven on the running server | **No.** Round 1 found the first version (1 line of code, 2 tests) right, with 4 nits. Fixing every nit grew it to 62 lines, and round 3 found that a bad value now fails the whole call |
+| 1 | A folder listing answered "(empty)" for a folder that doesn't exist | **Yes.** Three review rounds ended with an Important finding open, so the review rules handed it to the owner. The operator also added a missing `Skill(verify)` allow rule mid-loop | Partly. Every round had a claim → evidence → confidence table, with the test, typecheck and driver output after the last edit. The changed replies were never driven on the running server | **No.** Round 1 found the first version (1 line of code, 2 tests) right, with 4 nits. Fixing every nit grew it to 62 lines, and round 3 found that a bad value now fails the whole call. The owner kept round 1's version. The task and its first review cost $1.34, and the nit rounds after it cost $4.04 |
 
 Weeks 2–4 (out of the checking, parallel, and later unattended) follow the guide's adoption table and
 get their own plan after Week 1.
@@ -302,7 +302,7 @@ From Week 1. Each is decided, with its check, when v0.2 is planned.
 | # | Candidate | Check (can fail) |
 |---|---|---|
 | 1 | Release the `protect-paths.sh` fixes and the `denyWrite` mirroring as v0.1.1 | The release run passes, and `kit.sh plan` on the first target shows the hook as `update` |
-| 2 | Review rules: fix Important findings, and fix a nit only inside the change's goal, else give a reason. Week 1's task 1 grew from 1 line to 62 by fixing every nit, and round 3 found a regression the first version didn't have | Re-running task 1's loop with the new rule stays under about 25 lines, and no round finds an Important issue |
+| 2 | Review rules: fix every Important finding. Fix a nit only when it's a small change inside the change's own goal; otherwise give a one-line reason. A round that changes only nits gets no new `/code-review`. The owner asked for this. On Week 1's task 1, fixing every nit grew a right 1-line change to 62 lines, cost $4.04 on top of the task's $1.34, and added a regression | Re-running task 1's loop under the new rule stays under about 25 lines, costs under half as much, and no round finds an Important issue. It rests on one task, so the first few step 4 tasks check it too |
 | 3 | make-verify and setup add `Skill(verify)` and the driver command to `permissions.allow` | A fresh `acceptEdits` session runs `/verify` with no prompt |
 | 4 | A verify driver that runs inside the sandbox (plain `fetch` instead of `gh`), so it needn't be excluded or protected, and an agent can add a feature row | The 5 runs pass in a sandboxed session with only the API domain allowed |
 | 5 | The kit's marketplace entry pins the release tag (`ref`), which setup fills in | A target's `extraKnownMarketplaces` names the tag, and `claude plugin list` reports that version |
