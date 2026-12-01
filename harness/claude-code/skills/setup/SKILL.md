@@ -44,7 +44,7 @@ With the parallel group, add `.claude/worktrees/` to the repo's `.gitignore` if 
 Start from `kit/settings.json`, plus `kit/settings.parallel.json` for the parallel group. Fill in the placeholders:
 
 - `__TEST__`, `__TYPECHECK__`, `__LINT__`, `__INSTALL__`, `__DEPLOY__`, `__FORMAT__`: the exact commands from step 1. In the Stop hook, `__TYPECHECK__` is the fast check from step 1, which may run lint too. `__FORMAT__` takes a file path as its last argument, for example `npx biome format --write`.
-- `__PROTECTED__`: the High paths the owner wants an agent never to edit, each in single quotes, such as `'src/auth/*'`. Leave it empty if there are none. The guard files the template already lists stay protected regardless.
+- `__PROTECTED__`: the High paths the owner wants an agent never to edit, each in single quotes, such as `'src/auth/*'`. Leave it empty if there are none. The guard files the template already lists stay protected regardless. The hook only sees file tools, so add each protected path to the sandbox `denyWrite` list as well, such as `./src/auth`, or Bash can still write it.
 - Add a `Read(./<file>)` deny rule and a sandbox `denyRead` entry for each secret file from step 1.
 - Remove any line whose command the repo doesn't have. With no formatter, remove the whole `PostToolUse` entry. With no deploy command, remove its `ask` rule.
 
