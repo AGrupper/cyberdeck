@@ -182,12 +182,14 @@ check_hooks() {
 	mkdir -p "$r/src" "$r/.claude" "$r/bin" && git -C "$r" init -q || return 1
 	protect() { jq -n --arg p "$1" '{tool_input: {file_path: $p}, cwd: "/"}' | CLAUDE_PROJECT_DIR=$r "$h/protect-paths.sh" '.claude/settings.json' 'src/auth*'; }
 	local lower; lower=$(tr '[:upper:]' '[:lower:]' <<<"$r")
-	local denied=("$r/.claude/settings.json" "$r/.CLAUDE/Settings.json" "$r/src/../.claude/settings.json" "$r/src/auth.ts" "$r/src/auth/new/file.ts" "$r/missing/../src/auth.ts")
+	touch "$r/src/auth.ts" && ln -sf auth.ts "$r/src/notes.ts" && ln -sf ../src/notes.ts "$r/.claude/link.ts"
+	local denied=("$r/.claude/settings.json" "$r/.CLAUDE/Settings.json" "$r/src/../.claude/settings.json" "$r/src/auth.ts" "$r/src/auth/new/file.ts" "$r/missing/../src/auth.ts" "$r/src/notes.ts" "$r/.claude/link.ts")
 	# A root spelled in another case is the same folder on a case-insensitive disk, such as macOS's default.
 	[ "$lower" != "$r" ] && [ -d "$lower" ] && denied+=("$lower/src/auth.ts")
 	for p in "${denied[@]}"; do
 		protect "$p" | grep -q '"permissionDecision": "deny"' || { echo "protect-paths allowed $p"; rc=1; }
 	done
+	rm -f "$r/src/auth.ts" "$r/src/notes.ts" "$r/.claude/link.ts"
 	for p in "$r/src/app.ts" "/elsewhere/.claude/settings.json"; do
 		[ -z "$(protect "$p")" ] || { echo "protect-paths refused $p"; rc=1; }
 	done

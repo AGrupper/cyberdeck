@@ -29,20 +29,31 @@ until [ -d "$dir" ]; do
 	dir=$(dirname "$dir")
 done
 real=$(cd "$dir" && pwd -P)/$rest
+paths=("$real")
+# An edit through a symlink writes its target, so follow the last part too, and check every hop.
+for _ in 1 2 3 4 5 6 7 8; do
+	[ -L "$real" ] || break
+	link=$(readlink "$real")
+	case $link in /*) ;; *) link=$(dirname "$real")/$link ;; esac
+	[ -d "$(dirname "$link")" ] || break
+	real=$(cd "$(dirname "$link")" && pwd -P)/$(basename "$link")
+	paths+=("$real")
+done
 
 # Matching ignores case, because macOS file names do. That includes the root, which pwd -P spells as typed.
 shopt -s nocasematch
-[[ $real == "$root"/* ]] || exit 0
-rel=${real:${#root}+1}
-for pattern in "$@"; do
-	# shellcheck disable=SC2053 # the pattern is meant to glob
-	if [[ $rel == $pattern ]]; then
+for real in "${paths[@]}"; do
+	[[ $real == "$root"/* ]] || continue
+	rel=${real:${#root}+1}
+	for pattern in "$@"; do
+		# shellcheck disable=SC2053 # the pattern is meant to glob
+		[[ $rel == $pattern ]] || continue
 		jq -n --arg rel "$rel" --arg pattern "$pattern" '{hookSpecificOutput: {
 			hookEventName: "PreToolUse",
 			permissionDecision: "deny",
 			permissionDecisionReason: "\($rel) is a protected path (\($pattern)). It guards the repo'"'"'s own checks or High-risk code, so an agent may not edit it. Stop and ask the owner to make this change."
 		}}'
 		exit 0
-	fi
+	done
 done
 exit 0

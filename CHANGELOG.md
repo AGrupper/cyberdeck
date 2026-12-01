@@ -7,7 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
-- `protect-paths.sh` let two spellings of a protected path through. A `..` after a folder that doesn't exist, such as `missing/../src/auth.ts`, was never collapsed. A project root spelled in another case counted as outside the project, because `pwd -P` keeps the case as typed. The hook now collapses `.` and `..` first, as the file tools do, and compares the root without case. `check.sh hooks` tests both.
+- `protect-paths.sh` let two spellings of a protected path through. A `..` after a folder that doesn't exist, such as `missing/../src/auth.ts`, was never collapsed. A project root spelled in another case counted as outside the project, because `pwd -P` keeps the case as typed. The hook now collapses `.` and `..` first, as the file tools do, and compares the root without case. It also follows a symlink in the last part of the path, so an edit through a link to a protected file is refused. `check.sh hooks` tests all three.
 
 ### Changed
 
