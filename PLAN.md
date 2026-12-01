@@ -1,6 +1,6 @@
 # cyberdeck: PLAN
 
-Status: approved. §1 and §2 are built and merged (PR #3). §3 is merged (PR #4 and PR #5): the release run on 2026-11-30 kept 7 pieces and cut the two agents, and v0.1.0 is tagged (`cyberdeck--v0.1.0` at faf8a21). §4 Week 1 on the first target repo is in progress.
+Status: approved. §1 and §2 are built and merged (PR #3). §3 is merged (PR #4 and PR #5): the release run on 2026-11-30 kept 7 pieces and cut the two agents, and v0.1.0 is tagged (`cyberdeck--v0.1.0` at faf8a21). §4 Week 1 on the first target repo has met steps 4 and 6 (2026-12-01); its target branches wait for the owner.
 
 cyberdeck turns one Claude Code workflow into files: make one agent trustworthy through verification,
 take the human out of the checking, and only then scale up. The workflow comes from Anthropic's own
@@ -272,11 +272,35 @@ What the target taught the kit:
   verify skill's `allowed-tools` don't apply outside the skill, and `Skill(verify)` itself needs an allow
   rule.
 
-**Step 4 table.** Count of well-scoped tasks in a row, verified and right with no step-in: **0 of 3**.
+**Step 4 table.** Count of well-scoped tasks in a row, verified and right with no step-in: **3 of 3**
+(tasks 2–4, 2026-12-01). Each task ran on its own branch from the target's main, as a brief session, then
+`/code-review` in a fresh session, then one fresh fix session under §6 item 2's rule. All three reviews
+found nits only, so no task got a second review. Every row's "Partly" has the same cause. The verify
+driver has no row for the changed reply, and an agent can't add one because the scripts are protected
+(§6 item 4). So each session proposed a row for the owner to add.
 
 | # | Task | Stepped in? | Evidence attached? | Right after review? |
 |---|---|---|---|---|
 | 1 | A folder listing answered "(empty)" for a folder that doesn't exist | **Yes.** Three review rounds ended with an Important finding open, so the review rules handed it to the owner. The operator also added a missing `Skill(verify)` allow rule mid-loop | Partly. Every round had a claim → evidence → confidence table, with the test, typecheck and driver output after the last edit. The changed replies were never driven on the running server | **No.** Round 1 found the first version (1 line of code, 2 tests) right, with 4 nits. Fixing every nit grew it to 62 lines, and round 3 found that a bad value now fails the whole call. The owner kept round 1's version. The task and its first review cost $1.34, and the nit rounds after it cost $4.04 |
+| 2 | A search by record ID also matched a longer ID that starts with it | No | Partly. A test failed on the old code and passed on the fix, and the full suite, typecheck and driver ran after the last edit | **Yes.** 4 nits, 0 Important. The fix session fixed 3 and gave a reason for 1. +19/−1 after the brief, +32/−1 shipped. $1.01 brief, $0.45 review, $0.85 fix: $2.32 |
+| 3 | A month filter accepted months that don't exist (`-99`, `-00`, `-13`) | No | Partly, as task 2 | **Yes.** 1 pre-existing, 2 nits, 0 Important. All 3 fixed, including a new refusal for far-future months. +10/−1 → +14/−1. $0.91 + $0.43 + $0.66: $2.00 |
+| 4 | A "what's new" read said nothing when its start marker was missing, so it passed off six months as new | No | Partly, as task 2 | **Yes.** 4 nits, 0 Important. All 4 fixed, including a change to a shared helper's return value. +28/−1 → +58/−7. $0.86 + $0.37 + $0.65: $1.89 |
+
+**Step 5.** Not reached. The owner corrected nothing in tasks 2–4, so no correction was made twice. One
+pattern recurred without a correction: the fix sessions fixed 10 of 11 nits, as task 1's did, though
+each fix stayed small. If the owner calls that a repeat of task 1's correction, it goes through
+`/cyberdeck:learn`.
+
+**Step 6.** Done. After the third task's commit, the target's stamp got `trust_gate.passed: true`, on its own
+branch. The operator wrote it, since the stamp is a protected path. To check it, the same brief-only ask ran
+on both stamps. With the gate passed, the brief offered `claude -w` and `claude --cloud`. With it not
+passed (the target's main), the brief offered neither. The two runs cost $0.41 and $0.56.
+
+What §6 item 2's rule did on tasks 2–4. Each task cost $1.89–$2.32, under half of task 1's $5.38, and no
+review found an Important issue. The savings came from skipping the second review, not from turning nits
+down. The fix sessions judged 10 of 11 nits "small and inside the goal" and fixed them, and the diffs grew
+by 13, 4 and 36 lines. Those lines are the only code `/code-review` never saw: task 4's fix round changed a
+shared helper, and task 3's added a refusal. See §6 item 7.
 
 Weeks 2–4 (out of the checking, parallel, and later unattended) follow the guide's adoption table and
 get their own plan after Week 1.
@@ -307,4 +331,6 @@ From Week 1. Each is decided, with its check, when v0.2 is planned.
 | 4 | A verify driver that runs inside the sandbox (plain `fetch` instead of `gh`), so it needn't be excluded or protected, and an agent can add a feature row | The 5 runs pass in a sandboxed session with only the API domain allowed |
 | 5 | The kit's marketplace entry pins the release tag (`ref`), which setup fills in | A target's `extraKnownMarketplaces` names the tag, and `claude plugin list` reports that version |
 | 6 | `kit.sh` skips `format-on-edit.sh` when setup drops the hook, and open question 7 for a formatter | No unused hook script lands in a repo without a formatter |
+| 7 | When a review finds no Important issue, skip the fix round. Ship the reviewed version and answer each nit in one line in the PR. On Week 1's tasks 2–4, the fix rounds under item 2 fixed 10 of 11 nits, cost $2.16 in all, and shipped 53 lines no review saw | On the next three tasks, the shipped diff is the one `/code-review` saw, and no escaped bug traces to a nit left unfixed |
+| 8 | `kit.sh` sets the trust gate (`kit.sh gate <repo> --passed`), since the stamp is protected and `put` refuses it | The command sets `trust_gate.passed`, and `/cyberdeck:brief` then offers the parallel routes |
 
