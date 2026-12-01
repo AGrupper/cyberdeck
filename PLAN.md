@@ -1,6 +1,6 @@
 # cyberdeck: PLAN
 
-Status: approved. §1 and §2 are built and merged (PR #3). §3 is merged (PR #4 and PR #5): the release run on 2026-11-30 kept 7 pieces and cut the two agents, and v0.1.0 is tagged (`cyberdeck--v0.1.0` at faf8a21). §4 Week 1 on the first target repo has met steps 4 and 6 (2026-12-01); its target branches wait for the owner.
+Status: approved. §1 and §2 are built and merged (PR #3). §3 is merged (PR #4 and PR #5): the release run on 2026-11-30 kept 7 pieces and cut the two agents, and v0.1.0 is tagged (`cyberdeck--v0.1.0` at faf8a21). §4 Week 1 on the first target repo is done (2026-12-01): steps 0–4 and 6 passed, and step 5 had no correction made twice.
 
 cyberdeck turns one Claude Code workflow into files: make one agent trustworthy through verification,
 take the human out of the checking, and only then scale up. The workflow comes from Anthropic's own
@@ -277,7 +277,8 @@ What the target taught the kit:
 `/code-review` in a fresh session, then one fresh fix session under §6 item 2's rule. All three reviews
 found nits only, so no task got a second review. Every row's "Partly" has the same cause. The verify
 driver has no row for the changed reply, and an agent can't add one because the scripts are protected
-(§6 item 4). So each session proposed a row for the owner to add.
+(§6 item 4). So each session proposed a row for the owner to add. The owner added the three rows after
+the fixes merged. On the merged main the driver passes 8 of 8, and each new row fails on the old code.
 
 | # | Task | Stepped in? | Evidence attached? | Right after review? |
 |---|---|---|---|---|
