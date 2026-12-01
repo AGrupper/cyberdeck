@@ -144,6 +144,10 @@ check_kit() {
 				{ echo "$f runs $hook, which no copy-mode kit file writes"; rc=1; }
 		done
 	done
+	# apply copies copy-mode files as they are, so a placeholder in one would reach the repo unfilled.
+	for f in $(jq -r '.files[] | select(.mode == "copy") | .src' "$m"); do
+		grep -q '__[A-Z_]*__' "$kitdir/$f" && { echo "kit/$f is copy-mode but has a placeholder: $(grep -o '__[A-Z_]*__' "$kitdir/$f" | sort -u | paste -s -d ' ' -)"; rc=1; }
+	done
 	for f in $(jq -r '.files[] | select(.dest | startswith(".claude/hooks/")) | .src' "$m"); do
 		[ -x "$kitdir/$f" ] || { echo "kit/$f isn't executable"; rc=1; }
 	done
@@ -173,6 +177,11 @@ check_kit_update() {
 		'.files[$d] = ($h | split(" ")[0])' "$r/.claude/cyberdeck.json" > "$r/stamp" && mv "$r/stamp" "$r/.claude/cyberdeck.json"
 	grep -q "^update   $f$" <<<"$(bash "$kitsh" plan "$r")" || { echo "an unedited file with a newer kit version didn't show as update"; return 1; }
 	bash "$kitsh" apply "$r" > /dev/null && cmp -s "$r/$f" "$kitdir/hooks/stop-check.sh" || { echo "apply didn't update an unedited file"; return 1; }
+	# The @claude workflow goes in by hand, and only once setup has filled its install step.
+	f=.github/workflows/claude.yml
+	bash "$kitsh" put "$r" "$f" "$kitdir/workflows/claude.yml" > /dev/null 2>&1 && { echo "put installed $f with its __INSTALL__ unfilled"; return 1; }
+	sed 's/__INSTALL__/npm ci/' "$kitdir/workflows/claude.yml" > "$r/claude.yml"
+	bash "$kitsh" put "$r" "$f" "$r/claude.yml" > /dev/null && grep -q 'run: npm ci$' "$r/$f" || { echo "put didn't install a filled $f"; return 1; }
 	return 0
 }
 
