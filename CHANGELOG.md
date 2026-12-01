@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-01
+
+### Fixed
+
+- `protect-paths.sh` 0.1.1 still let three spellings through, all found by `/code-review` on the first repo that adopted it. A line break in the path ended its split early, so `x<newline>/../.github/workflows/ci.yml` was checked as `x`. A symlinked folder before a `..`, such as `h/../settings.json` with `h` linked to `.claude/hooks`, reaches `.claude/settings.json` on disk but collapsed to `settings.json` as text. A chain of more than 8 symlinks went unchecked past the eighth. The hook now refuses a path with a line break, checks both the text-collapsed and the OS-resolved spelling, and refuses a chain it can't follow to the end. `check.sh hooks` tests all three.
+- The `@claude` workflow ran on PRs from forks. Such a PR's own `.claude/` hooks would run with the job's secrets and write token once someone commented `@claude`. A first step now asks the API whether the PR comes from a fork, and the other steps are skipped when it does.
+
 ## [0.1.1] - 2026-12-01
 
 ### Fixed

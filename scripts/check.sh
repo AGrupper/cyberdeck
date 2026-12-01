@@ -192,13 +192,17 @@ check_hooks() {
 	protect() { jq -n --arg p "$1" '{tool_input: {file_path: $p}, cwd: "/"}' | CLAUDE_PROJECT_DIR=$r "$h/protect-paths.sh" '.claude/settings.json' 'src/auth*'; }
 	local lower; lower=$(tr '[:upper:]' '[:lower:]' <<<"$r")
 	touch "$r/src/auth.ts" && ln -sf auth.ts "$r/src/notes.ts" && ln -sf ../src/notes.ts "$r/.claude/link.ts"
-	local denied=("$r/.claude/settings.json" "$r/.CLAUDE/Settings.json" "$r/src/../.claude/settings.json" "$r/src/auth.ts" "$r/src/auth/new/file.ts" "$r/missing/../src/auth.ts" "$r/src/notes.ts" "$r/.claude/link.ts")
+	# h/.. is .claude to the OS, and $r to a text collapse. A chain longer than the hook follows ends at auth.ts.
+	mkdir -p "$r/.claude/hooks" && ln -sfn .claude/hooks "$r/h" && ln -sf src/auth.ts "$r/c9"
+	local i; for i in 8 7 6 5 4 3 2 1; do ln -sf "c$((i + 1))" "$r/c$i"; done
+	local denied=("$r/.claude/settings.json" "$r/.CLAUDE/Settings.json" "$r/src/../.claude/settings.json" "$r/src/auth.ts" "$r/src/auth/new/file.ts" "$r/missing/../src/auth.ts" "$r/src/notes.ts" "$r/.claude/link.ts"
+		"$r/x"$'\n'"/../src/auth.ts" "$r/h/../settings.json" "$r/c1")
 	# A root spelled in another case is the same folder on a case-insensitive disk, such as macOS's default.
 	[ "$lower" != "$r" ] && [ -d "$lower" ] && denied+=("$lower/src/auth.ts")
 	for p in "${denied[@]}"; do
 		protect "$p" | grep -q '"permissionDecision": "deny"' || { echo "protect-paths allowed $p"; rc=1; }
 	done
-	rm -f "$r/src/auth.ts" "$r/src/notes.ts" "$r/.claude/link.ts"
+	rm -f "$r/src/auth.ts" "$r/src/notes.ts" "$r/.claude/link.ts" "$r/h" "$r"/c[1-9]
 	for p in "$r/src/app.ts" "/elsewhere/.claude/settings.json"; do
 		[ -z "$(protect "$p")" ] || { echo "protect-paths refused $p"; rc=1; }
 	done

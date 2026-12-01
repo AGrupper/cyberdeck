@@ -1,6 +1,7 @@
 # Answers @claude in issue and PR comments. Needs the CLAUDE_CODE_OAUTH_TOKEN secret (from `claude setup-token`).
 # Setup fills __INSTALL__ with the repo's install command, or removes that step when there's none. The Stop hook
 # runs the repo's fast check after an edit, and that check fails if the dependencies were never installed.
+# PRs from forks are skipped: their own .claude/ hooks would run with this job's secrets and write token.
 # Docs: https://code.claude.com/docs/en/github-actions
 name: Claude
 
@@ -22,12 +23,24 @@ jobs:
       id-token: write
       actions: read
     steps:
-      - uses: actions/checkout@v7
+      - name: Skip pull requests from forks
+        id: fork
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.issue.pull_request && github.event.issue.number || github.event.pull_request.number }}
+        run: |
+          cross=false
+          [ -z "$PR" ] || cross=$(gh pr view "$PR" -R "$GITHUB_REPOSITORY" --json isCrossRepository -q .isCrossRepository)
+          echo "cross=$cross" >> "$GITHUB_OUTPUT"
+      - if: steps.fork.outputs.cross == 'false'
+        uses: actions/checkout@v7
         with:
           fetch-depth: 1
-      - name: Install dependencies
+      - if: steps.fork.outputs.cross == 'false'
+        name: Install dependencies
         run: __INSTALL__
-      - uses: anthropics/claude-code-action@v1
+      - if: steps.fork.outputs.cross == 'false'
+        uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           claude_args: "--max-turns 30"
