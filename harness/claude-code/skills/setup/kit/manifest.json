@@ -9,7 +9,7 @@
     { "src": "pull_request_template.md", "dest": ".github/pull_request_template.md", "mode": "seed", "group": "core" },
     { "src": "escaped-bugs.md", "dest": "docs/escaped-bugs.md", "mode": "seed", "group": "core" },
     { "src": "settings.parallel.json", "dest": ".claude/settings.json", "mode": "merge", "group": "parallel" },
-    { "src": "hooks/session-start-install.sh", "dest": ".claude/hooks/session-start-install.sh", "mode": "copy", "group": "parallel" },
+    { "src": "hooks/session-start-cloud.sh", "dest": ".claude/hooks/session-start-cloud.sh", "mode": "copy", "group": "parallel" },
     { "src": "worktreeinclude", "dest": ".worktreeinclude", "mode": "seed", "group": "parallel" },
     { "src": "workflows/claude.yml", "dest": ".github/workflows/claude.yml", "mode": "merge", "group": "github" },
     { "src": "workflows/code-review.yml", "dest": ".github/workflows/code-review.yml", "mode": "copy", "group": "github" }

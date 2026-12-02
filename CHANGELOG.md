@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-02
+
+### Fixed
+
+- A worktree removed and made again at the same path skipped its install, because 0.1.5 kept the "already installed" marker in the temp folder. The marker now lives in the checkout's own git folder, so it goes away with the worktree.
+- 0.1.5's rename would have left a repo with the parallel group from 0.1.4 or earlier calling the old file name. The hook is `session-start-cloud.sh` again. It installs in cloud sessions and in every linked git worktree, not only the ones `claude -w` makes. So the first session in a worktree made by hand runs the install command once, such as `npm ci`, which rebuilds `node_modules`.
+
 ## [0.1.5] - 2026-12-02
 
 ### Fixed

@@ -1,6 +1,6 @@
 # cyberdeck: PLAN
 
-Status: approved. §1 and §2 are built and merged (PR #3). §3 is merged (PR #4 and PR #5): the release run on 2026-11-30 kept 7 pieces and cut the two agents, and v0.1.0 is tagged (`cyberdeck--v0.1.0` at faf8a21). §4 Week 1 on the first target repo is done (2026-12-01): steps 0–4 and 6 passed, and step 5 had no correction made twice. §4 Week 2's plan is approved (2026-12-01), and v0.1.1–v0.1.4 are tagged. Steps 0–8 passed (2026-12-02), step 8 early from 2 busy days, so Week 2 is done.
+Status: approved. §1 and §2 are built and merged (PR #3). §3 is merged (PR #4 and PR #5): the release run on 2026-11-30 kept 7 pieces and cut the two agents, and v0.1.0 is tagged (`cyberdeck--v0.1.0` at faf8a21). §4 Week 1 on the first target repo is done (2026-12-01): steps 0–4 and 6 passed, and step 5 had no correction made twice. §4 Week 2's plan is approved (2026-12-01), and v0.1.1–v0.1.6 are tagged. Steps 0–8 passed (2026-12-02), step 8 early from 2 busy days, so Week 2 is done. Week 3, the last week of v0.1, is approved and running.
 
 cyberdeck turns one Claude Code workflow into files: make one agent trustworthy through verification,
 take the human out of the checking, and only then scale up. The workflow comes from Anthropic's own
@@ -39,7 +39,7 @@ Claude Code docs and posts. Other engineers' setups are second opinions, marked 
           pull_request_template.md
           escaped-bugs.md
           worktreeinclude           # for `claude -w` (parallel, gated)
-          session-start-install.sh    # installs on CLAUDE_CODE_REMOTE (parallel, gated)
+          session-start-cloud.sh    # installs in cloud sessions and linked worktrees (parallel, gated)
           workflows/claude.yml, workflows/code-review.yml   # GitHub, adopted in Week 2
           cyberdeck.json            # stamp: kit version + list of kit-owned files
     evals/                    # `claude plugin eval` suite (default location)
@@ -366,6 +366,14 @@ specifics stay in the local file. The owner approved this plan on 2026-12-02 ("A
 | 4 | L2: 2–3 well-scoped tasks at once, each in its own `claude -w` worktree, each through brief → fresh `/code-review` → one fix round → PR | Each task's branch, tests and driver pass. No session blocks or changes another (no shared files, no cross-branch commits). A status table shows each session's task, state and done check |
 | 5 | L3: one `claude --cloud` task whose ask includes its done check | The cloud session installs dependencies through the SessionStart hook, runs the done check, and pushes a branch whose CI passes. Its report quotes the check's output |
 | 6 | Done-when, and close v0.1 | From the status table alone, the owner says what each open session did and what proves it. Record Week 3, and write the v0.2 plan's starting list from §6 |
+
+**Week 3 run, from 2026-12-02, on 2.1.334.**
+
+| Step | Result |
+|---|---|
+| 0 | Approved as written |
+| 1 | The owner's first add at claude.ai/customize/plugins said "1 plugin failed validation". Local `claude plugin validate --strict` passes, with one plugin directory warning: no icon |
+| 2 | A headless `claude -w` session on the target had no `node_modules`, but its Stop hook passed: `tsc` and `vitest` resolved to the main checkout's packages through the parent folder, since `claude -w` puts worktrees under `.claude/worktrees/`. So a worktree checked its work against another checkout's lockfile, and it would fail with no packages in the parent. A headless `claude -w` also leaves its worktree locked after it exits. 0.1.5 made the install hook run in linked worktrees, and a fresh `/code-review` of it found 2 Important: a remade worktree reused a stale marker, and a rename would have stranded repos on the old hook name. 0.1.6 fixes both, each with a `check.sh hooks` case that failed first |
 
 ## 5. Open questions
 
