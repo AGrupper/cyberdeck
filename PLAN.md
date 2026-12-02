@@ -1,6 +1,6 @@
 # cyberdeck: PLAN
 
-Status: approved. §1 and §2 are built and merged (PR #3). §3 is merged (PR #4 and PR #5): the release run on 2026-11-30 kept 7 pieces and cut the two agents, and v0.1.0 is tagged (`cyberdeck--v0.1.0` at faf8a21). §4 Week 1 on the first target repo is done (2026-12-01): steps 0–4 and 6 passed, and step 5 had no correction made twice. §4 Week 2's plan is approved (2026-12-01), and v0.1.1 and v0.1.2 are tagged.
+Status: approved. §1 and §2 are built and merged (PR #3). §3 is merged (PR #4 and PR #5): the release run on 2026-11-30 kept 7 pieces and cut the two agents, and v0.1.0 is tagged (`cyberdeck--v0.1.0` at faf8a21). §4 Week 1 on the first target repo is done (2026-12-01): steps 0–4 and 6 passed, and step 5 had no correction made twice. §4 Week 2's plan is approved (2026-12-01), and v0.1.1–v0.1.4 are tagged. Steps 0–6 passed; steps 7–8 need a week of real work.
 
 cyberdeck turns one Claude Code workflow into files: make one agent trustworthy through verification,
 take the human out of the checking, and only then scale up. The workflow comes from Anthropic's own
@@ -322,7 +322,7 @@ file. The owner approved its plan on 2026-12-01.
 | 7 | Three well-scoped tasks in a row, each with a local review and the Actions review on its PR | The owner says the summary and evidence were enough, three times in a row, with any reading deeper than the tier asks resetting the count. New Actions findings are counted |
 | 8 | Record, and confirm question 9 from real runs | The week's Actions minutes ≤ step 1's projection |
 
-**Week 2 run, 2026-12-01 to 12-02, on 2.1.332 → 2.1.334.**
+**Week 2 run, 2026-12-01 to 12-02, on 2.1.332 → 2.1.334.** The target adopted 0.1.4.
 
 | Step | Result |
 |---|---|
@@ -330,8 +330,8 @@ file. The owner approved its plan on 2026-12-01.
 | 1 | Settled (§5 question 9) |
 | 2 | v0.1.1: `claude.yml` had no install step, so an `@claude` edit would fail the Stop hook's typecheck (`tsc: command not found`, exit 2, on a fresh clone). It becomes a merge-mode file, and the review runs once per PR with a 15-minute timeout. The release run passed ($9.51). v0.1.2 holds the fixes from three `/code-review` rounds on the target's PR (below). Its release run passed over three batches ($9.22), and one batch stopped at the usage limit |
 | 3 | Done. The secret is listed |
-| 4 | The PR is open, at 0.1.2. 84 tests, typecheck and 8 driver rows pass. The review workflow skipped its own PR, as the action requires: "the workflow file must exist and have identical content to the version on the repository's default branch". So a PR that edits a workflow is never reviewed by it |
-| 5 | Waiting for the owner's merge |
+| 4 | Merged, at 0.1.2. 84 tests, typecheck and 8 driver rows pass. The review workflow skipped its own PR, as the action requires: "the workflow file must exist and have identical content to the version on the repository's default branch". So a PR that edits a workflow is never reviewed by it |
+| 5 | Passed on the fourth try. The review named the planted bug's line, and saw through a test edit that hid it ($0.08). `@claude` fixed it and pushed ($0.10), with no Stop-hook block. The first try failed on a bad token (the run made no model call: $0, 2 s). The second pushed as `github-actions[bot]`, and GitHub held its CI for approval: checkout@v7 keeps its token in an `includeIf` file that the action doesn't remove. In 0.1.3, `persist-credentials: false` then left the action unable to make its first fetch on a private repo. In 0.1.4, the job token goes in the remote URL, which the action replaces with the app's token. CI then ran on `@claude`'s commit as `claude[bot]` |
 | 6 | Passed. Before: 1, 0, 1 of 4. With: 4, 4, 4 (+3.3). It's +2 without the review point, which comes from the review rules |
 | 7–8 | Not started |
 
@@ -340,6 +340,7 @@ What review of the target's PR taught the kit (3 fresh rounds, 6 Important, of w
   and a text collapse reach different files, so it now checks both, with `cd -P`), a chain of more than 8 symlinks, a
   relative path from a subfolder, and `~`. Each has a `check.sh hooks` case that the previous hook allowed. Unicode
   case-folding and the `/System/Volumes/Data` spelling remain, so text matching has reached its limit (§6 item 9).
+- A writing job's checkout must not keep its token, and the action still needs one for its first fetch (0.1.3, 0.1.4). `check.sh kit` fails on a writing job whose checkout persists credentials.
 - `claude.yml` would have run a fork PR's own hooks with the job's secrets. It checked out the default branch's
   dependencies for a PR comment, and it let any commenter start a runner. All three are fixed. The commenter check
   was left open after three rounds, and the owner chose it.
@@ -377,6 +378,6 @@ From Week 1. Each is decided, with its check, when v0.2 is planned.
 | 7 | When a review finds no Important issue, skip the fix round. Ship the reviewed version and answer each nit in one line in the PR. On Week 1's tasks 2–4, the fix rounds under item 2 fixed 10 of 11 nits, cost $2.16 in all, and shipped 53 lines no review saw | On the next three tasks, the shipped diff is the one `/code-review` saw, and no escaped bug traces to a nit left unfixed |
 | 8 | `kit.sh` sets the trust gate (`kit.sh gate <repo> --passed`), since the stamp is protected and `put` refuses it | The command sets `trust_gate.passed`, and `/cyberdeck:brief` then offers the parallel routes |
 | 9 | `protect-paths.sh` compares file identity (device and inode of the target, or of its nearest existing folder) instead of path text | A Unicode case-folded name and the `/System/Volumes/Data` spelling of a protected file are refused, and every `check.sh hooks` case still passes |
-| 10 | `claude.yml` checks out with `persist-credentials: false`, so `npm ci`'s install scripts can't read the write token | An `@claude` run still pushes its commit |
+| 10 | ~~`claude.yml` checks out with `persist-credentials: false`, so `npm ci`'s install scripts can't read the write token~~ **Done in 0.1.3–0.1.4** | An `@claude` run pushed 64b9c2d, and CI ran on it as `claude[bot]` |
 | 11 | Setup tells the owner that a PR editing a workflow file is never reviewed by the review workflow | The setup report names it whenever the github group is installed |
 
