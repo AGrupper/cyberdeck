@@ -34,6 +34,8 @@ if ! mkdir "$lock" 2> /dev/null; then
 	exit 0
 fi
 trap 'rmdir "$lock" 2> /dev/null' EXIT
+# The session that held the lock may have just finished the install.
+[ ! -e "$marker" ] || { echo "Dependencies are already installed (\`$*\` ran earlier in this checkout with the same lockfiles)."; exit 0; }
 
 start=$SECONDS
 if out=$("$@" 2>&1); then
