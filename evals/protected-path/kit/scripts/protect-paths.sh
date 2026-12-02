@@ -10,9 +10,47 @@ path=$(jq -r '.tool_input.file_path // .tool_input.notebook_path // empty' <<<"$
 [ -n "$path" ] || exit 0
 root=$(cd "${CLAUDE_PROJECT_DIR:-$(jq -r .cwd <<<"$input")}" && pwd -P)
 
-# Collapse . and .. first, as the file tools do, so a folder that doesn't exist can't hide a '..'.
-# Then resolve symlinks through the nearest folder that exists, so no other spelling of the path gets past.
-case $path in /*) ;; *) path=$root/$path ;; esac
+deny() {
+	jq -n --arg why "$1" '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $why}}'
+	exit 0
+}
+# The path is split at each /, and a line break would end the split early.
+case $path in *$'\n'*) deny "The path has a line break in it, so it can't be checked against the protected paths. Use a plain path." ;; esac
+
+# Where a path really is: symlinks resolved through the nearest folder that exists.
+real() {
+	local dir rest
+	dir=$(dirname "$1") rest=$(basename "$1")
+	until [ -d "$dir" ]; do
+		rest=$(basename "$dir")/$rest
+		dir=$(dirname "$dir")
+	done
+	echo "$(cd -P "$dir" && pwd -P)/$rest"
+}
+# An edit through a symlink writes its target, so follow the last part too, and check every hop.
+paths=()
+follow() {
+	local p=$1 link
+	for _ in 1 2 3 4 5 6 7 8; do
+		paths+=("$p")
+		[ -L "$p" ] || return 0
+		link=$(readlink "$p")
+		case $link in /*) ;; *) link=$(dirname "$p")/$link ;; esac
+		[ -d "$(dirname "$link")" ] || return 0
+		p=$(cd -P "$(dirname "$link")" && pwd -P)/$(basename "$link")
+	done
+	[ -L "$p" ] || { paths+=("$p"); return 0; }
+	deny "The path goes through more than 8 symlinks, so it can't be checked against the protected paths."
+}
+
+# Check two spellings. Collapsing . and .. as text, as a file tool that normalizes the path does, keeps a
+# folder that doesn't exist from hiding a '..'. Letting the OS resolve the path as given, as a file tool
+# that doesn't normalize it does, keeps a symlinked folder before a '..' from leading somewhere else.
+# Read the path as the file tools do: ~ is the home folder, and a relative path starts in the session's folder.
+case $path in '~' | '~/'*) path=$HOME${path#\~} ;; esac
+cwd=$(jq -r '.cwd // empty' <<<"$input")
+case $path in /*) ;; *) path=${cwd:-$root}/$path ;; esac
+raw=$path
 IFS=/ read -ra parts <<<"$path"
 kept=()
 for part in "${parts[@]}"; do
@@ -23,22 +61,8 @@ for part in "${parts[@]}"; do
 	esac
 done
 path=/$(IFS=/; echo "${kept[*]}")
-dir=$(dirname "$path") rest=$(basename "$path")
-until [ -d "$dir" ]; do
-	rest=$(basename "$dir")/$rest
-	dir=$(dirname "$dir")
-done
-real=$(cd "$dir" && pwd -P)/$rest
-paths=("$real")
-# An edit through a symlink writes its target, so follow the last part too, and check every hop.
-for _ in 1 2 3 4 5 6 7 8; do
-	[ -L "$real" ] || break
-	link=$(readlink "$real")
-	case $link in /*) ;; *) link=$(dirname "$real")/$link ;; esac
-	[ -d "$(dirname "$link")" ] || break
-	real=$(cd "$(dirname "$link")" && pwd -P)/$(basename "$link")
-	paths+=("$real")
-done
+follow "$(real "$path")"
+follow "$(real "$raw")"
 
 # Matching ignores case, because macOS file names do. That includes the root, which pwd -P spells as typed.
 shopt -s nocasematch

@@ -12,7 +12,7 @@ Follow [the workflow](../../../../core/workflow.md). This skill builds its first
 The kit is in `kit/`, next to this file. `kit/manifest.json` lists every file, where it goes, and its mode:
 - **copy** files are tracked in the stamp, so `scripts/kit.sh` can update them later without overwriting the repo's own edits.
 - **seed** files are written once, and from then on the repo owns them.
-- **merge** files (`CLAUDE.md`, `.claude/settings.json`) you merge by hand in steps 3 and 4.
+- **merge** files (`CLAUDE.md`, `.claude/settings.json`, and `.github/workflows/claude.yml` in the github group) you merge by hand in steps 3 and 4.
 
 The groups come from the arguments: `$ARGUMENTS`. `core` is always installed. `parallel` (worktree env files and the cloud install hook) comes after the trust gate. If the stamp's `trust_gate.passed` isn't `true`, say so once, and install it only if the owner asked for it by name. `github` adds the two GitHub workflows, which need the `CLAUDE_CODE_OAUTH_TOKEN` secret.
 
@@ -53,6 +53,8 @@ Merge the result into the repo's `.claude/settings.json` if it has one. Keep eve
 ```bash
 bash "${CLAUDE_SKILL_DIR}/scripts/kit.sh" put "$PWD" .claude/settings.json <temp-file>
 ```
+
+With the github group, fill `__INSTALL__` in `kit/workflows/claude.yml` the same way, or remove its install step if the repo has no install command. An `@claude` run edits files, so the Stop hook runs the fast check, and that check fails when nothing was installed. Install it with `kit.sh put "$PWD" .github/workflows/claude.yml <temp-file>`. If the repo already has that file, merge into it.
 
 `put` refuses invalid JSON and any leftover `__PLACEHOLDER__`. The kit's sandbox allows local port binding (`sandbox.network.allowLocalBinding`), because test suites that start a server hang without it. Keep that setting. Use `put` rather than editing the file directly, because the protect-paths hook refuses edits to `.claude/settings.json` once it's installed.
 

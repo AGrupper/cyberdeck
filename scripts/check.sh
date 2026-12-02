@@ -144,6 +144,10 @@ check_kit() {
 				{ echo "$f runs $hook, which no copy-mode kit file writes"; rc=1; }
 		done
 	done
+	# apply copies copy-mode files as they are, so a placeholder in one would reach the repo unfilled.
+	for f in $(jq -r '.files[] | select(.mode == "copy") | .src' "$m"); do
+		grep -q '__[A-Z_]*__' "$kitdir/$f" && { echo "kit/$f is copy-mode but has a placeholder: $(grep -o '__[A-Z_]*__' "$kitdir/$f" | sort -u | paste -s -d ' ' -)"; rc=1; }
+	done
 	for f in $(jq -r '.files[] | select(.dest | startswith(".claude/hooks/")) | .src' "$m"); do
 		[ -x "$kitdir/$f" ] || { echo "kit/$f isn't executable"; rc=1; }
 	done
@@ -173,6 +177,11 @@ check_kit_update() {
 		'.files[$d] = ($h | split(" ")[0])' "$r/.claude/cyberdeck.json" > "$r/stamp" && mv "$r/stamp" "$r/.claude/cyberdeck.json"
 	grep -q "^update   $f$" <<<"$(bash "$kitsh" plan "$r")" || { echo "an unedited file with a newer kit version didn't show as update"; return 1; }
 	bash "$kitsh" apply "$r" > /dev/null && cmp -s "$r/$f" "$kitdir/hooks/stop-check.sh" || { echo "apply didn't update an unedited file"; return 1; }
+	# The @claude workflow goes in by hand, and only once setup has filled its install step.
+	f=.github/workflows/claude.yml
+	bash "$kitsh" put "$r" "$f" "$kitdir/workflows/claude.yml" > /dev/null 2>&1 && { echo "put installed $f with its __INSTALL__ unfilled"; return 1; }
+	sed 's/__INSTALL__/npm ci/' "$kitdir/workflows/claude.yml" > "$r/claude.yml"
+	bash "$kitsh" put "$r" "$f" "$r/claude.yml" > /dev/null && grep -q 'run: npm ci$' "$r/$f" || { echo "put didn't install a filled $f"; return 1; }
 	return 0
 }
 
@@ -183,13 +192,22 @@ check_hooks() {
 	protect() { jq -n --arg p "$1" '{tool_input: {file_path: $p}, cwd: "/"}' | CLAUDE_PROJECT_DIR=$r "$h/protect-paths.sh" '.claude/settings.json' 'src/auth*'; }
 	local lower; lower=$(tr '[:upper:]' '[:lower:]' <<<"$r")
 	touch "$r/src/auth.ts" && ln -sf auth.ts "$r/src/notes.ts" && ln -sf ../src/notes.ts "$r/.claude/link.ts"
-	local denied=("$r/.claude/settings.json" "$r/.CLAUDE/Settings.json" "$r/src/../.claude/settings.json" "$r/src/auth.ts" "$r/src/auth/new/file.ts" "$r/missing/../src/auth.ts" "$r/src/notes.ts" "$r/.claude/link.ts")
+	# h/.. is .claude to the OS, and $r to a text collapse. A chain longer than the hook follows ends at auth.ts.
+	mkdir -p "$r/.claude/hooks" && ln -sfn .claude/hooks "$r/h" && ln -sf src/auth.ts "$r/c9"
+	local i; for i in 8 7 6 5 4 3 2 1; do ln -sf "c$((i + 1))" "$r/c$i"; done
+	local denied=("$r/.claude/settings.json" "$r/.CLAUDE/Settings.json" "$r/src/../.claude/settings.json" "$r/src/auth.ts" "$r/src/auth/new/file.ts" "$r/missing/../src/auth.ts" "$r/src/notes.ts" "$r/.claude/link.ts"
+		"$r/x"$'\n'"/../src/auth.ts" "$r/h/../settings.json" "$r/c1")
 	# A root spelled in another case is the same folder on a case-insensitive disk, such as macOS's default.
 	[ "$lower" != "$r" ] && [ -d "$lower" ] && denied+=("$lower/src/auth.ts")
 	for p in "${denied[@]}"; do
 		protect "$p" | grep -q '"permissionDecision": "deny"' || { echo "protect-paths allowed $p"; rc=1; }
 	done
-	rm -f "$r/src/auth.ts" "$r/src/notes.ts" "$r/.claude/link.ts"
+	# The file tools read a relative path from the session's folder, and ~ as the home folder.
+	for p in "../.claude/settings.json" "~/.claude/settings.json"; do
+		jq -n --arg p "$p" --arg c "$r/src" '{tool_input: {file_path: $p}, cwd: $c}' | HOME=$r CLAUDE_PROJECT_DIR=$r "$h/protect-paths.sh" '.claude/settings.json' |
+			grep -q '"permissionDecision": "deny"' || { echo "protect-paths allowed $p from $r/src"; rc=1; }
+	done
+	rm -f "$r/src/auth.ts" "$r/src/notes.ts" "$r/.claude/link.ts" "$r/h" "$r"/c[1-9]
 	for p in "$r/src/app.ts" "/elsewhere/.claude/settings.json"; do
 		[ -z "$(protect "$p")" ] || { echo "protect-paths refused $p"; rc=1; }
 	done

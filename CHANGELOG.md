@@ -5,12 +5,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-01
+
 ### Fixed
 
+- `protect-paths.sh` 0.1.1 still let three spellings through, all found by `/code-review` on the first repo that adopted it. A line break in the path ended its split early, so `x<newline>/../.github/workflows/ci.yml` was checked as `x`. A symlinked folder before a `..`, such as `h/../settings.json` with `h` linked to `.claude/hooks`, reaches `.claude/settings.json` on disk but collapsed to `settings.json` as text. A chain of more than 8 symlinks went unchecked past the eighth. A relative path was read from the project root, not the session's folder, and a leading `~` was never expanded. The hook now refuses a path with a line break, reads `~` and relative paths as the file tools do, checks both the text-collapsed and the OS-resolved spelling, and refuses a chain it can't follow to the end. `check.sh hooks` tests all five.
+- The `@claude` workflow ran on PRs from forks. Such a PR's own `.claude/` hooks would run with the job's secrets and write token once someone commented `@claude`. A first step now asks the API whether the PR comes from a fork, and the other steps are skipped when it does. On a PR it now checks out the PR's head before installing, since a comment event checks out the default branch, and a PR that adds a dependency would otherwise fail the Stop hook's check. A comment from anyone who isn't an owner, member or collaborator no longer starts a runner, so it can't spend Actions minutes before the action refuses it.
+
+## [0.1.1] - 2026-12-01
+
+### Fixed
+
+- The `@claude` workflow had no install step. An `@claude` run that edits a file makes the Stop hook run the repo's fast check, which fails when the dependencies were never installed, so the run was blocked until Claude Code gave up. `claude.yml` now installs them first. It's a merge-mode file, and setup fills its `__INSTALL__`. `check.sh kit` fails on a placeholder in a copy-mode file, and `check.sh kit-update` checks that `kit.sh put` refuses the workflow until it's filled.
 - `protect-paths.sh` let two spellings of a protected path through. A `..` after a folder that doesn't exist, such as `missing/../src/auth.ts`, was never collapsed. A project root spelled in another case counted as outside the project, because `pwd -P` keeps the case as typed. The hook now collapses `.` and `..` first, as the file tools do, and compares the root without case. It also follows a symlink in the last part of the path, so an edit through a link to a protected file is refused. `check.sh hooks` tests all three.
 
 ### Changed
 
+- The review workflow runs once per PR, on `opened`, `ready_for_review` and `reopened`, and no longer on each push. The plugin skips a PR it has already commented on, so a run per push only spent Actions minutes. Its timeout is 15 minutes, down from 20.
 - The kit's sandbox `denyWrite` list includes `.claude/settings.local.json`, and the setup skill adds every protected path to `denyWrite`. The hook only sees file tools, so Bash could still write a protected path.
 
 ## [0.1.0] - 2026-11-30
