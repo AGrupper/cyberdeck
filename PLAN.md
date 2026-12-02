@@ -39,7 +39,7 @@ Claude Code docs and posts. Other engineers' setups are second opinions, marked 
           pull_request_template.md
           escaped-bugs.md
           worktreeinclude           # for `claude -w` (parallel, gated)
-          session-start-cloud.sh    # installs on CLAUDE_CODE_REMOTE (parallel, gated)
+          session-start-install.sh    # installs on CLAUDE_CODE_REMOTE (parallel, gated)
           workflows/claude.yml, workflows/code-review.yml   # GitHub, adopted in Week 2
           cyberdeck.json            # stamp: kit version + list of kit-owned files
     evals/                    # `claude plugin eval` suite (default location)

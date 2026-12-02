@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-02
+
+### Fixed
+
+- A `claude -w` worktree got no dependencies of its own. It sits inside the main checkout, so its tests and typecheck borrowed the parent's packages through the parent folder, and those could differ from the branch's lockfile. With no packages in the parent, the Stop hook's typecheck failed. The parallel group's install hook now runs in linked git worktrees as well as cloud sessions. The main checkout of a local session still skips it.
+
+### Changed
+
+- The hook is renamed from `session-start-cloud.sh` to `session-start-install.sh`, since it no longer runs only in the cloud.
+
 ## [0.1.4] - 2026-12-02
 
 ### Fixed

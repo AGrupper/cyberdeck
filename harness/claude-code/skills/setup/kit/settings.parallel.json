@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/session-start-cloud.sh __INSTALL__",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/session-start-install.sh __INSTALL__",
             "timeout": 600
           }
         ]

@@ -238,13 +238,18 @@ check_hooks() {
 	[ ! -e "$r/formatted" ] || { echo "format-on-edit formatted a file under .claude/"; rc=1; }
 
 	printf '#!/bin/sh\necho run >> "%s/installs"\n' "$r" > "$r/bin/install" && chmod +x "$r/bin/install"
-	start() { echo '{}' | env -u CLAUDE_CODE_REMOTE CLAUDE_PROJECT_DIR=$r TMPDIR=$r "$@" "$h/session-start-cloud.sh" "$r/bin/install"; }
+	start() { echo '{}' | env -u CLAUDE_CODE_REMOTE CLAUDE_PROJECT_DIR=$r TMPDIR=$r "$@" "$h/session-start-install.sh" "$r/bin/install"; }
 	start > /dev/null
-	[ ! -e "$r/installs" ] || { echo "session-start-cloud installed in a local session"; rc=1; }
+	[ ! -e "$r/installs" ] || { echo "session-start-install installed in the main checkout of a local session"; rc=1; }
 	out=$(start CLAUDE_CODE_REMOTE=true)
-	grep -q '^Installed dependencies' <<<"$out" || { echo "session-start-cloud didn't report its install: $out"; rc=1; }
+	grep -q '^Installed dependencies' <<<"$out" || { echo "session-start-install didn't report its install: $out"; rc=1; }
 	start CLAUDE_CODE_REMOTE=true > /dev/null
-	[ "$(wc -l < "$r/installs")" -eq 1 ] || { echo "session-start-cloud reinstalled with unchanged lockfiles"; rc=1; }
+	[ "$(wc -l < "$r/installs")" -eq 1 ] || { echo "session-start-install reinstalled with unchanged lockfiles"; rc=1; }
+	# A `claude -w` worktree sits inside the main checkout, so without its own install it borrows the parent's packages.
+	git -C "$r" -c user.name=c -c user.email=c@c commit -q --allow-empty -m init && git -C "$r" worktree add -q "$r/wt" 2> /dev/null
+	out=$(echo '{}' | env -u CLAUDE_CODE_REMOTE CLAUDE_PROJECT_DIR=$r/wt TMPDIR=$r "$h/session-start-install.sh" "$r/bin/install")
+	grep -q '^Installed dependencies' <<<"$out" && [ "$(wc -l < "$r/installs")" -eq 2 ] ||
+		{ echo "session-start-install didn't install in a local linked worktree: $out"; rc=1; }
 	return $rc
 }
 
