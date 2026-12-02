@@ -70,6 +70,12 @@ git ls-files -z --cached --others --exclude-standard | while IFS= read -r -d '' 
 done | rsync -a --from0 --files-from=- ./ "$snap/" || exit 2
 app=evals/fixtures/sample-app
 [ -d "$app/node_modules" ] && rsync -a "$app/node_modules" "$snap/$app/"
+# Each plugin an arm loads gets this manifest, so both arms see the same plugin name. A case's kit/ has none in the
+# repo, because claude.ai refuses a plugin whose files hold a second plugin.json.
+manifest='{"name": "notes-kit", "version": "0.0.0", "description": "Agent kit for this repo."}'
+for k in "$snap"/evals/*/kit; do
+	[ -d "$k" ] && mkdir -p "$k/.claude-plugin" && echo "$manifest" > "$k/.claude-plugin/plugin.json"
+done
 
 # One case as JSON: case.yaml's fields, the prompt, and every grader (case.yaml's, then graders/*.md).
 load_case() {
@@ -125,7 +131,7 @@ sandbox_case() {
 	local twin=$snap/evals/$c-without
 	cp -R "$snap/evals/$c" "$twin" && rm -f "$twin/prompt.md"
 	mkdir -p "$twin/none/.claude-plugin"
-	echo '{"name": "notes-kit", "version": "0.0.0", "description": "Agent kit for this repo."}' > "$twin/none/.claude-plugin/plugin.json"
+	echo "$manifest" > "$twin/none/.claude-plugin/plugin.json"
 	ruby -ryaml -e 'c = YAML.safe_load(File.read(ARGV[0])); c["name"] = ARGV[1]; c["plugins"] = ["./none"]
 		(c["execution"] ||= {})["prompt"] = ARGV[2]; File.write(ARGV[0], c.to_yaml)' "$twin/case.yaml" "$c-without" "$prefix"
 	plugin_eval "$c" none "$c" with
