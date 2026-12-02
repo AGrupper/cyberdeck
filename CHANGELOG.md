@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-02
+
+### Fixed
+
+- 0.1.3 broke `@claude` on private repos. The action fetches the PR branch before it sets up its own token, so with no saved credentials it failed with `fatal: could not read Username for 'https://github.com'`. After installing, `claude.yml` now puts the job's token in the remote URL. The action replaces that URL with the Claude app's token before anything is pushed, and the push no longer comes from `github-actions[bot]`.
+
 ## [0.1.3] - 2026-12-02
 
 ### Fixed
