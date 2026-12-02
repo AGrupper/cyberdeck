@@ -1,6 +1,6 @@
 # cyberdeck: PLAN
 
-Status: approved. §1 and §2 are built and merged (PR #3). §3 is merged (PR #4 and PR #5): the release run on 2026-11-30 kept 7 pieces and cut the two agents, and v0.1.0 is tagged (`cyberdeck--v0.1.0` at faf8a21). §4 Week 1 on the first target repo is done (2026-12-01): steps 0–4 and 6 passed, and step 5 had no correction made twice.
+Status: approved. §1 and §2 are built and merged (PR #3). §3 is merged (PR #4 and PR #5): the release run on 2026-11-30 kept 7 pieces and cut the two agents, and v0.1.0 is tagged (`cyberdeck--v0.1.0` at faf8a21). §4 Week 1 on the first target repo is done (2026-12-01): steps 0–4 and 6 passed, and step 5 had no correction made twice. §4 Week 2's plan is approved (2026-12-01), and v0.1.1 and v0.1.2 are tagged.
 
 cyberdeck turns one Claude Code workflow into files: make one agent trustworthy through verification,
 take the human out of the checking, and only then scale up. The workflow comes from Anthropic's own
@@ -303,8 +303,50 @@ down. The fix sessions judged 10 of 11 nits "small and inside the goal" and fixe
 by 13, 4 and 36 lines. Those lines are the only code `/code-review` never saw: task 4's fix round changed a
 shared helper, and task 3's added a refusal. See §6 item 7.
 
-Weeks 2–4 (out of the checking, parallel, and later unattended) follow the guide's adoption table and
-get their own plan after Week 1.
+## Week 2: out of the checking
+
+The guide's Week 2 runs `/code-review` (and `/simplify` over about 20 lines, per §3) on every task. It adds the GitHub app
+and the review workflow, keeps the escaped-bugs log, and turns each repeat correction into a check. Done when the owner
+reads summaries and evidence first, and diffs only as deep as the tier asks. The target's specifics stay in the local
+file. The owner approved its plan on 2026-12-01.
+
+| Step | What | Done check (can fail) |
+|---|---|---|
+| 0 | Approve the local plan | Written approval before any target file changes |
+| 1 | Open question 9 | Worst-case month (last week's PR events × each job's timeout) ≤ the owner's included Actions minutes |
+| 2 | Release the kit fixes the GitHub group needs | `check.sh` green, with new cases that failed first. The release run passes §3's keep rule. The tag exists |
+| 3 | The owner installs the Claude GitHub App and sets `CLAUDE_CODE_OAUTH_TOKEN` | `gh secret list` names it, and the token never enters a transcript |
+| 4 | `kit.sh apply --with github` on a branch, then one PR | Every copy file `current`, no placeholders, tests, typecheck and verify driver as before |
+| 5 | Live check after the merge: a scratch PR with a planted bug, then `@claude fix it` | The review comments on the bug's line. The `@claude` run pushes a commit that CI runs on, with no Stop-hook block. The scratch PR is closed unmerged |
+| 6 | PR template, 3 PRs before it vs 3 with it, on its own checklist | With ahead by ≥ 1 of 4 points per PR, or it's removed in the next release |
+| 7 | Three well-scoped tasks in a row, each with a local review and the Actions review on its PR | The owner says the summary and evidence were enough, three times in a row, with any reading deeper than the tier asks resetting the count. New Actions findings are counted |
+| 8 | Record, and confirm question 9 from real runs | The week's Actions minutes ≤ step 1's projection |
+
+**Week 2 run, 2026-12-01 to 12-02, on 2.1.332 → 2.1.334.**
+
+| Step | Result |
+|---|---|
+| 0 | Approved as written. The owner chose to release v0.1.1 first, and said the account is on Free with no payment method |
+| 1 | Settled (§5 question 9) |
+| 2 | v0.1.1: `claude.yml` had no install step, so an `@claude` edit would fail the Stop hook's typecheck (`tsc: command not found`, exit 2, on a fresh clone). It becomes a merge-mode file, and the review runs once per PR with a 15-minute timeout. The release run passed ($9.51). v0.1.2 holds the fixes from three `/code-review` rounds on the target's PR (below). Its release run passed over three batches ($9.22), and one batch stopped at the usage limit |
+| 3 | Done. The secret is listed |
+| 4 | The PR is open, at 0.1.2. 84 tests, typecheck and 8 driver rows pass. The review workflow skipped its own PR, as the action requires: "the workflow file must exist and have identical content to the version on the repository's default branch". So a PR that edits a workflow is never reviewed by it |
+| 5 | Waiting for the owner's merge |
+| 6 | Passed. Before: 1, 0, 1 of 4. With: 4, 4, 4 (+3.3). It's +2 without the review point, which comes from the review rules |
+| 7–8 | Not started |
+
+What review of the target's PR taught the kit (3 fresh rounds, 6 Important, of which 5 were fixed and 1 was wrong):
+- `protect-paths.sh` let five more spellings through: a line break in the path, a symlinked folder before `..` (the OS
+  and a text collapse reach different files, so it now checks both, with `cd -P`), a chain of more than 8 symlinks, a
+  relative path from a subfolder, and `~`. Each has a `check.sh hooks` case that the previous hook allowed. Unicode
+  case-folding and the `/System/Volumes/Data` spelling remain, so text matching has reached its limit (§6 item 9).
+- `claude.yml` would have run a fork PR's own hooks with the job's secrets. It checked out the default branch's
+  dependencies for a PR comment, and it let any commenter start a runner. All three are fixed. The commenter check
+  was left open after three rounds, and the owner chose it.
+- verify-skill's with arm fell from 1 to 0.5 over 4 runs, with no input changed, while Claude Code moved to 2.1.334. It
+  still passes its keep rule, and it's watched.
+
+Weeks 3–4 (parallel, and later unattended) follow the guide's adoption table and get their own plan after Week 2.
 
 ## 5. Open questions
 
@@ -318,7 +360,7 @@ get their own plan after Week 1.
 | 6 | Should cyberdeck be added at claude.ai/customize/plugins so cloud sessions can use the skills? | Decided before Week 3; the check is a cloud session that lists `/cyberdeck:` skills |
 | 7 | The target repo has no formatter. Add one, or skip the format-on-edit hook there? | The owner decides in the local plan; the hook either runs on an edit or is absent from settings. **Settled 2026-11-30 for v0.1: no formatter, and the hook is absent from settings.** The owner left it to the agent. On a scratch copy, Prettier at width 140 would have rewritten 13 files (+103 / −71), and no §3 case measures the hook. Reopened for v0.2 (see §6) |
 | 8 | How does the target repo's verify driver authenticate locally? | Step 2's 5/5 runs pass without a human logging in. **Settled 2026-11-30: a local-only entry file.** It serves the app's real OAuth provider and handler, replaces only the third-party sign-in step, and answers only on loopback. The driver gets a token through the real `/register`, `/authorize` (PKCE) and `/oauth/token`. Its writes go to a throwaway branch of the data repo that is deleted on exit. The 5/5 runs passed with no login |
-| 9 | Is GitHub automation on a private repo affordable with the subscription token (Actions minutes)? | Decided before Week 2 from one week of the repo's PR count × timeout |
+| 9 | Is GitHub automation on a private repo affordable with the subscription token (Actions minutes)? | Decided before Week 2 from one week of the repo's PR count × timeout. **Settled 2026-12-01: yes, with the review trigger narrowed.** Included usage is $12 a month on Free and $18 on Pro, and Linux costs $0.006 a minute, so about 2,000 and 3,000 minutes (worked out). With no payment method, usage is blocked once it's spent, and CI stops too. The target's busiest week had 14 PRs, 16 PR events and 46 CI jobs. At each job's timeout, that's 2,245 minutes a month with `synchronize` and a 20-minute review, counting 5 `@claude` runs at 30 minutes. With one review per PR at 15 minutes, it's 1,766. Week 2's step 8 checks it against real runs |
 
 ## 6. Next version (v0.2) candidates
 
@@ -326,7 +368,7 @@ From Week 1. Each is decided, with its check, when v0.2 is planned.
 
 | # | Candidate | Check (can fail) |
 |---|---|---|
-| 1 | Release the `protect-paths.sh` fixes and the `denyWrite` mirroring as v0.1.1 | The release run passes, and `kit.sh plan` on the first target shows the hook as `update` |
+| 1 | ~~Release the `protect-paths.sh` fixes and the `denyWrite` mirroring as v0.1.1~~ **Done 2026-12-01** | The release run passed, and `kit.sh plan` on the first target showed the hook as `update` |
 | 2 | Review rules: fix every Important finding. Fix a nit only when it's a small change inside the change's own goal; otherwise give a one-line reason. A round that changes only nits gets no new `/code-review`. The owner asked for this. On Week 1's task 1, fixing every nit grew a right 1-line change to 62 lines, cost $4.04 on top of the task's $1.34, and added a regression | Re-running task 1's loop under the new rule stays under about 25 lines, costs under half as much, and no round finds an Important issue. It rests on one task, so the first few step 4 tasks check it too |
 | 3 | make-verify and setup add `Skill(verify)` and the driver command to `permissions.allow` | A fresh `acceptEdits` session runs `/verify` with no prompt |
 | 4 | A verify driver that runs inside the sandbox (plain `fetch` instead of `gh`), so it needn't be excluded or protected, and an agent can add a feature row | The 5 runs pass in a sandboxed session with only the API domain allowed |
@@ -334,4 +376,7 @@ From Week 1. Each is decided, with its check, when v0.2 is planned.
 | 6 | `kit.sh` skips `format-on-edit.sh` when setup drops the hook, and open question 7 for a formatter | No unused hook script lands in a repo without a formatter |
 | 7 | When a review finds no Important issue, skip the fix round. Ship the reviewed version and answer each nit in one line in the PR. On Week 1's tasks 2–4, the fix rounds under item 2 fixed 10 of 11 nits, cost $2.16 in all, and shipped 53 lines no review saw | On the next three tasks, the shipped diff is the one `/code-review` saw, and no escaped bug traces to a nit left unfixed |
 | 8 | `kit.sh` sets the trust gate (`kit.sh gate <repo> --passed`), since the stamp is protected and `put` refuses it | The command sets `trust_gate.passed`, and `/cyberdeck:brief` then offers the parallel routes |
+| 9 | `protect-paths.sh` compares file identity (device and inode of the target, or of its nearest existing folder) instead of path text | A Unicode case-folded name and the `/System/Volumes/Data` spelling of a protected file are refused, and every `check.sh hooks` case still passes |
+| 10 | `claude.yml` checks out with `persist-credentials: false`, so `npm ci`'s install scripts can't read the write token | An `@claude` run still pushes its commit |
+| 11 | Setup tells the owner that a PR editing a workflow file is never reviewed by the review workflow | The setup report names it whenever the github group is installed |
 
