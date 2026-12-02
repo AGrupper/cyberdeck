@@ -9,10 +9,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
-- A worktree removed and made again at the same path skipped its install, because 0.1.5 kept the "already installed" marker in the temp folder. The marker now lives in the checkout's own git folder, so it goes away with the worktree.
-- 0.1.5's rename would have left a repo with the parallel group from 0.1.4 or earlier calling the old file name. The hook is `session-start-cloud.sh` again. It installs in cloud sessions and in every linked git worktree, not only the ones `claude -w` makes. So the first session in a worktree made by hand runs the install command once, such as `npm ci`, which rebuilds `node_modules`.
+- The install hook now runs in the worktrees `claude -w` makes, under `.claude/worktrees/`, as well as in cloud sessions. Before, such a worktree had no packages of its own, so its tests and typecheck borrowed the main checkout's packages through the parent folder, from a lockfile that could differ. With no packages in the parent, the Stop hook's typecheck failed. Every other local checkout still skips the hook, worktrees made by hand included.
+- The "already installed" marker lives in the checkout's own git folder, so a worktree removed and made again at the same path installs again.
+- A second session starting in a checkout while the first still installs leaves the install alone and says so, so two `npm ci` runs can't wipe each other.
+- The plugin has an icon, `.claude-plugin/icon.png`, drawn by `scripts/make-icon.py`.
+- The hook keeps its name, `session-start-cloud.sh`, so repos with the parallel group from 0.1.4 or earlier pick up the fix with `kit.sh apply`.
 
-## [0.1.5] - 2026-12-02
+## [0.1.5] - 2026-12-02 [WITHDRAWN]
+
+Don't use 0.1.5. It renamed the install hook, which would strand repos on the old name, and its marker could skip a needed install. Use 0.1.6.
 
 ### Fixed
 

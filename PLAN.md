@@ -39,7 +39,7 @@ Claude Code docs and posts. Other engineers' setups are second opinions, marked 
           pull_request_template.md
           escaped-bugs.md
           worktreeinclude           # for `claude -w` (parallel, gated)
-          session-start-cloud.sh    # installs in cloud sessions and linked worktrees (parallel, gated)
+          session-start-cloud.sh    # installs in cloud sessions and claude -w worktrees (parallel, gated)
           workflows/claude.yml, workflows/code-review.yml   # GitHub, adopted in Week 2
           cyberdeck.json            # stamp: kit version + list of kit-owned files
     evals/                    # `claude plugin eval` suite (default location)
@@ -362,7 +362,7 @@ specifics stay in the local file. The owner approved this plan on 2026-12-02 ("A
 | 0 | Approve this plan | Written approval before any target file changes |
 | 1 | Open question 6: the owner adds cyberdeck at claude.ai/customize/plugins. A cloud session ignores a repo's `extraKnownMarketplaces`, because adding it needs the trust dialog, which cloud sessions don't show | A fresh cloud session on the target lists the `/cyberdeck:` skills |
 | 2 | Prototype first: does a `claude -w` worktree on the target have its dependencies? The parallel group installs them only in cloud sessions, so a local worktree may fail the Stop hook's typecheck | One headless `claude -w` session edits a file and stops. Either it has no Stop-hook block, or the block is recorded and step 3 fixes its cause |
-| 3 | `kit.sh apply --with parallel` on a target branch, with any kit fix step 2 needs released first (v0.1.5, with a `check.sh` case that failed first) | Every copy file `current`, the SessionStart hook present, no placeholders, tests, typecheck and verify driver as before. PR, and the owner merges |
+| 3 | `kit.sh apply --with parallel` on a target branch, with any kit fix step 2 needs released first (v0.1.6, with a `check.sh` case that failed first) | Every copy file `current`, the SessionStart hook present, no placeholders, tests, typecheck and verify driver as before. PR, and the owner merges |
 | 4 | L2: 2–3 well-scoped tasks at once, each in its own `claude -w` worktree, each through brief → fresh `/code-review` → one fix round → PR | Each task's branch, tests and driver pass. No session blocks or changes another (no shared files, no cross-branch commits). A status table shows each session's task, state and done check |
 | 5 | L3: one `claude --cloud` task whose ask includes its done check | The cloud session installs dependencies through the SessionStart hook, runs the done check, and pushes a branch whose CI passes. Its report quotes the check's output |
 | 6 | Done-when, and close v0.1 | From the status table alone, the owner says what each open session did and what proves it. Record Week 3, and write the v0.2 plan's starting list from §6 |
@@ -373,7 +373,7 @@ specifics stay in the local file. The owner approved this plan on 2026-12-02 ("A
 |---|---|
 | 0 | Approved as written |
 | 1 | The owner's first add at claude.ai/customize/plugins said "1 plugin failed validation". Local `claude plugin validate --strict` passes, with one plugin directory warning: no icon |
-| 2 | A headless `claude -w` session on the target had no `node_modules`, but its Stop hook passed: `tsc` and `vitest` resolved to the main checkout's packages through the parent folder, since `claude -w` puts worktrees under `.claude/worktrees/`. So a worktree checked its work against another checkout's lockfile, and it would fail with no packages in the parent. A headless `claude -w` also leaves its worktree locked after it exits. 0.1.5 made the install hook run in linked worktrees, and a fresh `/code-review` of it found 2 Important: a remade worktree reused a stale marker, and a rename would have stranded repos on the old hook name. 0.1.6 fixes both, each with a `check.sh hooks` case that failed first |
+| 2 | A headless `claude -w` session on the target had no `node_modules`, but its Stop hook passed: `tsc` and `vitest` resolved to the main checkout's packages through the parent folder, since `claude -w` puts worktrees under `.claude/worktrees/`. So a worktree checked its work against another checkout's lockfile, and it would fail with no packages in the parent. A headless `claude -w` also leaves its worktree locked after it exits. 0.1.5 made the install hook run in linked worktrees, and a fresh `/code-review` of it found 2 Important: a remade worktree reused a stale marker, and a rename would have stranded repos on the old hook name. Round 2 found 5 more. 0.1.6 installs only under `.claude/worktrees/` (the folder `claude -w` uses, confirmed by a SessionStart hook that saw `CLAUDE_PROJECT_DIR` there), keeps the marker in the checkout's git folder, keeps the hook's name, and marks 0.1.5 withdrawn. Each case was seen failing on the 0.1.4 or 0.1.5 hook |
 
 ## 5. Open questions
 
