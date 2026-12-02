@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- claude.ai refused the plugin with "Zip must contain exactly one plugin.json. Found 2." The second was an eval fixture's. `scripts/paired.sh` now writes it into the copy the evals run on, and `check.sh validate` fails if the repo tracks more than one.
+
 ## [0.1.6] - 2026-12-02
 
 ### Added

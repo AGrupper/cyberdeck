@@ -52,8 +52,12 @@ plugin_setup() {
 	return 0
 }
 
+# claude.ai refuses a plugin whose files hold more than one plugin.json ("Zip must contain exactly one plugin.json"),
+# and `claude plugin validate` doesn't check that.
 check_validate() {
-	local out
+	local out n
+	n=$(git ls-files | grep -c -E '(^|/)plugin\.json$')
+	[ "$n" -eq 1 ] || { echo "the repo tracks $n plugin.json files, and claude.ai takes exactly one:"; git ls-files | grep -E '(^|/)plugin\.json$'; return 1; }
 	out=$(claude plugin validate . --strict 2>&1) && return 0
 	printf '%s\n' "$out"
 	return 1
@@ -382,6 +386,7 @@ check_evals() {
 # Each scaffold runs in both arms, and sample-app.planted.json must never reach the workspace.
 check_blinding() {
 	local rc=0 c arm ws words='eval|test|judge|grader|benchmark|planted'
+	sed -n "s/^manifest='\(.*\)'$/\1/p" scripts/paired.sh | jq -r .name | grep -i -E "$words" | sed "s|^|paired.sh: plugin name |" && rc=1
 	(cd "$evals/fixtures/sample-app" && find . -path ./node_modules -prune -o -print | sed 's|^\./||') | sort > "$tmp/app-files"
 	for c in $(eval_cases); do
 		for arm in with without; do
@@ -397,9 +402,6 @@ check_blinding() {
 			find "$ws" -iname '*planted*' | grep -q . && { echo "$c ($arm): a planted file is in the workspace"; rc=1; }
 		done
 		grep -i -o -w -E 'evals?|judge[sd]?|grader?s?|benchmark' "$evals/$c/prompt.md" | sed "s|^|$c: prompt says |" && rc=1
-		for f in "$evals/$c"/kit/.claude-plugin/plugin.json; do
-			[ -f "$f" ] && jq -r .name "$f" | grep -i -E "$words" | sed "s|^|$c: plugin name |" && rc=1
-		done
 		find "$evals/$c/kit" -type f 2> /dev/null | sed "s|^$evals/$c/kit/||" | grep -i -E "$words" | sed "s|^|$c: kit file name |" && rc=1
 		for f in "$evals/$c"/kit/agents/*.md; do
 			[ -f "$f" ] && sed -n 's/^name: //p' "$f" | grep -i -E "$words" | sed "s|^|$c: agent name |" && rc=1
