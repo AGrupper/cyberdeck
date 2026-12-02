@@ -40,9 +40,19 @@ jobs:
         with:
           fetch-depth: 1
           ref: ${{ steps.fork.outputs.pr && format('refs/pull/{0}/head', steps.fork.outputs.pr) || '' }}
+          # A token checkout keeps goes in a header, which outranks the Claude app's token in the remote URL.
+          # Then git pushes as github-actions[bot], and GitHub holds the CI for that push until someone approves it.
+          persist-credentials: false
       - if: steps.fork.outputs.cross == 'false'
         name: Install dependencies
         run: __INSTALL__
+      # The action fetches the PR branch before it sets up its own token, and then replaces only the remote URL.
+      # So the job's token goes in the URL, where the action's replaces it before anything is pushed.
+      - if: steps.fork.outputs.cross == 'false'
+        name: Let the action fetch the branch
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: git remote set-url origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
       - if: steps.fork.outputs.cross == 'false'
         uses: anthropics/claude-code-action@v1
         with:
