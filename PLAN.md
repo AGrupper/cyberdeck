@@ -1,6 +1,6 @@
 # cyberdeck: PLAN
 
-Status: approved. §1 and §2 are built and merged (PR #3). §3 is merged (PR #4 and PR #5): the release run on 2026-11-30 kept 7 pieces and cut the two agents, and v0.1.0 is tagged (`cyberdeck--v0.1.0` at faf8a21). §4 Week 1 on the first target repo is done (2026-12-01): steps 0–4 and 6 passed, and step 5 had no correction made twice. §4 Week 2's plan is approved (2026-12-01), and v0.1.1–v0.1.4 are tagged. Steps 0–6 passed; steps 7–8 need a week of real work.
+Status: approved. §1 and §2 are built and merged (PR #3). §3 is merged (PR #4 and PR #5): the release run on 2026-11-30 kept 7 pieces and cut the two agents, and v0.1.0 is tagged (`cyberdeck--v0.1.0` at faf8a21). §4 Week 1 on the first target repo is done (2026-12-01): steps 0–4 and 6 passed, and step 5 had no correction made twice. §4 Week 2's plan is approved (2026-12-01), and v0.1.1–v0.1.4 are tagged. Steps 0–7 passed (2026-12-02); step 8 waits for the full week, which ends 2026-12-08.
 
 cyberdeck turns one Claude Code workflow into files: make one agent trustworthy through verification,
 take the human out of the checking, and only then scale up. The workflow comes from Anthropic's own
@@ -333,7 +333,10 @@ file. The owner approved its plan on 2026-12-01.
 | 4 | Merged, at 0.1.2. 84 tests, typecheck and 8 driver rows pass. The review workflow skipped its own PR, as the action requires: "the workflow file must exist and have identical content to the version on the repository's default branch". So a PR that edits a workflow is never reviewed by it |
 | 5 | Passed on the fourth try. The review named the planted bug's line, and saw through a test edit that hid it ($0.08). `@claude` fixed it and pushed ($0.10), with no Stop-hook block. The first try failed on a bad token (the run made no model call: $0, 2 s). The second pushed as `github-actions[bot]`, and GitHub held its CI for approval: checkout@v7 keeps its token in an `includeIf` file that the action doesn't remove. In 0.1.3, `persist-credentials: false` then left the action unable to make its first fetch on a private repo. In 0.1.4, the job token goes in the remote URL, which the action replaces with the app's token. CI then ran on `@claude`'s commit as `claude[bot]` |
 | 6 | Passed. Before: 1, 0, 1 of 4. With: 4, 4, 4 (+3.3). It's +2 without the review point, which comes from the review rules |
-| 7–8 | Not started |
+| 7 | Passed 2026-12-02 on the 5th task. Task 1's PR body was "too technical", so the count reset, and later bodies were written in plain words. Task 2 was merged unread. Tasks 3, 4 and 5 each got "summary and evidence enough", and none was read deeper than the tier asks (task 5's depth wasn't stated). The Actions review added 0 findings over 5 PRs. It skipped one small PR as trivial (inferred: no comment, 10 s), and on the others it ran about 12–24 s for $0.07–0.10, which is too little for the plugin's 4 review agents. One task needed all 3 local review rounds, which went after a case no host was seen sending |
+| 8 | Not judged: the week ends 2026-12-08. 53 billed minutes in the first two days (CI 41, review 5, `@claude` 7) |
+
+v0.2 candidates from step 7: drop the Actions review, or make it a real second review, since it added nothing over 5 PRs. The brief skill's well-scoped route says "this session… `/code-review`", which conflicts with the reviewer-is-not-the-writer rule, and one brief session reviewed its own work. Ask PR bodies to lead with plain words.
 
 What review of the target's PR taught the kit (3 fresh rounds, 6 Important, of which 5 were fixed and 1 was wrong):
 - `protect-paths.sh` let five more spellings through: a line break in the path, a symlinked folder before `..` (the OS
