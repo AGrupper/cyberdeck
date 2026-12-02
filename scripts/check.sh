@@ -240,11 +240,36 @@ check_hooks() {
 	printf '#!/bin/sh\necho run >> "%s/installs"\n' "$r" > "$r/bin/install" && chmod +x "$r/bin/install"
 	start() { echo '{}' | env -u CLAUDE_CODE_REMOTE CLAUDE_PROJECT_DIR=$r TMPDIR=$r "$@" "$h/session-start-cloud.sh" "$r/bin/install"; }
 	start > /dev/null
-	[ ! -e "$r/installs" ] || { echo "session-start-cloud installed in a local session"; rc=1; }
+	[ ! -e "$r/installs" ] || { echo "session-start-cloud installed in the main checkout of a local session"; rc=1; }
 	out=$(start CLAUDE_CODE_REMOTE=true)
 	grep -q '^Installed dependencies' <<<"$out" || { echo "session-start-cloud didn't report its install: $out"; rc=1; }
 	start CLAUDE_CODE_REMOTE=true > /dev/null
 	[ "$(wc -l < "$r/installs")" -eq 1 ] || { echo "session-start-cloud reinstalled with unchanged lockfiles"; rc=1; }
+	# A `claude -w` worktree sits inside the main checkout, so without its own install it borrows the parent's packages.
+	local g=(git -C "$r" -c user.name=c -c user.email=c@c -c commit.gpgsign=false -c core.hooksPath=/dev/null) wt=$r/.claude/worktrees/wt
+	wstart() { echo '{}' | env -u CLAUDE_CODE_REMOTE CLAUDE_PROJECT_DIR=$1 TMPDIR=$r "$h/session-start-cloud.sh" "$r/bin/install"; }
+	"${g[@]}" commit -q --allow-empty -m init && "${g[@]}" worktree add -q "$wt" 2> /dev/null && "${g[@]}" worktree add -q "$r/hand" 2> /dev/null ||
+		{ echo "couldn't make the test worktrees"; rc=1; }
+	wstart "$r/hand" > /dev/null
+	[ "$(wc -l < "$r/installs")" -eq 1 ] || { echo "session-start-cloud installed in a worktree made by hand"; rc=1; }
+	out=$(wstart "$wt")
+	grep -q '^Installed dependencies' <<<"$out" && [ "$(wc -l < "$r/installs")" -eq 2 ] ||
+		{ echo "session-start-cloud didn't install in a claude -w worktree: $out"; rc=1; }
+	wstart "$wt" > /dev/null
+	[ "$(wc -l < "$r/installs")" -eq 2 ] || { echo "session-start-cloud reinstalled in a worktree with unchanged lockfiles"; rc=1; }
+	# A worktree removed and made again at the same path starts with no packages, so the last install doesn't count.
+	"${g[@]}" worktree remove --force "$wt" && "${g[@]}" worktree add -q "$wt" 2> /dev/null
+	out=$(wstart "$wt")
+	[ "$(wc -l < "$r/installs")" -eq 3 ] || { echo "session-start-cloud skipped the install in a remade worktree: $out"; rc=1; }
+	# A second session starting while the first still installs leaves the install alone, unless the lock is stale.
+	local marker
+	marker=$(ls "$(git -C "$wt" rev-parse --absolute-git-dir)"/cyberdeck-install-*) && rm "$marker" && mkdir "$marker.lock"
+	out=$(wstart "$wt")
+	grep -q '^Another session is installing' <<<"$out" && [ "$(wc -l < "$r/installs")" -eq 3 ] ||
+		{ echo "session-start-cloud installed while another session held the lock: $out"; rc=1; }
+	touch -t 202001010000 "$marker.lock"
+	wstart "$wt" > /dev/null
+	[ "$(wc -l < "$r/installs")" -eq 4 ] && [ ! -e "$marker.lock" ] || { echo "session-start-cloud kept a stale lock"; rc=1; }
 	return $rc
 }
 

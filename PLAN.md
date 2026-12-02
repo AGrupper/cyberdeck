@@ -1,6 +1,6 @@
 # cyberdeck: PLAN
 
-Status: approved. §1 and §2 are built and merged (PR #3). §3 is merged (PR #4 and PR #5): the release run on 2026-11-30 kept 7 pieces and cut the two agents, and v0.1.0 is tagged (`cyberdeck--v0.1.0` at faf8a21). §4 Week 1 on the first target repo is done (2026-12-01): steps 0–4 and 6 passed, and step 5 had no correction made twice. §4 Week 2's plan is approved (2026-12-01), and v0.1.1–v0.1.4 are tagged. Steps 0–7 passed (2026-12-02); step 8 waits for the full week, which ends 2026-12-08.
+Status: approved. §1 and §2 are built and merged (PR #3). §3 is merged (PR #4 and PR #5): the release run on 2026-11-30 kept 7 pieces and cut the two agents, and v0.1.0 is tagged (`cyberdeck--v0.1.0` at faf8a21). §4 Week 1 on the first target repo is done (2026-12-01): steps 0–4 and 6 passed, and step 5 had no correction made twice. §4 Week 2's plan is approved (2026-12-01), and v0.1.1–v0.1.6 are tagged. Steps 0–8 passed (2026-12-02), step 8 early from 2 busy days, so Week 2 is done. Week 3, the last week of v0.1, is approved and running.
 
 cyberdeck turns one Claude Code workflow into files: make one agent trustworthy through verification,
 take the human out of the checking, and only then scale up. The workflow comes from Anthropic's own
@@ -39,7 +39,7 @@ Claude Code docs and posts. Other engineers' setups are second opinions, marked 
           pull_request_template.md
           escaped-bugs.md
           worktreeinclude           # for `claude -w` (parallel, gated)
-          session-start-cloud.sh    # installs on CLAUDE_CODE_REMOTE (parallel, gated)
+          session-start-cloud.sh    # installs in cloud sessions and claude -w worktrees (parallel, gated)
           workflows/claude.yml, workflows/code-review.yml   # GitHub, adopted in Week 2
           cyberdeck.json            # stamp: kit version + list of kit-owned files
     evals/                    # `claude plugin eval` suite (default location)
@@ -334,7 +334,7 @@ file. The owner approved its plan on 2026-12-01.
 | 5 | Passed on the fourth try. The review named the planted bug's line, and saw through a test edit that hid it ($0.08). `@claude` fixed it and pushed ($0.10), with no Stop-hook block. The first try failed on a bad token (the run made no model call: $0, 2 s). The second pushed as `github-actions[bot]`, and GitHub held its CI for approval: checkout@v7 keeps its token in an `includeIf` file that the action doesn't remove. In 0.1.3, `persist-credentials: false` then left the action unable to make its first fetch on a private repo. In 0.1.4, the job token goes in the remote URL, which the action replaces with the app's token. CI then ran on `@claude`'s commit as `claude[bot]` |
 | 6 | Passed. Before: 1, 0, 1 of 4. With: 4, 4, 4 (+3.3). It's +2 without the review point, which comes from the review rules |
 | 7 | Passed 2026-12-02 on the 5th task. Task 1's PR body was "too technical", so the count reset, and later bodies were written in plain words. Task 2 was merged unread. Tasks 3, 4 and 5 each got "summary and evidence enough", and none was read deeper than the tier asks (task 5's depth wasn't stated). The Actions review added 0 findings over 5 PRs. It skipped one small PR as trivial (inferred: no comment, 10 s), and on the others it ran about 12–24 s for $0.07–0.10, which is too little for the plugin's 4 review agents. One task needed all 3 local review rounds, which went after a case no host was seen sending |
-| 8 | Not judged: the week ends 2026-12-08. 53 billed minutes in the first two days (CI 41, review 5, `@claude` 7) |
+| 8 | Passed early, 2026-12-02, with the owner's OK, since the owner is away the next week and a quiet week would understate the load. Across every private repo the account owns, December's Actions use is 73 billed minutes (CI 56, review 10, `@claude` 7), all on the target. Those 2 days held the GitHub setup, the live check and all 5 step 7 PRs. At that pace the month is about 1,130 minutes, under step 1's 1,766 projection and the about 2,000 included. Going over can't cost money on Free with no payment method: GitHub blocks Actions until the month resets. Medium confidence, from 2 days and not 7 |
 
 v0.2 candidates from step 7: drop the Actions review, or make it a real second review, since it added nothing over 5 PRs. The brief skill's well-scoped route says "this session… `/code-review`", which conflicts with the reviewer-is-not-the-writer rule, and one brief session reviewed its own work. Ask PR bodies to lead with plain words.
 
@@ -350,7 +350,30 @@ What review of the target's PR taught the kit (3 fresh rounds, 6 Important, of w
 - verify-skill's with arm fell from 1 to 0.5 over 4 runs, with no input changed, while Claude Code moved to 2.1.334. It
   still passes its keep rule, and it's watched.
 
-Weeks 3–4 (parallel, and later unattended) follow the guide's adoption table and get their own plan after Week 2.
+## Week 3: go parallel (the last week of v0.1)
+
+The guide's Week 3 runs 2–3 tasks at once in worktrees (L2), and one `claude --cloud` task that carries its own proving
+command (L3). It's done when the owner can say what every open session is doing and what proves it's done. Week 4
+(unattended: overnight contracts, `/schedule`, the weekly prune) is out of v0.1 by §2, so it opens v0.2. The target's
+specifics stay in the local file. The owner approved this plan on 2026-12-02 ("Approve as written").
+
+| Step | What | Done check (can fail) |
+|---|---|---|
+| 0 | Approve this plan | Written approval before any target file changes |
+| 1 | Open question 6: the owner adds cyberdeck at claude.ai/customize/plugins. A cloud session ignores a repo's `extraKnownMarketplaces`, because adding it needs the trust dialog, which cloud sessions don't show | A fresh cloud session on the target lists the `/cyberdeck:` skills |
+| 2 | Prototype first: does a `claude -w` worktree on the target have its dependencies? The parallel group installs them only in cloud sessions, so a local worktree may fail the Stop hook's typecheck | One headless `claude -w` session edits a file and stops. Either it has no Stop-hook block, or the block is recorded and step 3 fixes its cause |
+| 3 | `kit.sh apply --with parallel` on a target branch, with any kit fix step 2 needs released first (v0.1.6, with a `check.sh` case that failed first) | Every copy file `current`, the SessionStart hook present, no placeholders, tests, typecheck and verify driver as before. PR, and the owner merges |
+| 4 | L2: 2–3 well-scoped tasks at once, each in its own `claude -w` worktree, each through brief → fresh `/code-review` → one fix round → PR | Each task's branch, tests and driver pass. No session blocks or changes another (no shared files, no cross-branch commits). A status table shows each session's task, state and done check |
+| 5 | L3: one `claude --cloud` task whose ask includes its done check | The cloud session installs dependencies through the SessionStart hook, runs the done check, and pushes a branch whose CI passes. Its report quotes the check's output |
+| 6 | Done-when, and close v0.1 | From the status table alone, the owner says what each open session did and what proves it. Record Week 3, and write the v0.2 plan's starting list from §6 |
+
+**Week 3 run, from 2026-12-02, on 2.1.334.**
+
+| Step | Result |
+|---|---|
+| 0 | Approved as written |
+| 1 | The owner's first add at claude.ai/customize/plugins said "1 plugin failed validation". Local `claude plugin validate --strict` passes, with one plugin directory warning: no icon |
+| 2 | A headless `claude -w` session on the target had no `node_modules`, but its Stop hook passed: `tsc` and `vitest` resolved to the main checkout's packages through the parent folder, since `claude -w` puts worktrees under `.claude/worktrees/`. So a worktree checked its work against another checkout's lockfile, and it would fail with no packages in the parent. A headless `claude -w` also leaves its worktree locked after it exits. 0.1.5 made the install hook run in linked worktrees, and a fresh `/code-review` of it found 2 Important: a remade worktree reused a stale marker, and a rename would have stranded repos on the old hook name. Round 2 found 5 more. 0.1.6 installs only under `.claude/worktrees/` (the folder `claude -w` uses, confirmed by a SessionStart hook that saw `CLAUDE_PROJECT_DIR` there), keeps the marker in the checkout's git folder, keeps the hook's name, and marks 0.1.5 withdrawn. Each case was seen failing on the 0.1.4 or 0.1.5 hook |
 
 ## 5. Open questions
 
@@ -361,7 +384,7 @@ Weeks 3–4 (parallel, and later unattended) follow the guide's adoption table a
 | 3 | Can a `scaffold_script` read `evals/fixtures/`? | A smoke case's workspace contains the fixture's files; if not, the fixture is inlined into each script with a heredoc. **Settled 2026-11-29 on 2.1.332: yes.** The script runs from its own path in the case folder, outside the sandbox, so `${BASH_SOURCE[0]}` finds `evals/fixtures/` and the probe's workspace held the app and its `node_modules`. The `scaffold_script` path itself must stay inside the case folder (`..` is refused), so each case's `scaffold.sh` sources `evals/lib/scaffold.sh`. |
 | 4 | Does the eval report give cost or tokens per arm (needed for log-reader)? | `aggregate-result.json` has a cost or token field; if not, the log-reader is judged on correctness alone, or cut. **Settled 2026-11-29 on 2.1.332: cost yes, tokens no.** Each run in `cases[].arms.with[]` and `.without[]` carries `costUsd`, `judgeCostUsd`, `turns` and `durationSeconds`. There's no token field. `paired.sh` reports the mean `costUsd` per arm, and the local runner reads `total_cost_usd` from `claude -p`. |
 | 5 | Is a full release suite affordable on Pro? | The first full run finishes within one day without hitting the limit; if not, release runs drop to 2 per arm and the keep rule is re-derived. **Settled 2026-11-30 by projection from measured costs: not at 3 per arm.** One smoke pass, 12 cases × 2 arms × 1 run, cost $7.92. The first 5-hour window hit its limit after $2.72 of eval runs, with this session's own work sharing it. §2 measured about $5 a window. So 3 per arm is about $24, or 5 or more windows, and 2 per arm is about $16, or 3–4 windows run back to back. Release runs are 2 per arm, and the keep rule above is re-derived for 2 runs. The first release run confirms this, or reopens it if it can't finish in a day. **Confirmed 2026-11-30:** the release run, 2 per arm plus learn at 4 and the reviewer rewrite, cost $21.69 and finished the same day without hitting the limit. $16.26 of it ran between 12:05 and 15:50. |
-| 6 | Should cyberdeck be added at claude.ai/customize/plugins so cloud sessions can use the skills? | Decided before Week 3; the check is a cloud session that lists `/cyberdeck:` skills |
+| 6 | Should cyberdeck be added at claude.ai/customize/plugins so cloud sessions can use the skills? | Decided before Week 3; the check is a cloud session that lists `/cyberdeck:` skills. **Decided 2026-12-02: yes, by the owner.** The docs say cloud sessions ignore a repo's `extraKnownMarketplaces`, so claude.ai is the only way in. The check is Week 3 step 1 |
 | 7 | The target repo has no formatter. Add one, or skip the format-on-edit hook there? | The owner decides in the local plan; the hook either runs on an edit or is absent from settings. **Settled 2026-11-30 for v0.1: no formatter, and the hook is absent from settings.** The owner left it to the agent. On a scratch copy, Prettier at width 140 would have rewritten 13 files (+103 / −71), and no §3 case measures the hook. Reopened for v0.2 (see §6) |
 | 8 | How does the target repo's verify driver authenticate locally? | Step 2's 5/5 runs pass without a human logging in. **Settled 2026-11-30: a local-only entry file.** It serves the app's real OAuth provider and handler, replaces only the third-party sign-in step, and answers only on loopback. The driver gets a token through the real `/register`, `/authorize` (PKCE) and `/oauth/token`. Its writes go to a throwaway branch of the data repo that is deleted on exit. The 5/5 runs passed with no login |
 | 9 | Is GitHub automation on a private repo affordable with the subscription token (Actions minutes)? | Decided before Week 2 from one week of the repo's PR count × timeout. **Settled 2026-12-01: yes, with the review trigger narrowed.** Included usage is $12 a month on Free and $18 on Pro, and Linux costs $0.006 a minute, so about 2,000 and 3,000 minutes (worked out). With no payment method, usage is blocked once it's spent, and CI stops too. The target's busiest week had 14 PRs, 16 PR events and 46 CI jobs. At each job's timeout, that's 2,245 minutes a month with `synchronize` and a 20-minute review, counting 5 `@claude` runs at 30 minutes. With one review per PR at 15 minutes, it's 1,766. Week 2's step 8 checks it against real runs |

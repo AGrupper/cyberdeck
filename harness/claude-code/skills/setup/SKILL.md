@@ -14,7 +14,7 @@ The kit is in `kit/`, next to this file. `kit/manifest.json` lists every file, w
 - **seed** files are written once, and from then on the repo owns them.
 - **merge** files (`CLAUDE.md`, `.claude/settings.json`, and `.github/workflows/claude.yml` in the github group) you merge by hand in steps 3 and 4.
 
-The groups come from the arguments: `$ARGUMENTS`. `core` is always installed. `parallel` (worktree env files and the cloud install hook) comes after the trust gate. If the stamp's `trust_gate.passed` isn't `true`, say so once, and install it only if the owner asked for it by name. `github` adds the two GitHub workflows, which need the `CLAUDE_CODE_OAUTH_TOKEN` secret.
+The groups come from the arguments: `$ARGUMENTS`. `core` is always installed. `parallel` (worktree env files, and the install hook for cloud sessions and `claude -w` worktrees) comes after the trust gate. If the stamp's `trust_gate.passed` isn't `true`, say so once, and install it only if the owner asked for it by name. `github` adds the two GitHub workflows, which need the `CLAUDE_CODE_OAUTH_TOKEN` secret.
 
 ## 1. Read the repo
 
