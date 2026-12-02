@@ -40,6 +40,9 @@ jobs:
         with:
           fetch-depth: 1
           ref: ${{ steps.fork.outputs.pr && format('refs/pull/{0}/head', steps.fork.outputs.pr) || '' }}
+          # Otherwise git pushes as github-actions[bot] rather than the Claude app, and GitHub holds the CI
+          # for that push until someone approves it.
+          persist-credentials: false
       - if: steps.fork.outputs.cross == 'false'
         name: Install dependencies
         run: __INSTALL__

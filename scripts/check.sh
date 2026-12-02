@@ -148,6 +148,16 @@ check_kit() {
 	for f in $(jq -r '.files[] | select(.mode == "copy") | .src' "$m"); do
 		grep -q '__[A-Z_]*__' "$kitdir/$f" && { echo "kit/$f is copy-mode but has a placeholder: $(grep -o '__[A-Z_]*__' "$kitdir/$f" | sort -u | paste -s -d ' ' -)"; rc=1; }
 	done
+	# A job that can write keeps its pushes on the Claude app's token. A checkout that persists its own token
+	# makes git push as github-actions[bot], and GitHub then holds the push's CI for approval.
+	for f in "$kitdir"/workflows/*.yml; do
+		ruby -ryaml -e 'YAML.load_file(ARGV[0])["jobs"].each { |name, job|
+			next unless (job["permissions"] || {})["contents"] == "write"
+			(job["steps"] || []).each { |s|
+				next unless s["uses"].to_s.start_with?("actions/checkout")
+				puts "#{name}" unless (s["with"] || {})["persist-credentials"] == false } }' "$f" |
+			while read -r job; do echo "kit/workflows/${f##*/}: job $job can write, and its checkout keeps persist-credentials"; done | grep . && rc=1
+	done
 	for f in $(jq -r '.files[] | select(.dest | startswith(".claude/hooks/")) | .src' "$m"); do
 		[ -x "$kitdir/$f" ] || { echo "kit/$f isn't executable"; rc=1; }
 	done

@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-02
+
+### Fixed
+
+- A commit that `@claude` pushed got its CI held for approval. `actions/checkout@v7` keeps the job's `GITHUB_TOKEN` in a credentials file that the action's own git setup doesn't remove. So git pushed as `github-actions[bot]`, and GitHub holds workflows from that token. The checkout in `claude.yml` now sets `persist-credentials: false`, and `check.sh kit` fails on a writing job whose checkout keeps its credentials. No eval case loads the workflows, so 0.1.2's release run stands for this release.
+
 ## [0.1.2] - 2026-12-01
 
 ### Fixed
