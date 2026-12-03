@@ -609,7 +609,7 @@ The design below moves to the owner's v0.3 ideas page (decision 14), refined by 
 
 | Step | Result |
 |---|---|
-| 0 | Approved 2026-12-03, after the two research checks. `.privacy-patterns` gained the target's name and its tool names. `check.sh privacy` then failed on a planted target name, and on a tool name already in §4's Week 3 record (now reworded), and passed once both were gone. The v0.3 ideas page exists and lists each v0.3 item. The PR half of the check waits for the owner to add the same lines to CI's patterns secret |
+| 0 | Approved 2026-12-03, after the two research checks. `.privacy-patterns` gained the target's name and its tool names. `check.sh privacy` then failed on a planted target name, and on a tool name already in §4's Week 3 record (now reworded), and passed once both were gone. The v0.3 ideas page exists and lists each v0.3 item. CI's patterns secret got the same lines, and CI passed on PR #15 |
 
 ### Week 2: walk away
 
