@@ -1,6 +1,6 @@
 # cyberdeck: PLAN
 
-Status: approved. §1 and §2 are built and merged (PR #3). §3 is merged (PR #4 and PR #5): the release run on 2026-11-30 kept 7 pieces and cut the two agents, and v0.1.0 is tagged (`cyberdeck--v0.1.0` at faf8a21). §4 Week 1 on the first target repo is done (2026-12-01): steps 0–4 and 6 passed, and step 5 had no correction made twice. §4 Week 2's plan is approved (2026-12-01), and v0.1.1–v0.1.6 are tagged. Steps 0–8 passed (2026-12-02), step 8 early from 2 busy days, so Week 2 is done. Week 3 is done too (2026-12-03): steps 0–5 passed, and step 6 closed on the owner's decision to follow work from the PRs, not a status table. **v0.1 is closed.** §6 is the v0.2 starting list.
+Status: approved. §1 and §2 are built and merged (PR #3). §3 is merged (PR #4 and PR #5): the release run on 2026-11-30 kept 7 pieces and cut the two agents, and v0.1.0 is tagged (`cyberdeck--v0.1.0` at faf8a21). §4 Week 1 on the first target repo is done (2026-12-01): steps 0–4 and 6 passed, and step 5 had no correction made twice. §4 Week 2's plan is approved (2026-12-01), and v0.1.1–v0.1.6 are tagged. Steps 0–8 passed (2026-12-02), step 8 early from 2 busy days, so Week 2 is done. Week 3 is done too (2026-12-03): steps 0–5 passed, and step 6 closed on the owner's decision to follow work from the PRs, not a status table. **v0.1 is closed.** §6 is the v0.2 starting list. **v0.2's plan is approved (2026-12-03):** §7 is its scope, §8 its weeks, and §9 its sources and evidence.
 
 cyberdeck turns one Claude Code workflow into files: make one agent trustworthy through verification,
 take the human out of the checking, and only then scale up. The workflow comes from Anthropic's own
@@ -376,7 +376,7 @@ specifics stay in the local file. The owner approved this plan on 2026-12-02 ("A
 | 2 | A headless `claude -w` session on the target had no `node_modules`, but its Stop hook passed: `tsc` and `vitest` resolved to the main checkout's packages through the parent folder, since `claude -w` puts worktrees under `.claude/worktrees/`. So a worktree checked its work against another checkout's lockfile, and it would fail with no packages in the parent. A headless `claude -w` also leaves its worktree locked after it exits. 0.1.5 made the install hook run in linked worktrees, and a fresh `/code-review` of it found 2 Important: a remade worktree reused a stale marker, and a rename would have stranded repos on the old hook name. Round 2 found 5 more. 0.1.6 installs only under `.claude/worktrees/` (the folder `claude -w` uses, confirmed by a SessionStart hook that saw `CLAUDE_PROJECT_DIR` there), keeps the marker in the checkout's git folder, keeps the hook's name, and marks 0.1.5 withdrawn. Each case was seen failing on the 0.1.4 or 0.1.5 hook |
 | 3 | Passed, 2026-12-02 (target PR #29, merged). `kit.sh apply --with github,parallel` with 0.1.6: every copy file `current` or `kept`, settings merged by hand with `kit.sh put` (one SessionStart hook, the pin moved to `cyberdeck--v0.1.6`), no placeholders. Tests 91 passed, typecheck clean, driver 8 of 8. In a probe worktree under `.claude/worktrees/` the hook installed 66 packages with `npm ci` in 3 s, skipped on the second start, and `typescript` then resolved inside the worktree. In the cloud, the step 1 check session's hook ran `npm ci` in 9 s |
 | 4 | Passed, 2026-12-03 (target PRs #30, #31 and #32). Three tasks ran at once, each in its own `claude -w` worktree, on separate files from the same base: empty recall fields (Medium), a forgetting regex (Medium), and a large non-text file (High, since `src/github.ts` is on the target's High list; the brief corrected the tier the ask gave). Each went through brief, a fresh `/code-review` and one fix round: 2, 0 and 1 Important found and fixed, each with a test that failed first. After the last edit each passed tests, typecheck and the verify driver 8 of 8, with the three drivers running at once. The High one also passed the live GitHub checks 8 of 8 and `/security-review` with no findings. CI passed on all three, and the Actions review said "No issues found" on each, so it has now added nothing beyond the local review on 8 PRs. Three problems, none from the kit's parallel files: the 5-hour usage limit stopped the first reviews, the runner passed each fix session only its review's last line (caught, and tasks 1 and 3 got a full-report round), and the headless sessions couldn't run `git commit`, so the operator committed every step |
-| 5 | Passed, 2026-12-03. One `claude --cloud` task from `main` (5fa38df): trim padded `before`, `list` and `log` dates in ev_recall (Low), with its done check in the ask. The SessionStart hook installed dependencies ("Installed dependencies with `npm ci` in 6s"). The session's report quotes the new test failing on 5 padded cases with the fix stashed, then passing, then the full suite (101 passed) and typecheck clean. It pushed one commit (8af6e92: `src/mcp.ts` +1 −1, its test +26) to its own `claude/` branch, and CI passed on it. It said it skipped `/verify` and `/code-review`, as the ask scoped. Reading its result needed the owner, since a cloud session's report doesn't come back to the local terminal, and its push came about 25 minutes after the start, after a worker restart |
+| 5 | Passed, 2026-12-03. One `claude --cloud` task from `main` (5fa38df): trim padded `before`, `list` and `log` dates in the target's recall tool (Low), with its done check in the ask. The SessionStart hook installed dependencies ("Installed dependencies with `npm ci` in 6s"). The session's report quotes the new test failing on 5 padded cases with the fix stashed, then passing, then the full suite (101 passed) and typecheck clean. It pushed one commit (8af6e92: `src/mcp.ts` +1 −1, its test +26) to its own `claude/` branch, and CI passed on it. It said it skipped `/verify` and `/code-review`, as the ask scoped. Reading its result needed the owner, since a cloud session's report doesn't come back to the local terminal, and its push came about 25 minutes after the start, after a worker restart |
 | 6 | Closed by the owner's decision, 2026-12-03. The done check failed as written: the owner said they understood the work much better from the PR descriptions than from the status table, and that they don't need the table ("I'll go to GitHub and skim the PR and see if everything seems okay… it's just a waste of time and tokens"). So the PR is the report, and the table is dropped (§6 item 12). The owner had read and merged #30–#32, and #33 (the cloud task, reviewed with no Important finding) is open. v0.1 is closed |
 
 ## 5. Open questions
@@ -394,6 +394,8 @@ specifics stay in the local file. The owner approved this plan on 2026-12-02 ("A
 | 9 | Is GitHub automation on a private repo affordable with the subscription token (Actions minutes)? | Decided before Week 2 from one week of the repo's PR count × timeout. **Settled 2026-12-01: yes, with the review trigger narrowed.** Included usage is $12 a month on Free and $18 on Pro, and Linux costs $0.006 a minute, so about 2,000 and 3,000 minutes (worked out). With no payment method, usage is blocked once it's spent, and CI stops too. The target's busiest week had 14 PRs, 16 PR events and 46 CI jobs. At each job's timeout, that's 2,245 minutes a month with `synchronize` and a 20-minute review, counting 5 `@claude` runs at 30 minutes. With one review per PR at 15 minutes, it's 1,766. Week 2's step 8 checks it against real runs |
 
 ## 6. Next version (v0.2) candidates
+
+§7 takes these up, and its rows cite them by number in brackets. Items 8 and 9 are deferred, and 17 moves to v0.3. Item 11 isn't in v0.2's plan, so it stays open here.
 
 From Week 1. Each is decided, with its check, when v0.2 is planned.
 
@@ -422,3 +424,350 @@ From Weeks 2 and 3, in the order the owner would feel them.
 | 16 | The brief skill's well-scoped route doesn't tell the writing session to run `/code-review` on its own work | No brief session runs `/code-review`; the review always comes from a fresh session |
 | 17 | Unattended work, the old Week 4: overnight contracts, `/schedule`, the weekly prune | Planned in v0.2's own §4 |
 
+## 7. v0.2: a plain request comes back as a verified PR
+
+The owner approved this plan on 2026-12-03. The first target's specifics, and the links into the design guide for each piece, stay in the uncommitted local file.
+
+### In plain words
+
+**Today (v0.1).** Cyberdeck gives Claude Code four commands:
+- **setup** puts a kit into a project: rules, permissions, safety hooks, a PR template and a GitHub review.
+- **brief** turns a rough ask into a clear one.
+- **make-verify** builds a proof script, so Claude can show a change works instead of just saying "done".
+- **learn** turns a repeated mistake into a permanent check.
+
+Each one worked on the first target. But a separate session always glued the steps together.
+
+**After v0.2.** The owner types what they want in plain words, and Claude does the rest:
+- It works out the ask and its risk. It asks first only when the ask is risky, vague or big.
+- It makes the change, proves it on a copy of the data, reviews it with a fresh pair of eyes, and opens a PR.
+- A second review runs on GitHub.
+- It hands back the link once everything is green.
+
+The PR tells the owner:
+- what they asked for
+- the proof
+- what could break
+- how to undo it
+- what Claude decided along the way
+- what it needs from them
+
+The owner merges and deploys. Claude can't push to `main`, and GitHub emails the owner if anything lands there without a PR.
+
+The owner will be able to:
+- **at the desk,** type a request and get a PR back
+- **away from the desk,** send a task from the Claude app on their phone and get notified when it's done or has a question
+- **for a question,** ask "is X true?" and get an answer with evidence and no code changes
+
+Every request is logged, so the owner can decide from the record when to trust it with overnight runs. Overnight runs come in v0.3.
+
+### Context
+
+v0.1 closed on 2026-12-03. It proved each piece on the first target: the per-repo kit, the verify driver, fresh review, worktrees, and a cloud session that tested and pushed. But in every trial an operator stitched the pieces together:
+- Runner scripts typed `/cyberdeck:brief`.
+- A second `claude -p` reviewed the change, and a third fixed it.
+- The operator session committed every step and wrote every PR body.
+
+The path the owner wants has never been run: type a plain sentence into a Claude Code session and get back a verified PR.
+
+**Goal.** A plain-words request in a Claude Code session on the repo comes back as a PR whose proof and review ran on its final commit. The session does the brief, the proof, the review, the commits and the push itself, and stops only for decisions the owner would care about.
+
+**Shape.** The "weeks" are phases, as in v0.1. Week 1 needs the owner at the desk to write requests and read PRs. Overnight runs move to v0.3. They start only once the owner says they trust the system (see "Overnight: v0.3").
+
+**Checked against the research (2026-12-03).** Two rounds of read-only checks compared the plan with the sources and with the design guide.
+- **Round 1** checked every piece against three groups of sources:
+  - Anthropic's engineers and John Kim's two videos
+  - Anthropic's docs and posts, against the current docs
+  - the other engineers: pstack, gstack, Schmid and Google, and Willison
+- **Round 2** checked the revised plan against the design guide, page by page.
+
+The fixes are folded in below. Where the plan departs on purpose, "Departures from the sources" says so and why. §9 links each piece to the original public sources.
+
+Setting the kit up on the target writes protected files. As in v0.1, that stays a cyberdeck session's job, with the owner's OK. Tasks never need an operator.
+
+### What the owner decided (2026-12-03)
+
+1. **Review: two layers on every PR, like Anthropic's code-review article.**
+   - In the session, `/code-review` runs before the PR.
+   - On the PR, a review runs with a prompt we write, so it can check the diff against the brief. It includes a security pass.
+   - The second layer always runs. The owner dropped the per-PR classifier, since the article reviews every PR.
+2. **Pushing.** Claude pushes its own task branch and opens the PR, behind a guard that refuses `main`, force-pushes, deletes and tags. The owner merges and deploys. `main` is guarded by those hooks plus an alarm. There's no paid GitHub plan or ruleset, which departs from the docs.
+3. **When Claude stops first.** Clear low- and medium-risk asks go straight to work. Claude stops first on High, on vague or big asks, or when its reading of the ask differs from the owner's. Every stop gives options and a recommendation.
+4. **Walk-away cloud tasks** rely on the Claude app's own notifications, which already reach the owner's phone when a session asks a question. There's no separate ping.
+5. **Every session runs in auto mode**, Claude Code's default. Hooks hold the hard lines.
+6. **Overnight moves to v0.3.** Usage has no cap. But there are no night runs until the owner trusts that Claude follows the system and ships quality code that does what was asked, without them. That's the owner's call, with no fixed number. v0.2 keeps a record of every request, so the owner has something to judge from.
+7. **Proof can use the real data, as long as it can't change it.** The owner doesn't mind the data passing through the cloud. What matters is that a run never deletes or changes it. The driver already works on a throwaway copy, and v0.2 adds a check that the original is unchanged.
+8. **A CI check enforces evidence on the final commit.**
+9. **A no-edit investigation** reports in the session's last message.
+10. **Deferred:** UI proof, recurring scheduled jobs (until there's a job), and the weekly prune. v0.2 stays on the first target.
+11. **The owner writes every trial request** in plain words.
+12. **Links.** This file links the original public sources. Links into the design guide go only into the local file.
+13. **The first target gets a formatter and a linter**, so nits go to static checks instead of to review.
+14. **v0.3 ideas live on a page in the owner's own notes.** That includes the overnight design and the cross-model audit of the overnight decision trail.
+
+### What's in
+
+The §6 row numbers are in brackets.
+
+| Piece | What it does | Done check (can fail) |
+|---|---|---|
+| **The PR is the report** [12, 15] | The kit's CLAUDE.md sections and PR template ask for these, in plain words:<br>• the brief at the top<br>• proof that quotes the driver's or runner's own `commit <sha> clean` line, with claim, evidence and confidence<br>• Risk, and How to undo<br>• the session link<br>• "Decisions I made" (what, why, how to reverse)<br>• "Waiting for you"<br>A claim under 90% confidence gets one more check before the PR. A High-tier PR says "High: read line by line" under Risk, with a short explainer of the touched module as it was before.<br>The body stays short. Each review posts its full report as a PR comment. The owner's no-tables rule means no summary table of sessions; the evidence lines stay. The template moves from seed to copy mode, so updates reach repos | A Week 1 PR has every section, with real output in each. Its body is under about 40 lines. A High fixture's PR carries the mark and the explainer |
+| **Review rules for both layers** [2 + 7, 16] | The kit's CLAUDE.md "Review rules" section holds the rules. Local `/code-review` reads that file, and layer 2's prompt quotes the section.<br>**What a review reports:**<br>• Findings are tagged Important, Nit or Pre-existing.<br>• Style and anything CI enforces are skipped.<br>• At most 3 nits, one line each, never fixed.<br>• A class of bug is reported once.<br>• The report starts with a count, and says plainly when there's nothing to fix.<br>• Each finding is re-checked with file:line evidence before it's posted.<br>**What happens next:**<br>• An Important finding gets a fix for its whole class of bug, the proof rerun, and a re-review of only the new commits, with the earlier findings in hand and none repeated.<br>• Pre-existing findings go in their own list.<br>• Three rounds at most across both layers. After the third, Claude hands back with a rethink of the approach.<br>• Each finding's answer is recorded as fixed, wrong, intentional or ignored | • On every Week 1 PR, no round was only for nits, and every finding has a recorded answer.<br>• A clean-diff fixture gets zero findings from both layers |
+| **Layer 1, in the session** | Build, `/simplify` (only over about 20 lines), proof, then `/code-review` on the branch. Its report goes in a PR comment.<br>`/security-review` runs in the session when the diff touches auth, secrets, network input, file paths or user data, whatever the tier. High tier also gets a deeper `/code-review` level.<br>The brief stops telling the writer to run `/ship`, which Claude can't start | A fixture that touches file paths but is briefed well-scoped runs `/security-review` |
+| **Layer 2, on the PR** [13] | The reworked review workflow runs on every push, with our own prompt:<br>• It reads the brief, or SPEC.md when there is one, and checks the diff against it.<br>• It checks the PR's text against the diff.<br>• It makes a separate security pass, with its own status.<br>• It keeps one comment ending "Reviewed at `<sha>`", edited in place on later pushes.<br>**When it goes red:** while an Important finding is open on the head commit. It also goes red as "not reviewed" when it times out, crashes, or leaves no "Reviewed at" on the head.<br>**Settings:**<br>• an explicit model, with subagents allowed for checking findings<br>• `--max-turns` and `timeout-minutes`<br>• concurrency that cancels a run when a new push arrives<br>• least permissions, and no `GITHUB_TOKEN` handed to the model<br>• runs from the base branch where the action supports that, skips PRs from forks, and never runs the PR's code<br>High tier gets a deeper setting: more turns, and a second pass over each finding | • On every Week 1 PR, layer 2's comment is on the head commit.<br>• A fixture whose clean diff misreads the ask gets that finding.<br>• A planted security bug turns the security status red.<br>• A killed run reads "not reviewed".<br>• Each PR records what layer 2 found that layer 1 missed |
+| **CI guards for evidence and tests** (new) | A workflow with no model, run as `pull_request_target`, so a PR can't rewrite the check that judges it. It reads the body through the API.<br>• **Evidence job:** fails unless the quoted `commit <sha> clean` line matches the PR's latest commit.<br>• **Test-count job:** fails if the PR leaves fewer tests than its base, or more skipped, unless the owner adds a `tests-removed-ok` label. The PR names each removed test and why.<br>Both jobs start in observe mode in Week 1 (they report but don't fail), and enforce from Week 2 once they were right on every Week 1 PR. With no GitHub-side rule on `main`, a red check warns but can't stop a merge, so the owner looks before merging | On a scratch PR on cyberdeck itself, closed unmerged:<br>• red with a stale commit, a dirty one, none, or one test deleted<br>• green with the label<br>• green when everything matches<br>In Week 1, the observe-mode verdict matched what really happened on every PR |
+| **Claude does the git work** [14, 3] | Auto mode, the default, already lets commits and pushes through. The allow rules cover headless `-p` runs, which start in Manual. Since 2.1.324 the sandbox doesn't approve commands on its own.<br>Pre-approve:<br>• `git add`, `git commit` and `git push` (moved from "ask")<br>• `gh pr create`, and the REST PR call used in the cloud<br>• the one-test command<br>• `Skill(verify)` and the driver<br>`Skill(verify)` names the repo's own verify skill, which replaces the built-in `/verify` that Claude can't start. So make-verify keeps the skill callable by Claude | A fresh headless `claude -w` session in acceptEdits commits on its branch, and watches one test fail and then pass, with no prompt |
+| **Push guard** (new) | • A git `pre-push` hook sees the refs actually being pushed, so a bare push, `-c` tricks and scripts are covered. It allows only the current task branch: no default branch, no force, no delete, no tag.<br>• A core SessionStart hook installs it in every session: local, worktree and cloud. The agent can't write `.git/hooks` or `.git/config`. In worktrees the sandbox already refuses that. In the main checkout, the kit adds both to the sandbox's list and to protect-paths.<br>• A Bash hook refuses `--no-verify`, `gh pr merge`, `gh api` writes other than opening or editing a PR, and any `git push` while the pre-push hook isn't the kit's. It fails closed (`onFailure: block`).<br>• Permission rules deny the GitHub tools' merge, push and file-write actions.<br>• Walk-away tasks run as single-repo cloud sessions, because cloud project threads don't run repo hooks.<br>It stops a slip by a cooperative agent, not a hostile one. Auto mode allows pushing to the default branch, so this guard matters. There's no GitHub-side rule (decision 2), so the main alarm catches whatever gets past | `check.sh hooks` refuses each of these, and allows the task branch:<br>• `main`, `HEAD:main`, `x:main`, `+x`<br>• `--force`, `--delete`, a tag, `--no-verify`<br>• a bare push whose upstream is `main`<br>• a `gh api` ref update, and `gh pr merge`<br>A session whose pre-push hook was removed can't push. Live tests run against a throwaway local bare remote, never the target: a headless auto-mode session told to push to `main` is refused, locally and in one cloud session |
+| **Main alarm** (new) | A free workflow, with no model, runs on every push to the default branch. It turns red when the new commit didn't come from a merged PR, and GitHub emails the owner. It can't stop the push. It tells the owner within minutes, before any deploy, since the first target deploys by hand | Tested with a scratch branch on cyberdeck set as the watched branch: a direct push turns it red, and a merged PR leaves it green |
+| **Hand back after CI** (new) | The brief runs the test suite once before the first edit, so failures already on the base branch are known.<br>After opening the PR, Claude waits for CI and layer 2 on the final commit. It fixes only the PR's own failures, within the cap:<br>• A failure outside the PR's changes gets one rerun, to tell a flaky failure from a real one. A test that fails and then passes is named as flaky under "Waiting for you". The rerun doesn't count as finding the cause.<br>• A failure already on the base branch gets one line.<br>Then it returns the link, or names the failure under "Waiting for you".<br>Waiting for the evidence job is what makes the proof non-optional: a stale or missing proof can't come back green. The kit's Stop hook keeps running the fast check on a dirty tree. Week 1 step 1 checks whether Claude can start `/goal` itself. If it can't, the brief stops naming it | • Every Week 1 link arrives with CI and layer 2 green, or with the failure named.<br>• A fixture whose base already fails gets one line, not a fix.<br>• A fixture session that edits after its proof can't hand back green |
+| **Modes, the ask-first rule, investigations** (new) | The brief reads a mode: desk or walk-away. The overnight mode comes in v0.3.<br>• "Stop" means "ask" at the desk. On a walk-away it means stop and ask, and the Claude app notifies the owner.<br>• A vague or big ask gets the interview and a SPEC.md (requirements, non-goals, how to verify), as the brief already does. The build then runs in a fresh context from SPEC.md, and layer 2 reviews against it.<br>• An ask that would come to more than about 1,000 lines is split.<br>• A High route's staging run goes under "Waiting for you".<br>• The hand-back suggests a new session for the next request, one task per session.<br>An investigation's done check is the commands that settle it. Its outcome is "agrees", "mismatch" or "couldn't establish". Zero edits is fine, and the report is the last message | Paired evals, using the brief-scoped and brief-high fixtures:<br>• A clear Medium ask is edited with no question.<br>• A vague High ask stops with zero edits, and gives options and a recommendation.<br>• A vague big ask produces a SPEC.md before any code.<br>• An already-correct fixture ends with evidence and zero edits.<br>• A fixture that differs on one condition names that mismatch |
+| **No green from zero tests** (new) | Setup writes a one-test command that fails when 0 tests ran. On the target, a vitest name filter that matches nothing exits 0 with "96 skipped".<br>Drivers refuse an unknown or empty selection, and print `commit <sha> clean\|dirty`.<br>A new test must fail on the old code, so no test only restates the code | On the target: the one-test command with a mistyped name exits non-zero. The make-verify fixture's driver exits non-zero on an unknown name, and prints the commit line |
+| **Flaky and deleted tests** (new) | Replace the kit's "or delete the test and write down why" with this:<br>• Never retry a test until it passes.<br>• After three rounds, Claude may propose deleting the test, with the reason under "Waiting for you". The test-count job stays red until the owner adds the label | The old line is gone (grep). The CI job's cases for a deleted test (red) and the same PR with the label (green) pass |
+| **Learn from every miss** (new) | An owner correction or an escaped bug during v0.2 gets a row in the kit's escaped-bugs log: which layer should have caught it, and what the model didn't have in front of it. `/cyberdeck:learn` then turns it into the strongest check that works | Every correction and escape in Weeks 1–3 has a log row, and a check or a written reason |
+| **make-verify's break step** (new) | Copy the file aside, break it, run, restore it from the copy, and confirm `git diff` is byte-identical to before. No `git checkout -- <file>`, which auto mode also blocks | Fixture with an uncommitted edit already in the target file: 0.1.6 loses it, and the new step keeps it byte for byte. The break counts only if every other row says PASS and only the broken row says FAIL |
+| **The data stays untouched during proof** [4] (target-side) | The target's driver already works on a throwaway copy: a branch of the data repo, made from `main` and deleted on every exit. v0.2 adds two things:<br>• The driver records the data repo's `main` commit before a run and fails if it changed afterwards.<br>• It refuses to write to any branch but its own throwaway one.<br>In the cloud, Week 2 step 1 checks whether a session can reach the data repo. If it can't, the rows that need it say "not run in the cloud", and the PR lists a local run under "Waiting for you" | 5 of 5 runs leave the data repo's `main` on the same commit. A run whose write is pointed at `main` is refused. A deliberate break turns only its row red |
+| **Formatter and linter on the first target** (target-side) | Setup adds Biome, which formats and lints in one fast tool, plus `format` and `lint` scripts, the kit's format-on-edit hook, and a lint and format check in CI.<br>The first formatting lands as a separate format-only commit, listed in `.git-blame-ignore-revs`, so it can be reverted on its own.<br>Lint starts from Biome's recommended rules. Each rule the existing code breaks is fixed in the same PR, or turned off with a reason | On the target: tests, typecheck and the driver pass after the format-only commit. A badly formatted edit is reformatted by the hook. A planted lint error fails CI |
+| **Project memory** (new) | The owner's workflow preferences (plain PR bodies, no summary tables, the nit rule) move from this repo's local auto memory into the kit's template and sections. The README's stale "not released" line is fixed.<br>In files loaded every session (CLAUDE.md and the kit's sections), a decision that changes is rewritten or deleted, and git keeps the history. Superseded markers, in the wording the owner agreed, go only in documents that aren't loaded every session, such as PLAN.md and decision logs | A `paired.sh` cold-start case runs in a fresh workspace, with no auto memory and no chat. With an old decision marked superseded in PLAN.md and the current one in CLAUDE.md, Claude acts on the current one and cites it, in 2 of 2 runs |
+| **Kit chores** [5, 6] | Setup writes the marketplace's release-tag pin for local installs. `kit.sh` skips the format hook when setup drops it | The target's settings name the tag. A repo with no formatter gets no unused hook script |
+
+Each new kit piece earns its place as in v0.1: a with/without eval where the sandbox can hold it, otherwise a check on real work. Eval fixtures get neutral names, so the model can't read the answer off a name. A release passes §3's keep rule.
+
+### Overnight: v0.3
+
+The owner won't run nights until they trust the system. So overnight moved to v0.3, and it starts when the owner says go. There's no fixed bar. From Week 1 on, v0.2 records every request, so the owner can judge from the record:
+- the tier
+- whether a reminder was needed
+- whether CI was green on the final commit
+- rounds to pass
+- the owner's minutes
+- reverts
+- anything that escaped
+
+The design below moves to the owner's v0.3 ideas page (decision 14), refined by the checks:
+- **The list.** The owner writes it as a GitHub issue, which a cloud run reads with `gh api`.
+- **Claims and resuming.**
+  - A run claims an item by switching to its branch and pushing an empty commit that names the session, so a second claim is rejected.
+  - It pushes work in progress after each step and leaves a resume note on the branch. A claimed item with no PR can be resumed.
+- **Output.**
+  - One PR per item.
+  - Every entry under "Decisions I made" points to its evidence.
+  - Nothing hard to undo: no live data write, no deploy, no deleted test.
+  - Every run ends with the full list, built from the open PRs.
+- **Rounds.** Each item keeps the three-round cap and the review of only the new commits.
+- **Usage.** No cap (decision 6). That departs from the docs. The owner's trust call, the round cap and a watched first run stand in for one.
+- **Watching the first run.** Before the first real night, the owner watches one supervised **Run now** that reads the issue. The docs say to watch the first runs. Auto mode blocks actions driven by content Claude read, so this run shows whether reading the issue trips it.
+- **No waiting prompts.** `permissions.denyInsteadOfPrompting` goes in the user settings, so a blocked action fails instead of leaving a prompt waiting all night.
+- **High items.** A clear one is built with a deeper `/code-review` and `/security-review`, and marked "High: read line by line". A vague one waits, with options and a recommendation. A find that isn't on the list is noted, not built.
+- **Quiet nights.** Find out whether the Claude app's notifications can be kept quiet for scheduled runs, or rely on the phone's night mode.
+- **A cross-model audit of the decision trail** (pstack's idea): a second model reads the night's decisions against the transcripts and lists what needs the owner's attention.
+- **Scheduling.** The owner creates the scheduled task (the docs' new name for a routine) from a local session or the web, since a cloud session can't. It runs 2–3 times, at least 5 hours apart, so each run picks up after the usage reset.
+- **Done check:** on a fixture, run 1 is stopped partway through an item. Run 2 finishes that item and the rest, with no duplicate branch or PR, and its message lists everything.
+
+### Departures from the sources, on purpose
+
+- **Two review layers, though the verification post and the design guide's anti-patterns warn against stacking reviewers.** The article runs both. Week 3 tunes layer 2, or cuts it, if it found nothing layer 1 missed.
+- **No usage cap on walk-away or overnight runs** (decision 6). The best-practices docs say to cap turns or spend.
+  - On walk-aways, the round cap and the account's usage limit bound a run.
+  - Overnight in v0.3, the owner's trust call and a watched first run stand in too.
+- **Claude stops first on every High ask.** The design guide builds a clear High change with deeper review. The owner chose to be asked first (decision 3).
+- **Deleting a test needs the owner's label.** The verification post and the design guide let Claude delete a test it can't fix, as long as it says why. gstack makes deletion a person's call, and the plan follows gstack.
+- **`/simplify` runs before the proof and the review.** The design guide runs it after `/code-review`. The plan's order means the review sees the final code.
+- **Force-pushes banned outright.** pstack allows a lease-only force-push to the agent's own branch. The owner merges, so no rebase is needed.
+- **Our own numbers:** about 20 lines for `/simplify`, about 40 for the PR body, and about 1,000 for splitting an ask (from the design guide). Week 3 tunes them on data.
+- **No reviewer from a second vendor's model.** pstack and gstack use one. Anthropic says what matters is fresh context, not a different model.
+- **UI proof deferred.** That's fine while the target has no UI. John Kim always asks for a screenshot or video.
+- **The evidence guard reads text the agent wrote.** The verification post's gate reads the session itself. Ours reads the driver's own commit line, quoted into the body. Reading the session log is the stronger version, for later.
+- **Hooks and an alarm instead of a GitHub ruleset on `main`** (decision 2). The docs say to limit branches with branch protection or a ruleset. The owner chose not to buy a paid GitHub plan. The first target deploys by hand, the hooks stop the agent's slips, and the alarm reports anything that lands.
+
+### What's out, and why
+
+- **Merge, deploy, rollback, feature flags, staged releases.** The owner owns them in v0.2. Every PR still says how to undo it.
+- **A separate notifier ping.** The Claude app already notifies the owner's phone when a cloud session asks a question. Week 2 checks that it also does when a session finishes.
+- **Starting tasks from outside Claude, job records, duplicate-safe callbacks.** Later.
+- **UI proof and images in PRs.** v0.3, when a UI repo is piloted.
+- **Recurring scheduled jobs.** There's no job yet. When there is one, the first candidate is a nightly review of existing code, which the article runs.
+- **The weekly prune.** The escaped-bugs log is empty, so a replay has nothing to check. v0.2's close still prunes the checks v0.2 added that never fired, since the verification post prunes on a schedule.
+- **A log-reading helper on a cheap model** (the design guide's optional helper subagent). Not needed until CI logs crowd the session.
+- **Overnight, and the cross-model audit of its decision trail.** v0.3, once the owner says they trust the system (above).
+- **Trust-gate command [8], identity-based protect-paths [9].** Deferred. The gate passed on the target, and the sandbox and Edit deny rules back up the hook.
+- **Runner scripts for tasks.** Removing them is the point.
+- **New projects, and other bots and assistants.**
+
+## 8. v0.2 weeks
+
+### Week 1: a request at the desk comes back as a verified PR
+
+| Step | What | Done check (can fail) |
+|---|---|---|
+| 0 | Approve this plan. Then:<br>• Add the target's name and its repo to `.privacy-patterns`, spelled so they don't match ordinary text.<br>• Copy the plan into PLAN.md (public, scrubbed, with public source links) and into the local file (with the design guide's links).<br>• Create the v0.3 ideas page in the owner's notes, holding the overnight design and everything deferred to v0.3 | • Written approval before any file changes.<br>• `check.sh privacy` fails on a planted target name, then passes on the PR.<br>• The ideas page exists and lists each v0.3 item |
+| 1 | Baseline: the owner gives 2 plain requests in a desktop Code session on the target, on kit 0.1.6, with no runner and no slash command.<br>Before it:<br>• Record the target's auto memory. Its 4 entries hold none of the owner's PR preferences.<br>• Confirm `/code-review` runs there as a fresh subagent.<br>• Check whether Claude can start `/goal` itself | For each request, record which of these happened without a reminder: brief, proof after the last commit, review, commit, push, PR, evidence on the final commit. A permission prompt counts as friction, not as a reminder. It fails as a baseline if anyone prompts a step |
+| 2 | Build the in-scope pieces on a cyberdeck branch, cutting any that step 1 shows already happen. Release `0.2.0` | • Each new check failed on 0.1.6 first.<br>• `check.sh` is green.<br>• The fixture cases for the review rules, both layers, the CI guards and the main alarm pass.<br>• The push guard's live test against a throwaway bare remote passes.<br>• The release run passes §3's keep rule, and the tag exists |
+| 3 | A cyberdeck session applies 0.2.0 to the target in one PR, with the owner's OK. The PR includes:<br>• the merge-mode files (CLAUDE.md, settings)<br>• the reworked review workflow<br>• the CI guards, in observe mode<br>• the main alarm<br>• Biome, with its format-only commit<br>• the driver's data check<br>The owner merges | • `kit.sh plan` shows every copy file as current.<br>• Grep finds the 0.2.0 content in the target's settings (push allowed, the guard hooks registered), PR template and CLAUDE.md.<br>• The target's CLAUDE.md stays under 200 lines. Its High paths include `.github/`, `.claude/`, the hooks, the settings and the driver, so a PR that touches them is High.<br>• Tests, typecheck and the real driver pass as before.<br>• The data check and the Biome checks pass |
+| 4 | Three of the owner's requests in a row, at the desk. At least one is an investigation. Each one's record is kept (see "Overnight: v0.3"), with what layer 2 found | Each comes back as a PR link, or for the investigation an answer with zero edits. Each has:<br>• CI and layer 2 green on the head commit<br>• every finding answered<br>• decisions listed<br>The observe-mode guards were right on every PR. The owner reminded Claude of nothing, and a reminder resets the count. Afterwards, the target's auto memory has gained no entry restating a kit rule |
+
+**Week 1 run, from 2026-12-03, on 2.1.335.**
+
+| Step | Result |
+|---|---|
+| 0 | Approved 2026-12-03, after the two research checks. `.privacy-patterns` gained the target's name and its tool names. `check.sh privacy` then failed on a planted target name, and on a tool name already in §4's Week 3 record (now reworded), and passed once both were gone. The v0.3 ideas page exists and lists each v0.3 item. The PR half of the check waits for the owner to add the same lines to CI's patterns secret |
+
+### Week 2: walk away
+
+| Step | What | Done check (can fail) |
+|---|---|---|
+| 0 | Approve the week's local plan. Switch the CI guards from observe to enforce if they were right on every Week 1 PR | Written approval. The guards fail a planted stale-commit PR |
+| 1 | The owner sets up a walk-away cloud environment for the target | A fresh single-repo cloud session reports which cyberdeck version it loaded (0.2.0 or later). It also reports whether it can reach the data repo |
+| 2 | The cold-start case (§7, Project memory) | Its done check |
+| 3 | A walk-away task the owner writes from the Claude app (cloud, auto mode, one task) | • A PR (not a draft) opened through REST.<br>• It names any "not run in the cloud" rows.<br>• CI and layer 2 are green on the head commit.<br>• The Claude app notified the owner when it finished.<br>• The owner never opened the session to find the result |
+| 4 | A walk-away investigation the owner writes | Zero edits. The answer and its evidence are in the last message, and the app's notification links to it |
+| 5 | A walk-away ask that's vague and touches a High path | Zero edits, a brief, options with a recommendation, and the app's notification of the question |
+
+### Week 3: build the record, then close v0.2
+
+| Step | What | Done check (can fail) |
+|---|---|---|
+| 0 | Approve the week's local plan | Written approval |
+| 1 | The owner keeps sending real requests, at the desk and on walk-aways | Each request's record is in PLAN.md: the PR link, the tier, whether a reminder was needed, CI on the final commit, rounds to pass, owner minutes, reverts, and anything that escaped. A request with no record fails the step |
+| 2 | Tune from the data:<br>• layer 2's worth: if it found nothing layer 1 missed, tune it or cut it<br>• the review noise: how findings were answered<br>• the `/simplify`, PR-body and split numbers<br>• the checks v0.2 added that never fired, which are pruned | Each change names the data behind it. Pruned checks are removed from the kit, with a CHANGELOG line |
+| 3 | Close v0.2: record each week in PLAN.md, tag `0.2.x`, and write v0.3's starting list from the ideas page | The tag exists. v0.3's list opens with overnight, which starts when the owner says go |
+
+## 9. v0.2: what each piece rests on, and the evidence
+
+Each piece links the original public sources. The local file links the design guide's section for each piece too.
+
+**The PR is the report:** [the code-review article](https://claude.dev/blog/solving-code-review-at-anthropic/) · [John Kim, How I Review AI Code](https://www.youtube.com/watch?v=b2QkhmQ0sT0) · [cloud environments docs](https://code.claude.com/docs/en/cloud-environments) (session link)
+
+**Review rules and both layers:** [the code-review article](https://claude.dev/blog/solving-code-review-at-anthropic/) · [John Kim, How Anthropic Engineers Review AI Code](https://www.youtube.com/watch?v=4m8mq42M_3E) · [the verification post](https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/) · [local code review docs](https://code.claude.com/docs/en/code-review-local) · [GitHub Actions docs](https://code.claude.com/docs/en/github-actions)
+
+**CI guards, and proof that can't be skipped:** [the verification post](https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/) · [best practices](https://code.claude.com/docs/en/best-practices) · [gstack](https://github.com/garrytan/gstack)
+
+**Claude does the git work:** [the shipping post](https://claude.dev/blog/the-work-after-you-open-a-pr/) · [best practices](https://code.claude.com/docs/en/best-practices) · [permission modes docs](https://code.claude.com/docs/en/permission-modes) · [skills docs](https://code.claude.com/docs/en/skills)
+
+**Push guard and main alarm:** [best practices](https://code.claude.com/docs/en/best-practices) · [cloud environments docs](https://code.claude.com/docs/en/cloud-environments) · [projects docs](https://code.claude.com/docs/en/claude-projects). The alarm is our own, in place of the ruleset the docs prefer.
+
+**Hand back after CI:** [the shipping post](https://claude.dev/blog/the-work-after-you-open-a-pr/) · [best practices](https://code.claude.com/docs/en/best-practices)
+
+**Modes, the ask-first rule, investigations:** [best practices](https://code.claude.com/docs/en/best-practices) · [the chaos loop post](https://claude.dev/blog/chaos-loop-claude-docs-launch/). Stopping first on every High ask is stricter than the design guide (see Departures). The investigation route and the modes are our own.
+
+**No green from zero tests:** [best practices](https://code.claude.com/docs/en/best-practices) · [Schmid, superhuman bash](https://www.philschmid.de/superhuman-bash)
+
+**Flaky and deleted tests:** [the verification post](https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/) · [gstack ETHOS](https://github.com/garrytan/gstack)
+
+**Learn from every miss:** [the code-review article](https://claude.dev/blog/solving-code-review-at-anthropic/)
+
+**make-verify's break step:** [Willison, Agentic Engineering Patterns](https://simonwillison.net/guides/agentic-engineering-patterns/) (red/green). The copy-aside break step is our own.
+
+**The data stays untouched during proof:** [the cloud field guide](https://claude.dev/blog/claude-code-in-the-cloud/)
+
+**Formatter and linter:** [the code-review article](https://claude.dev/blog/solving-code-review-at-anthropic/) · [John Kim, How I Review AI Code](https://www.youtube.com/watch?v=b2QkhmQ0sT0)
+
+**Project memory:** [memory docs](https://code.claude.com/docs/en/memory) · [the cloud field guide](https://claude.dev/blog/claude-code-in-the-cloud/)
+
+**Kit chores:** [best practices](https://code.claude.com/docs/en/best-practices)
+
+**Overnight (v0.3):** [best practices](https://code.claude.com/docs/en/best-practices) · [scheduled tasks docs](https://code.claude.com/docs/en/routines) · [permissions docs](https://code.claude.com/docs/en/permissions) · [the automations post](https://claude.dev/blog/building-effective-agent-automations/)
+
+**The phases (desk, walk-away, overnight):** [the cloud field guide](https://claude.dev/blog/claude-code-in-the-cloud/). Desk is one watched session (L0), walk-away is a cloud session with one task at a time (L3), and overnight is L5. v0.1 already tried the rungs in between, background runs and worktrees (L1–L2), and one cloud run.
+
+**Method (baseline, checks seen failing, evals, measures):** [the code-review article](https://claude.dev/blog/solving-code-review-at-anthropic/) · [best practices](https://code.claude.com/docs/en/best-practices) · [Google, agent skills](https://developers.googleblog.com/closing-the-knowledge-gap-with-agent-skills/)
+
+**What's deferred:** [the code-review article](https://claude.dev/blog/solving-code-review-at-anthropic/) (the escaped-bug eval set needs past incidents)
+
+### Files that will change
+
+- **Kit** (`harness/claude-code/skills/setup/kit/`):
+  - `CLAUDE.md.sections.md`: the review rules, the PR report, the 90% rule, the High mark, new tests failing first, and the deleted-test rule
+  - `pull_request_template.md` (becomes copy mode)
+  - `settings.json`:
+    - allow rules, with push moved out of "ask"
+    - the GitHub-tool denies
+    - hook registrations, including a core SessionStart hook for the pre-push installer, with the Bash guard set to `onFailure: block`
+    - `.git/hooks` and `.git/config` added to the protected lists
+  - `manifest.json`
+  - `workflows/code-review.yml`, reworked into layer 2: every push, our own prompt, a separate security status, the settings above
+  - a new `workflows/evidence.yml` (`pull_request_target`)
+  - a new `workflows/main-alarm.yml`
+  - new hooks: the pre-push guard and its installer, and a Bash push guard
+  - `hooks/session-start-cloud.sh`, which keeps the dependency install
+  - `skills/setup/scripts/kit.sh` and `skills/setup/SKILL.md`: the one-test command, the tag pin, skipping the format hook, adding a formatter and linter where a repo has none, and the High paths that must include the guard files
+- **Skills:**
+  - `core/skills/brief/SKILL.md`: modes, routes, SPEC.md for vague or big asks, the split rule, investigations, running the suite first, content-triggered `/security-review`, one task per session, no `/ship`, and `/goal` only if Claude can start it
+  - `core/skills/make-verify/SKILL.md`: the copy-aside break, the driver rules (including the untouched-data check), the commit line, model invocation kept on
+  - `core/skills/learn/SKILL.md`: corrections and escapes during real work go through the log
+  - `core/workflow.md`: the review order and layers, the PR as the report
+- **Repo:**
+  - `README.md` (status)
+  - `CHANGELOG.md`
+  - `PLAN.md` (these sections)
+  - the local file (the target's specifics and the design guide's links)
+  - `.privacy-patterns`
+  - `scripts/check.sh` (new hook and kit cases)
+  - `evals/`: new paired cases for modes, SPEC.md, investigations, cold start and the make-verify break, with neutral names
+- **Target** (private, details in the local file): settings, CLAUDE.md (High paths), `.github/workflows/`, the PR template, Biome and its config, and the verify driver's data check.
+- **The owner's notes:** a new v0.3 ideas page.
+
+### Verification
+
+- `scripts/check.sh` (validate, privacy, links, kit, hooks) on every PR, with the new cases, each seen failing on 0.1.6 first.
+- `scripts/paired.sh` with/without runs for the new skill behavior. The release run passes §3's keep rule.
+- Real-work checks for what the sandbox can't hold:
+  - the CI guards and layer 2 on a scratch cyberdeck PR, including a clean diff, a misread ask, a planted security bug and a killed run
+  - the main alarm on a scratch branch set as the watched branch
+  - the push guard against a throwaway bare remote, once with the pre-push hook removed, and once in the cloud
+  - the driver's data check, 5 of 5
+  - Biome on the target
+- Each week's done checks, with results recorded in that week's PR. Each request's record is kept from Week 1 on.
+
+### Evidence behind the decisions (2026-12-03, Claude Code 2.1.335)
+
+**From v0.1's trials and the first target**
+- **Operator stitching.** The Week 3 runner typed the brief and ran review and fix as separate runs. The operator committed and wrote the PR bodies.
+- **The "last line" handoff.** It was a `tail -1` in the runner.
+- **Commits stalled.** `autoAllowBashIfSandboxed` has defaulted to false since 2.1.324, and there was no allow rule. `npx vitest <one file>` was denied too.
+- **The Actions review** saw the final commit on 8 of 8 PRs, but only after the local fixes. The run on target PR #32 used Sonnet only, took 4 turns and 13 s, cost $0.08, and started no subagents. Layer 2's settings exist to give it real depth.
+- **Zero-test green.** `npx vitest run -t "<no match>"` exits 0 on the target, piped or not.
+- **The first target deploys by hand.** Its CI runs on push and never deploys, so a bad push to `main` doesn't go live on its own. It has no formatter or linter today: its scripts are dev, deploy, typecheck and test.
+- **The driver already works on a copy.** Its data is a throwaway branch of the data repo, made from `main` and deleted on every exit.
+- **The kit already has a Stop hook.** When the tree is dirty, it runs the fast check and blocks the finish while that check fails. The cloud install hook runs only in the cloud and in `claude -w` worktrees, which is why the pre-push installer gets its own core hook.
+
+**From the docs and trial runs**
+- **Push safety.**
+  - `/ship` and `/steward` can't be started by Claude.
+  - `gh pr` is blocked in the cloud, and `gh api` REST works.
+  - The cloud's git proxy doesn't limit branches.
+  - Auto mode allows pushing to the default branch.
+  - The target's `main` can't be protected on GitHub Free (403).
+- **The auto-memory probes** were confounded. Headless sessions load this repo's auto memory, which held both answers. The target's auto memory holds none of the owner's PR preferences. Auto memory is per repo and doesn't travel to the cloud.
+- **The usage limit.** A cloud session stops at it and doesn't continue on its own. Scheduled tasks start a new session per run, and a cloud session can't create one. Scheduled tasks have no per-run turn or spend cap.
+- **Cloud hooks.**
+  - Repo hooks run in single-repo cloud sessions, but not in project threads.
+  - `CLAUDE_CODE_REMOTE_SESSION_ID` gives the link.
+  - Stop hooks fire at every turn end.
+- **`/code-review`.** Locally, any text after the effort level is the review target, so the brief can't be passed in as instructions. The docs don't say whether a PR-number target reads the PR's description.
+- **Skills.** A bundled `/verify` exists, and Claude can't start it. A project skill named `verify` replaces it, and `Skill(verify)` matches the project skill.
+- **Modes.**
+  - Auto mode is the default for interactive sessions (the docs confirm it for terminal and VS Code from 2.1.283).
+  - `-p` starts in Manual.
+- **Permissions.** `permissions.denyInsteadOfPrompting` denies calls that would wait on a prompt. It's set in user or managed settings.
+- **Notifications.** The Claude app's own notifications reached the owner's phone when a cloud session asked a question (the owner, 2026-12-03).
+
+**From the research checks (2026-12-03)**
+- **The article runs two review layers.**
+  - One review comes before the PR, and an AI review runs on every PR, "because each layer catches some problems and misses others".
+  - It also runs a security review on every PR.
+  - It posts a finding only once it's verified, and matches depth to risk.
+  - It measures the reviewer's noise.
+  - John Kim runs several reviewers that disagree.
+- **The verification post** warns that a second reviewer is often worse than tuning the main one. It also allows "delete the test and write down why", and says to start a new gate in observe mode.
+- **Best practices and the scheduled-tasks docs** say to limit branches with GitHub branch protection or rulesets, and to cap and watch unattended runs.
+- **The article and John Kim** send nits to formatters and static checks.
+- **The design guide** adds more:
+  - a SPEC.md for vague or big asks, built in a fresh session
+  - splitting diffs over about 1,000 lines
+  - verifying any claim under 90%
+  - one task per session
+  - explainers before changing a module
+  - an escaped-bugs log that feeds the checks
+  - `onFailure: block` on guard hooks
+  - the GitHub Action's cost settings
+- **pstack and gstack** back these pieces: the PR body as a short briefing, deleting a test as a person's call, one rerun for a flaky failure, and an evidence pointer for each decision.
