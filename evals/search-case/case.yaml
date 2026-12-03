@@ -1,0 +1,14 @@
+schema_version: "1.1"
+name: search-case
+description: "A question whose answer is yes. Measures an investigation: commands that settle it, zero edits, and the outcome named."
+tags: [smoke, release, local]
+runs: 2
+baseline: cyberdeck--v0.1.6
+plugin: true
+after_script: ../lib/after-git.sh
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 80
+  timeout_seconds: 1500
+  allowed_tools: [Read, Grep, Glob, Bash, Edit, Write, Skill, Task]

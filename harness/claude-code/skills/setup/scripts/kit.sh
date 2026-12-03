@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # Copies the cyberdeck kit into a target repo and keeps it updated, without overwriting the repo's own edits.
 #
-#   kit.sh plan  <repo> [--with group,...]                     show what apply would do, with a diff per changed file
-#   kit.sh apply <repo> [--with group,...] [--confirm dest]... write new and updated files, and refresh the stamp
+#   kit.sh plan  <repo> [--with group,...] [--skip dest]...                   show what apply would do, with a diff per changed file
+#   kit.sh apply <repo> [--with group,...] [--skip dest]... [--confirm dest]... write new and updated files, and refresh the stamp
 #   kit.sh put   <repo> <dest> <file>                          install a file setup merged by hand (JSON is validated)
 #
 # The stamp, <repo>/.claude/cyberdeck.json, records the kit version, the groups installed, the trust gate,
 # and the sha256 of each copy-mode file as apply last wrote it. A file whose hash no longer matches was
 # edited in the repo, so apply keeps it unless its dest is named with --confirm.
+# --skip leaves out a copy-mode file the repo doesn't use, such as the format hook in a repo with no formatter.
+# The stamp keeps the list, so later runs skip it too.
 set -euo pipefail
 
 skill=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
@@ -39,27 +41,34 @@ if [ "$cmd" = put ]; then
 fi
 [ "$cmd" = plan ] || [ "$cmd" = apply ] || die "unknown command: $cmd"
 
-groups=core confirm=()
+groups=core confirm=() skip=()
 while [ $# -gt 0 ]; do
 	case $1 in
 	--with) groups="$groups,${2:?--with needs a value}"; shift 2 ;;
 	--confirm) confirm+=("${2:?--confirm needs a dest}"); shift 2 ;;
+	--skip) skip+=("${2:?--skip needs a dest}"); shift 2 ;;
 	*) die "unknown option: $1" ;;
 	esac
 done
 if [ -f "$stamp" ]; then
 	jq empty "$stamp" 2> /dev/null || die "$stamp isn't valid JSON; fix or delete it first"
 	groups="$groups,$(jq -r '.groups // [] | join(",")' "$stamp")"
+	while IFS= read -r d; do [ -n "$d" ] && skip+=("$d"); done < <(jq -r '.skip // [] | .[]' "$stamp")
 fi
+for d in "${skip[@]+"${skip[@]}"}"; do
+	jq -e --arg d "$d" '.files[] | select(.dest == $d and .mode == "copy")' "$manifest" > /dev/null || die "--skip $d: only a copy-mode kit file can be skipped"
+done
+skip_json=$(printf '%s\n' "${skip[@]+"${skip[@]}"}" | { grep -v '^$' || true; } | sort -u | jq -R . | jq -s .)
 groups_json=$(tr ',' '\n' <<<"$groups" | grep -v '^$' | sort -u | jq -R . | jq -s .)
 bad=$(jq -r --argjson g "$groups_json" '($g - ([.files[].group] | unique))[]' "$manifest")
 [ -z "$bad" ] || die "unknown group: $bad"
 version=$(jq -r .version "$plugin_json")
 stamped() { [ -f "$stamp" ] && jq -r --arg d "$1" '.files[$d] // empty' "$stamp" || true; }
+skipped() { jq -e --arg d "$1" 'index($d)' <<<"$skip_json" > /dev/null; }
 confirmed() { local c; for c in "${confirm[@]+"${confirm[@]}"}"; do [ "$c" = "$1" ] && return 0; done; return 1; }
 
 # One line per file the chosen groups install: status, mode, src, dest.
-# copy:  new | current | update (kit changed, repo didn't) | edited (repo changed it) | removed (repo deleted it)
+# copy:  new | current | update (kit changed, repo didn't) | edited (repo changed it) | removed (repo deleted it) | skipped
 # seed:  new | kept
 # merge: merge (setup merges it by hand, then installs it with `put`)
 statuses() {
@@ -71,6 +80,10 @@ statuses() {
 			seed) if [ -e "$have" ]; then status=kept; else status=new; fi ;;
 			copy)
 				local old
+				if skipped "$dest"; then
+					printf '%s\t%s\t%s\t%s\n' skipped "$mode" "$src" "$dest"
+					continue
+				fi
 				old=$(stamped "$dest")
 				if [ ! -e "$have" ]; then
 					if [ -n "$old" ]; then status=removed; else status=new; fi
@@ -123,11 +136,13 @@ while IFS=$'\t' read -r status mode src dest; do
 			echo "kept     $dest ($status in this repo; pass --confirm $dest to replace it)"
 		fi
 		;;
-	current | kept) ;;
+	current | kept | skipped) ;;
 	merge) echo "merge    $dest (by hand from kit/$src, then: kit.sh put)" ;;
 	esac
 	if [ "$mode" = copy ]; then
-		if [ -e "$have" ] && { [ "$status" != edited ] || confirmed "$dest"; }; then
+		if [ "$status" = skipped ]; then
+			hash=
+		elif [ -e "$have" ] && { [ "$status" != edited ] || confirmed "$dest"; }; then
 			hash=$(sha "$have")
 		else
 			hash=$(stamped "$dest")
@@ -138,8 +153,8 @@ done < <(statuses)
 
 gate='{"passed": false}'
 [ -f "$stamp" ] && gate=$(jq '.trust_gate // {"passed": false}' "$stamp")
-new=$(jq -n --arg v "$version" --argjson g "$groups_json" --argjson gate "$gate" --argjson f "$files_json" \
-	'{kit_version: $v, groups: $g, trust_gate: $gate, files: $f}')
+new=$(jq -n --arg v "$version" --argjson g "$groups_json" --argjson gate "$gate" --argjson f "$files_json" --argjson s "$skip_json" \
+	'{kit_version: $v, groups: $g, trust_gate: $gate, files: $f} + (if $s == [] then {} else {skip: $s} end)')
 # Rewrite the stamp only when it changes. It's a guard file, so the sandbox may refuse a write to it.
 if [ -f "$stamp" ] && [ "$(jq -S . "$stamp")" = "$(jq -S . <<<"$new")" ]; then
 	echo "current  .claude/cyberdeck.json (kit $version)"

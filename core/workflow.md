@@ -8,7 +8,7 @@ The rules every cyberdeck skill follows. Each rule cites the Anthropic doc or po
 2. **Take the human out of the checking.** Machines do most of the reading. The human reads evidence and summaries, and reads diffs only where the tier asks for it.
 3. **Only then run more than one thing at a time** (see [Throughput](#throughput)).
 
-Verification loops are what make many parallel agents possible ([verification post][verify]). Review moved to machines, while undo was made cheap ([code-review post][review]). Unattended work (overnight runs, recurring routines) is not covered by this version.
+Verification loops are what make many parallel agents possible ([verification post][verify]). Review moved to machines, while undo was made cheap ([code-review post][review]). Unattended work (night runs, recurring routines) is not covered by this version.
 
 ## Risk tiers
 
@@ -37,14 +37,16 @@ State the goal and the limits, not every step ([skills post][skills]).
 
 ## The loop
 
-1. **Size it.** Pick the tier and the review depth before any code is written.
-2. **Brief it.** Write the five parts above.
-3. **Plan it when it isn't obvious.** Explore, then plan, then implement ([best practices][bp]). Use plan mode for anything non-trivial. Prototype open questions instead of arguing about them.
-4. **Run it.** One task per session, with `/clear` between tasks. After two failed corrections, `/clear` and start again with a better brief ([best practices][bp]).
-5. **Prove it.** Run the change: the repo's `verify` skill, then the done check. Report claim → evidence → confidence. A green build only proves it compiles. Never skip, sleep around, or retry a flaky test until it passes. Find the cause. After three fix rounds on the same failing check, stop and hand it to a human ([verification post][verify]).
-6. **Review it in a fresh context.** The agent that wrote the change doesn't grade it. Use `/code-review`, then `/simplify` on a diff over about 20 lines, plus `/security-review` on High work ([code-review post][review]). Cap review at three rounds, fix the class of bug and not just the line, and answer every finding with a fix or a reason ([shipping post][ship]).
-7. **Ship it.** Use `/ship`, or `/steward` for a PR that already exists. Merge-ready isn't launch-ready. Whoever lands a change owns it ([shipping post][ship]).
-8. **Learn from it.** A correction made twice becomes a check (see [the quality ladder](#quality-ladder)). An escaped bug goes in the escaped-bugs log, with the layer that should have caught it.
+A request in plain words runs the whole loop. The agent runs each step itself and stops only where step 2 says ([shipping post][ship]).
+
+1. **Size it.** Pick the tier and the review depth before any code is written. Run the test suite once, so failures already on the base branch are known.
+2. **Brief it, and stop first only when it's needed.** Write the five parts above. Stop before any edit on a High ask, a vague or big one, or when your reading of the ask differs from the owner's: give options and a recommendation. Everything else goes straight to work. A question ("is X true?") is an investigation: the commands that settle it, zero edits, and an answer of agrees, mismatch or couldn't establish.
+3. **Plan it when it isn't obvious.** Explore, then plan, then implement ([best practices][bp]). Prototype open questions instead of arguing about them. Split an ask that would come to more than about 1,000 lines.
+4. **Run it.** One task per session, on its own branch, never the default branch. After two failed corrections, `/clear` and start again with a better brief ([best practices][bp]).
+5. **Prove it.** Run the change: the repo's `verify` skill, then the done check. Report claim → evidence → confidence, and give a claim under 90% one more check. A green build only proves it compiles. Never skip, sleep around, or retry a flaky test until it passes. Find the cause. After three fix rounds on the same failing check, stop and hand it to a human. Deleting a test is the owner's call ([verification post][verify]).
+6. **Review it in two layers.** Layer 1 runs in the session, in a fresh context: `/simplify` on a diff over about 20 lines, then `/code-review`, plus `/security-review` when the change touches auth, secrets, network input, file paths or user data. Layer 2 runs on the PR, on every push, with its own security pass ([code-review post][review]). Both follow the repo's review rules: findings tagged Important, Nit or Pre-existing, at most three nits, a class of bug fixed whole, three rounds at most, and every finding answered ([shipping post][ship]).
+7. **Ship it.** Commit, push the task branch and open the PR. The PR is the report: the ask, the proof on the final commit, the risk, how to undo it, the decisions made and what waits on the owner. Wait for CI and layer 2 on the final commit, and fix only the PR's own failures. Merge-ready isn't launch-ready, and the owner merges and deploys ([shipping post][ship]).
+8. **Learn from it.** Every correction and escaped bug gets a row in the escaped-bugs log, with the layer that should have caught it. A correction made twice becomes a check (see [the quality ladder](#quality-ladder)).
 
 ## Quality ladder
 

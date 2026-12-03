@@ -14,6 +14,8 @@ If that's `weekly`, skip to [Weekly](#weekly). Otherwise, start at step 1.
 
 The log is `docs/escaped-bugs.md`. If it's missing, create it with the three tables that `/cyberdeck:setup` seeds: Escaped bugs, Corrections seen once, and Corrections turned into checks.
 
+Every miss during real work gets its row, not only the ones the owner brings here. When the owner corrects you mid-task, or a bug turns up that got past every check, add the row in that session, with the layer that should have caught it and what you didn't have in front of you. Then this skill decides the check.
+
 ## 1. Name the miss
 
 Write one sentence saying what the agent did wrong, and point to one real example: a `file:line`, a commit, or a quote from the session. If you can't point to an example, ask for one.

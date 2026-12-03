@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Installs the cyberdeck push guard (pre-push.sh, next to this file) as a repo's git pre-push hook.
+#   As a SessionStart hook, with no argument: installs it in the project's repo, in every session (local, worktree, cloud).
+#   By hand: push-guard.sh <repo folder>. Run it once in another repo's clone before pushing a task branch there.
+# It never replaces a pre-push hook the repo already has. Then the kit's Bash hook refuses every git push from that repo.
+set -uo pipefail
+
+if [ $# -eq 0 ]; then
+	cat > /dev/null
+	repo=${CLAUDE_PROJECT_DIR:-.}
+else
+	repo=$1
+fi
+src=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/pre-push.sh
+hooks=$(git -C "$repo" rev-parse --path-format=absolute --git-path hooks 2> /dev/null) || {
+	echo "push-guard: $repo isn't a git checkout, so there's nothing to guard."
+	exit 0
+}
+dest=$hooks/pre-push
+if [ -e "$dest" ] && ! cmp -s "$src" "$dest" && ! grep -q '^# cyberdeck push guard' "$dest"; then
+	echo "push-guard: $dest is the repo's own pre-push hook, so it was left alone. Until it's the kit's, the kit's Bash hook refuses git push from this repo. Ask the owner."
+	exit 0
+fi
+if cmp -s "$src" "$dest" 2> /dev/null; then
+	[ $# -eq 0 ] || echo "push-guard: already installed in $repo."
+	exit 0
+fi
+mkdir -p "$hooks" && cp "$src" "$dest" && chmod +x "$dest" || {
+	echo "push-guard: couldn't write $dest, so git push from this repo stays refused."
+	exit 0
+}
+echo "push-guard: installed in $repo. Pushes from it may go only to its current task branch."
+exit 0

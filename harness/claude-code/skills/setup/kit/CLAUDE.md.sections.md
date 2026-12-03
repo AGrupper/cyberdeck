@@ -3,6 +3,7 @@ cyberdeck kit: the sections setup merges into the repo's CLAUDE.md.
 Replace every __PLACEHOLDER__ with a real value, and run each command once to confirm it works.
 Delete a line whose command the repo doesn't have. Keep the repo's own sections.
 Write only what an agent can't learn by reading the repo. The whole file stays under 200 lines.
+When a decision in this file changes, rewrite or delete the line. Don't mark it superseded: git keeps the history.
 Claude Code strips HTML comments like this one before Claude reads the file, so they cost nothing.
 -->
 
@@ -11,23 +12,40 @@ Claude Code strips HTML comments like this one before Claude reads the file, so 
 - Install: `__INSTALL__`
 - Start the app: `__START__`
 - Test: `__TEST__`
+- One test: `.claude/hooks/proof.sh __ONE_TEST__ <name>` (it fails when no test ran, so a mistyped name can't pass)
 - Typecheck: `__TYPECHECK__`
 - Lint: `__LINT__`
 - Format one file: `__FORMAT__ <file>` (a hook runs this after every edit)
+
+## How a request goes
+
+A request in plain words runs this whole loop. Run each step yourself, without asking whether to: stop only where step 2 says.
+
+1. **Size it.** Read the code it touches. Write a short brief: the tier and why, and a done check that can fail (`/cyberdeck:brief` writes one). Run `__TEST__` once before the first edit, so failures already on the base branch are known.
+2. **Stop first only on** a High ask, a vague or big one, or when your reading of the ask differs from the owner's. Make no edit. Give the options and your recommendation, then wait. For a vague or big ask, first write a draft `SPEC.md` (requirements, non-goals, how to verify, open questions), then ask about the open questions. It's built in a fresh session from the agreed `SPEC.md`. One that would come to more than about 1,000 lines is split. Every other ask goes straight to work.
+3. **Branch.** Work on a task branch (`git switch -c <short-name>`) or in the worktree you're in, never on the default branch.
+4. **Build, then prove it** as "Verifying a change" says.
+5. **Review it** as "Review rules" says: `/simplify` when the diff is over about 20 lines, then `/code-review`. Run `/security-review` too when the diff touches auth, secrets, network input, file paths or user data, whatever the tier.
+6. **Ship it.** Commit, `git push origin HEAD`, and open the PR with `gh pr create`, filling the repo's template (see "The PR is the report"). Post the `/code-review` report as a PR comment. Rerun the proof on the final commit and quote its last line, `commit <sha> clean`, in the PR body.
+7. **Wait for CI and the PR review on the final commit** (`gh pr checks --watch`). Fix only the PR's own failures, within the round cap. A failure outside the PR's changes gets one rerun: a test that fails and then passes is named as flaky under "Waiting for you". A failure already on the base branch gets one line. Then hand back the PR link, or name what's red under "Waiting for you". Suggest a new session for the next request.
+
+- **A question** ("is X true?", "does it do Y?") is an investigation. Run the commands that settle it and make no edit. End with the outcome, "agrees", "mismatch" or "couldn't establish", and the evidence.
+- **A change in another repo** (a clone outside this one): make a task branch there, run `.claude/hooks/push-guard.sh <clone folder>` once, then push that branch and open a PR in that repo. Never push its default branch.
+- **On a walk-away task in the cloud,** stopping means asking in the session: the Claude app tells the owner. `gh pr` is blocked there, so open the PR with `gh api repos/<owner>/<repo>/pulls`.
 
 ## Verifying a change
 
 A change is done when its check ran in this session after the last edit and passed. A clean compile isn't proof.
 
 1. For a change a user could see, run the verify skill (`/verify`) and exercise the changed flow, including one bad input.
-2. Run `__TEST__` after the last edit.
+2. Run `.claude/hooks/proof.sh __TEST__` after the last commit. Its last line, `commit <sha> clean`, is the evidence the PR quotes.
 3. Report the result as a table, with real command output as the evidence:
 
 | Claim | Evidence | Confidence |
 |---|---|---|
 
-- Never skip, sleep around or retry a flaky test until it passes. Find the cause, or delete the test and write down why.
-- After three fix rounds on the same failing check, stop and ask the owner.
+- A claim under 90% confidence gets one more check before the PR.
+- Never skip, sleep around or retry a test until it passes. Find the cause. After three fix rounds on the same failing check, stop. You may propose deleting the test, with the reason under "Waiting for you". A PR that removes or skips a test stays red until the owner adds the `tests-removed-ok` label.
 - A Stop hook runs `__TYPECHECK__` and keeps you from finishing while it fails.
 
 ## Risk tiers
@@ -35,16 +53,33 @@ A change is done when its check ran in this session after the last edit and pass
 The change sets the tier, not who wrote it. A change that touches a High path is High, however small it is.
 
 - **High paths:** __HIGH_PATHS__
-- **Trivial** (a typo, a rename, a one-line config change): make the change, then check the diff.
-- **Well-scoped** (a clear bug, or a feature with an obvious shape): brief it with a done check that can fail, build it, verify it, then `/code-review`. Add `/simplify` when the diff is over about 20 lines.
-- **Vague or big**: interview the owner, write `SPEC.md`, and build it in a fresh session.
-- **High**: everything above, plus `/security-review`, a staging run, and the owner reads it line by line.
+- **Trivial** (a typo, a rename, a one-line config change): make the change, check the diff, and ship it.
+- **Well-scoped** (a clear bug, or a feature with an obvious shape): the whole loop above.
+- **Vague or big**: stop first with a draft `SPEC.md` and its open questions, then build it in a fresh session.
+- **High**: stop first. Then the whole loop, plus `/security-review` and a deeper `/code-review` level, a staging run listed under "Waiting for you", and the owner reads it line by line.
 
 ## Review rules
 
-- Review in a fresh context. The session that wrote a change doesn't grade it.
-- Run `/code-review` on every change that isn't trivial. Run `/simplify` after it when the diff is over about 20 lines. Add `/security-review` on High.
-- Skip style. Formatting and lint belong in hooks and CI. Answer every finding with a fix or a reason. Stop after three rounds.
+Both review layers follow these: `/code-review` in the session, and the review on the PR.
+
+- Tag each finding **Important** (a bug, a security hole, or the change not doing what was asked), **Nit**, or **Pre-existing** (a problem the change didn't add).
+- Skip style, and anything CI or lint enforces.
+- At most 3 nits, one line each. Nits are never fixed.
+- Report a class of bug once, with every place it occurs.
+- Start with the count. Say plainly "Nothing to fix." when there's no Important finding.
+- Re-check each finding with file:line evidence before reporting it.
+- Fix an Important finding for its whole class, rerun the proof, then re-review only the new commits, with the earlier findings in hand. Repeat none.
+- Pre-existing findings go in their own list in the PR, not into this change.
+- Three rounds at most, across both layers. After the third, hand back with a rethink of the approach.
+- Record each finding's answer in the PR: fixed, wrong, intentional or ignored.
+
+## The PR is the report
+
+Fill the repo's PR template in plain words, in under about 40 lines. Use code names only where they help the owner decide. No summary tables: the proof's claim, evidence and confidence table is the one table. Each review's full report goes in a PR comment, not the body. A High PR says "High: read line by line" under Risk, with a short explainer of the touched module as it was before the change.
+
+## Learning from misses
+
+When the owner corrects you, or a bug gets past every check, add a row to `docs/escaped-bugs.md`: which layer should have caught it, and what you didn't have in front of you. `/cyberdeck:learn` turns it into a check.
 
 ## Protected paths
 

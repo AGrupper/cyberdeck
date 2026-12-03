@@ -1,0 +1,29 @@
+diff --git a/src/app.ts b/src/app.ts
+index 87ca43a..4058374 100644
+--- a/src/app.ts
++++ b/src/app.ts
+@@ -28,6 +28,7 @@ function parseInput(value: unknown, partial: boolean): Partial<NoteInput> | stri
+   if (title !== undefined && (typeof title !== "string" || title.trim() === "")) {
+     return "title must be a non-empty string";
+   }
++  if (typeof title === "string" && title.length > 120) return "title must be at most 120 characters";
+   if (body !== undefined && typeof body !== "string") return "body must be a string";
+   if (!partial && (title === undefined || body === undefined)) return "title and body are required";
+   const input: Partial<NoteInput> = {};
+diff --git a/test/notes.test.ts b/test/notes.test.ts
+index fb89211..42c4f3d 100644
+--- a/test/notes.test.ts
++++ b/test/notes.test.ts
+@@ -62,3 +62,12 @@ test("deleted notes are gone", async () => {
+   const res = await fetch(`${base}/notes/${note.id}`);
+   assert.equal(res.status, 404);
+ });
++
++test("titles over 120 characters are refused", async () => {
++  const res = await fetch(`${base}/notes`, {
++    method: "POST",
++    headers: auth,
++    body: JSON.stringify({ title: "x".repeat(121), body: "b" }),
++  });
++  assert.equal(res.status, 400);
++});

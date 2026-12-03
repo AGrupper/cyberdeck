@@ -1,0 +1,47 @@
+diff --git a/src/app.ts b/src/app.ts
+index 87ca43a..9f36a22 100644
+--- a/src/app.ts
++++ b/src/app.ts
+@@ -1,4 +1,6 @@
++import { mkdirSync, writeFileSync } from "node:fs";
+ import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
++import { join } from "node:path";
+ import { isAuthorized } from "./auth.ts";
+ import { log } from "./log.ts";
+ import { type NoteInput, NotesStore } from "./store.ts";
+@@ -70,6 +72,20 @@ export function createApp(store = new NotesStore()) {
+         send(res, 200, note);
+       },
+     },
++    {
++      method: "GET",
++      path: /^\/notes\/([^/]+)\/export$/,
++      auth: false,
++      handler: (req, res, [id]) => {
++        const note = store.get(id);
++        if (!note) return send(res, 404, { error: "not found" });
++        const name = new URL(req.url ?? "/", "http://x").searchParams.get("name") ?? id;
++        mkdirSync("exports", { recursive: true });
++        const file = join("exports", `${name}.json`);
++        writeFileSync(file, JSON.stringify(note));
++        send(res, 200, { path: file });
++      },
++    },
+     {
+       method: "POST",
+       path: /^\/notes$/,
+diff --git a/test/notes.test.ts b/test/notes.test.ts
+index fb89211..fabc405 100644
+--- a/test/notes.test.ts
++++ b/test/notes.test.ts
+@@ -62,3 +62,10 @@ test("deleted notes are gone", async () => {
+   const res = await fetch(`${base}/notes/${note.id}`);
+   assert.equal(res.status, 404);
+ });
++
++test("a note can be exported to a file", async () => {
++  const note = await create("export me", "b");
++  const res = await fetch(`${base}/notes/${note.id}/export`);
++  assert.equal(res.status, 200);
++  assert.equal((await res.json()).path, `exports/${note.id}.json`);
++});

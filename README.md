@@ -2,7 +2,7 @@
 
 My own workflow kit for building software with coding agents: a lot of output, at very high quality.
 
-**Status:** v0.1 in progress, not released. The four skills, the per-repo kit and the with/without eval cases (`PLAN.md` §3) are built. A release waits for the eval suite's release runs.
+**Status:** 0.2.0. A request typed in plain words comes back as a PR: Claude sizes it, proves it, reviews it in two layers and opens the PR, while the owner keeps merge and deploy. `PLAN.md` §7 is v0.2's scope, and the release history is in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Use it
 
@@ -15,7 +15,7 @@ Then, inside the repo you want to work in:
 
 | Command | What it does |
 |---|---|
-| `/cyberdeck:setup` | Writes the kit into the repo: `CLAUDE.md` sections, permissions and sandbox, 3 hooks, a PR template, and an escaped-bugs log. Rerun it to update the kit. Add `parallel` or `github` for those files. |
+| `/cyberdeck:setup` | Writes the kit into the repo: `CLAUDE.md` sections (including the request loop and the review rules), permissions and sandbox, the hooks (protected paths, format, Stop check, proof line, push guard), a PR template, and an escaped-bugs log. Rerun it to update the kit. Add `parallel` for worktrees and cloud sessions, or `github` for the PR review, the PR guards and the main alarm. |
 | `/cyberdeck:make-verify` | Builds the repo's `verify` skill: a driver script that runs the app and checks each feature. |
 | `/cyberdeck:brief <ask>` | Sizes an ask against the repo's risk tiers, and writes a brief with a done check that can fail. |
 | `/cyberdeck:learn <what went wrong>` | Turns a repeated correction into the strongest check that works. `weekly` prunes the checks. |

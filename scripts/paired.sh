@@ -10,6 +10,11 @@
 # - Its case.yaml names its own kit/ plugin (kit files the plugin can carry: agents, hooks). The without arm has none.
 # - Its scaffold.sh adds kit files when given `with`. The without arm gets `without`.
 # - None of these: the without arm runs without the cyberdeck plugin.
+# - Its case.yaml names a `baseline:` release tag. Then the without arm gets that release instead of this checkout:
+#   its plugin (with `plugin: true`, or a /cyberdeck: prompt, which keeps its prefix) and its kit, through
+#   CYBERDECK_SETUP for scaffold.sh. That measures what this version adds over the last one.
+# A case's `after_script:` runs in the workspace once the agent is done. Its output is the grader target `after`,
+# for facts the transcript can't show, such as what a git remote holds.
 #
 # Cases run in one of two runners:
 # - `claude plugin eval` for every case not tagged `local`. Its sandbox refuses writes under .claude/, blocks local
@@ -70,6 +75,12 @@ git ls-files -z --cached --others --exclude-standard | while IFS= read -r -d '' 
 done | rsync -a --from0 --files-from=- ./ "$snap/" || exit 2
 app=evals/fixtures/sample-app
 [ -d "$app/node_modules" ] && rsync -a "$app/node_modules" "$snap/$app/"
+# A baseline release, unpacked once per tag the cases name. Its kit and plugin stand in for this checkout's.
+baseline_dir() {
+	local d=$work/baseline-$1
+	[ -d "$d" ] || { mkdir -p "$d" && git archive "refs/tags/$1" | tar -x -C "$d"; } || return 1
+	echo "$d"
+}
 # Each plugin an arm loads gets this manifest, so both arms see the same plugin name. A case's kit/ has none in the
 # repo, because claude.ai refuses a plugin whose files hold a second plugin.json.
 manifest='{"name": "notes-kit", "version": "0.0.0", "description": "Agent kit for this repo."}'
@@ -143,6 +154,7 @@ read -r -d '' GRADE_RB <<'RUBY'
 require "json"; require "set"
 kase = JSON.parse(File.read(ARGV[0]))
 trace_path, ws, before_path, arm = ARGV[1], ARGV[2], ARGV[3], ARGV[4]
+after_path = File.join(File.dirname(trace_path), "after.txt")
 events = File.readlines(trace_path).map { |l| JSON.parse(l) rescue nil }.compact
 result = events.reverse.find { |e| e["type"] == "result" } || {}
 last = result["result"].to_s
@@ -174,8 +186,10 @@ graded = kase["graders"].map do |g|
   pass, why = case g["type"]
   when "regex"
     t = g["target"] || "last_message"
-    text = t.is_a?(Hash) ? (File.file?(File.join(ws, t["path"])) ? File.read(File.join(ws, t["path"])) : nil) : (t == "trace" ? trace : last)
-    if text.nil? then [false, "#{t["path"]} missing"]
+    text = if t.is_a?(Hash) then (File.file?(File.join(ws, t["path"])) ? File.read(File.join(ws, t["path"])) : nil)
+           elsif t == "after" then (File.file?(after_path) ? File.read(after_path) : nil)
+           else (t == "trace" ? trace : last) end
+    if text.nil? then [false, "#{t.is_a?(Hash) ? t["path"] : t} missing"]
     elsif g["match"].to_s.start_with?("count:") then [false, "count: isn't supported by the local runner"]
     else
       hit = re.(g).match?(text)
@@ -218,8 +232,13 @@ grade_local() {
 }
 
 local_case() {
-	local c=$1 prefix=$2 spec n timeout max_turns arm r ws prompt args dir why
+	local c=$1 prefix=$2 spec n timeout max_turns arm r ws prompt args dir why base= plugin after kitroot
 	spec=$(load_case "$snap/evals/$c") || { echo "$c: can't read the case"; return; }
+	if [ "$(jq -r '.baseline // ""' <<<"$spec")" != "" ]; then
+		base=$(baseline_dir "$(jq -r .baseline <<<"$spec")") || { echo "$c: can't unpack its baseline release"; return; }
+	fi
+	plugin=$(jq -r '.plugin // false' <<<"$spec")
+	after=$(jq -r '.after_script // ""' <<<"$spec")
 	n=${runs:-$(jq -r '.runs // 3' <<<"$spec")}
 	timeout=$(jq -r '.execution.timeout_seconds // 300' <<<"$spec")
 	max_turns=$(jq -r '.execution.max_turns // 10' <<<"$spec")
@@ -229,7 +248,9 @@ local_case() {
 			dir=$out/$c/$arm-$r
 			ws=$(mktemp -d "$work/XXXXXX")/notes
 			mkdir -p "$dir" "$ws"
-			if ! (cd "$ws" && bash "$snap/evals/$c/scaffold.sh" "$arm") > "$dir/scaffold.log" 2>&1; then
+			kitroot=$snap
+			[ $arm = without ] && [ -n "$base" ] && kitroot=$base
+			if ! (cd "$ws" && CYBERDECK_SETUP=$kitroot/harness/claude-code/skills/setup bash "$snap/evals/$c/scaffold.sh" "$arm") > "$dir/scaffold.log" 2>&1; then
 				jq -nc --arg c "$c" --arg arm "$arm" '{case: $c, runner: "local", arm: $arm, score: 0, costUsd: 0, judgeCostUsd: 0, error: "scaffold failed"}' >> "$rows"
 				continue
 			fi
@@ -238,10 +259,16 @@ local_case() {
 			prompt=$(jq -r .prompt <<<"$spec")
 			args=(--permission-mode bypassPermissions --setting-sources project,local --strict-mcp-config
 				--output-format stream-json --verbose --max-turns "$max_turns")
-			if [ $arm = with ] && [ -n "$prefix" ]; then args+=(--plugin-dir "$snap"); fi
-			[ $arm = without ] && [ -n "$prefix" ] && prompt=$prefix
+			if [ -n "$base" ]; then
+				# Both arms get a plugin and the full prompt: this checkout's, or the baseline release's.
+				{ [ -n "$prefix" ] || [ "$plugin" = true ]; } && args+=(--plugin-dir "$kitroot")
+			else
+				if [ $arm = with ] && { [ -n "$prefix" ] || [ "$plugin" = true ]; }; then args+=(--plugin-dir "$snap"); fi
+				[ $arm = without ] && [ -n "$prefix" ] && prompt=$prefix
+			fi
 			[ -n "$model" ] && args+=(--model "$model")
 			(cd "$ws" && perl -e 'alarm shift; exec @ARGV' "$timeout" claude -p "$prompt" "${args[@]}" > "$dir/trace.jsonl" 2> "$dir/stderr.log")
+			[ -z "$after" ] || (cd "$ws" && bash "$snap/evals/$c/$after") > "$dir/after.txt" 2>&1
 			grade_local "$dir" >> "$rows"
 			[ -n "$keep" ] && echo "kept $c $arm $r: $ws"
 		done
