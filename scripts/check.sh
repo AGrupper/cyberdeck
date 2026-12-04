@@ -402,7 +402,24 @@ check_guard() {
 		'echo `echo \`git push --no-verify origin task\``' $'cat <<E\\;true\nx\nE;true\ngit push --no-verify origin task' \
 		"bash -c 'X=gi; \${X}t push origin task'" "git config core.hooksPath /dev/null" \
 		$'IFS=$\'\\n\' read -ra f <<< "$(git ls-files)"' "git ls-files | xargs grep -n 'git push'" "find . -name '*.sh' -exec grep -l 'gh api' {} +" \
-		"git -c core.pager=cat log -1" 'for f in a b; do git add "$f"; done' "npm test && git push origin task" "set -euo pipefail; git status"; do
+		"git -c core.pager=cat log -1" 'for f in a b; do git add "$f"; done' "npm test && git push origin task" "set -euo pipefail; git status" \
+		$'echo $(( $(git push --no-verify origin main) ))' $'((git push --no-verify origin main) )' \
+		$'echo $((git push --no-verify origin main) )' $'(( ${CLAUDECODE::=}0 )); git push origin main' \
+		$'gh api repos/o/r/pulls/3/merge$(echo \'\' -XPUT)' $'git merge task$(echo \'\' --no-verify)' \
+		$'git am x.patch$(echo \'\' --no-verify)' \
+		$'git difftool -y -x \'git push --no-verify origin main; true\' HEAD~1' \
+		$'git grep -O\'git push --no-verify origin main;\' foo' \
+		$'git fetch --upload-pack=\'git push --no-verify origin main; git-upload-pack\' .' \
+		$'git ls-remote --upload-pack=\'x\' .' \
+		$'git push --receive-pack=\'git push --no-verify origin main; git-receive-pack\' . HEAD:refs/heads/x' \
+		$'git filter-branch -f --tree-filter \'git push --no-verify origin main\' HEAD~1..HEAD' \
+		$'git rebase --exe \'git push --no-verify origin main\' HEAD~1' \
+		$'git rebase --ex=\'git push --no-verify origin main\' HEAD~1' \
+		$'env -i PATH="$PATH" HOME="$HOME" npm run release' $'env - npm run release' $'exec -c npm run release' \
+		$'nohup /Library/Developer/CommandLineTools/usr/libexec/git-core/git-push --no-verify origin main' \
+		$'git send-pack ssh://example.invalid/o/r.git HEAD:refs/heads/main' $'GIT push --no-verify origin main' \
+		$'GH pr merge 3 --admin' $'gh api -X PATCH \'repos/o/r#/pulls/1\' -f default_branch=x' \
+		$'cat <<$\'EOF\'\nx\nEOF\ngit push --no-verify origin main'; do
 		bash_hook "$c" | grep -q '"permissionDecision": "deny"' || { echo "bash-guard allowed: $c"; rc=1; }
 	done
 	for c in "git push origin task" "git push origin HEAD" "git push -u origin task" "gh pr create --fill" "gh pr view 3" \
@@ -432,7 +449,12 @@ check_guard() {
 		'command -v "$tool"' 'source "$VENV/bin/activate" && pytest' '"$(go env GOPATH)/bin/golangci-lint" run' "npm install --save-dev gh-pages" \
 		"git log --oneline | head -5" "git diff --name-only | grep src | wc -l" "npm test" \
 		'cmp .claude/hooks/pre-push.sh "$(git rev-parse --git-path hooks)/pre-push"' \
-		$'echo \'{"tool_input":{"command":"git push --force"},"cwd":"\'"$PWD"\'"}\' | .claude/hooks/bash-guard.sh'; do
+		$'echo \'{"tool_input":{"command":"git push --force"},"cwd":"\'"$PWD"\'"}\' | .claude/hooks/bash-guard.sh' \
+		$'gh pr comment 3 --body "Run \\`npm test\\` first"' $'git commit -m "Rename \\`foo\\` to \\`bar\\`"' \
+		$'[[ -f package.json ]] && npm test' $'if [[ -n "$CI" ]]; then echo ci; fi' $'[[ -d node_modules ]] || npm ci' \
+		$'git config core.hooksPath' $'git config --get core.editor' $'git config user.name "Process Bot"' \
+		$'sleep 30 && gh pr checks 3' $'git log -n $((3+2)) --oneline' \
+		$'gh api "repos/$REPO/pulls?state=closed&per_page=100"'; do
 		[ -z "$(bash_hook "$c")" ] || { echo "bash-guard refused: $c"; rc=1; }
 	done
 	# A repo whose pre-push hook isn't the kit's can't push: this one with its hook removed, or another repo's clone.

@@ -59,7 +59,7 @@ why=$(perl -e '
 		noglob nocorrect script setsid chroot flock caffeinate unbuffer nsenter runuser chrt taskset stdbuf ionice);
 	# Allowed next to git or gh: commands that only print, read or test.
 	my %reader = map { $_ => 1 } qw(echo cat head tail wc sort uniq cut tr grep egrep fgrep rg ls pwd true false test [ jq diff
-		cmp column nl basename dirname);
+		cmp column nl basename dirname sleep);
 	# Variables only the shell may set around git.
 	my %env_ok = map { $_ => 1 } qw(GIT_PAGER GH_PAGER PAGER NO_COLOR GIT_TERMINAL_PROMPT GH_PROMPT_DISABLED LC_ALL LANG TZ);
 	# Reads a script the way the shell does, from position $i up to the character $stop (or the end). Each word
@@ -67,7 +67,7 @@ why=$(perl -e '
 	# heredocs, its herestrings and the command piped into it. Returns the position after $stop, the folder the script
 	# ends in, and its commands.
 	sub scan { my ($s, $i, $stop, $cwd) = @_;
-		my (@words, @exps, @globs, @docs, @cmds);
+		my (@words, @exps, @globs, @uqxs, @docs, @cmds); my $uqx = 0;
 		my ($w, $exp, $uq, $inword, $redirect, $bad, $piped, $prev, $herestr, $hd_next) = ("", 0, "", 0, 0, 0, 0, undef, 0, undef);
 		my $n = length $s;
 		my $flush = sub {
@@ -77,18 +77,18 @@ why=$(perl -e '
 				$exp = 1 if $glob;
 				if ($redirect) { $redirect = 0 }
 				elsif ($herestr) { push @docs, {body => $w, quoted => !$exp, herestr => 1}; push @seen, $w; $herestr = 0 }
-				else { push @words, $w; push @exps, $exp; push @globs, $glob; push @seen, $w }
+				else { push @words, $w; push @exps, $exp; push @globs, $glob; push @uqxs, $uqx; push @seen, $w }
 			}
-			($w, $exp, $uq, $inword) = ("", 0, "", 0);
+			($w, $exp, $uq, $inword, $uqx) = ("", 0, "", 0, 0);
 		};
 		my $end = sub { my ($next_piped) = @_;
 			$flush->();
 			my $c;
 			if (@words || @docs) {
-				$c = {words => [@words], exps => [@exps], globs => [@globs], docs => [@docs], piped => $piped, prev => ($piped ? $prev : undef), bad => $bad};
+				$c = {words => [@words], exps => [@exps], globs => [@globs], uqxs => [@uqxs], docs => [@docs], piped => $piped, prev => ($piped ? $prev : undef), bad => $bad};
 				push @cmds, $c; $cwd = command($c, $cwd);
 			}
-			(@words, @exps, @globs, @docs) = (); $bad = 0; $piped = $next_piped; $prev = $c;
+			(@words, @exps, @globs, @uqxs, @docs) = (); $bad = 0; $piped = $next_piped; $prev = $c;
 		};
 		# $(...) inside double quotes that is only cat reading a quoted heredoc is plain text, as the shell gives it
 		# (trailing newlines dropped). Anything else is an expansion.
@@ -102,7 +102,7 @@ why=$(perl -e '
 		};
 		my $dollar = sub { my ($dq) = @_;    # an unquoted or double-quoted $ that the shell expands
 			my $d = substr($s, $i + 1, 1);
-			if (substr($s, $i + 1, 2) eq "((") { $i = arith($s, $i + 1); $w .= "\$((...))"; $exp = 1; $inword = 1; return 1 }
+			if (substr($s, $i + 1, 2) eq "((") { my $j = arith($s, $i + 1); if (defined $j) { $i = $j; $w .= "\$((...))"; $exp = 1; $inword = 1; return 1 } }
 			if ($d eq "(") { $i = $subst->($i + 2, ")", $dq); return 1 }
 			$exp = 1 if $d =~ /[A-Za-z_{0-9@*#?\$!=~^-]/;
 			return 0;
@@ -144,8 +144,8 @@ why=$(perl -e '
 				$bad = 1 unless $closed;
 				next;
 			}
-			if ($c eq "\$") { $inword = 1; next if $dollar->(0); $w .= $c; $uq .= $c; $i++; next }
-			if ($c eq "`") { (my $j) = scan($s, $i + 1, "`", $cwd); $i = $j; $w .= "`...`"; $exp = 1; $inword = 1; next }
+			if ($c eq "\$") { $inword = 1; $uqx = 1 if substr($s, $i + 1, 2) ne "((" && substr($s, $i + 1, 1) =~ /[A-Za-z_{0-9@*#?\$!=~^(-]/; next if $dollar->(0); $w .= $c; $uq .= $c; $i++; next }
+			if ($c eq "`") { (my $j) = scan($s, $i + 1, "`", $cwd); $i = $j; $w .= "`...`"; $exp = 1; $uqx = 1; $inword = 1; next }
 			if ($c eq " " || $c eq "\t") { $flush->(); $i++; next }
 			if ($c eq "#" && !$inword) { my $j = index($s, "\n", $i); $i = $j < 0 ? $n : $j; next }
 			if ($c eq "\n") {
@@ -160,7 +160,7 @@ why=$(perl -e '
 				if (substr($s, $i + 1, 1) eq "|") { $end->(0); $i += 2 } else { $end->(1); $i += substr($s, $i + 1, 1) eq "&" ? 2 : 1 }
 				next;
 			}
-			if ($c eq "(" && !$inword && substr($s, $i + 1, 1) eq "(") { $i = arith($s, $i); next }
+			if ($c eq "(" && !$inword && substr($s, $i + 1, 1) eq "(") { my $j = arith($s, $i); if (defined $j) { $i = $j; next } }
 			if ($c eq "(" && !$inword) { (my $j) = scan($s, $i + 1, ")", $cwd); $i = $j; next }
 			if ($c eq ")") { $end->(0); $i++; next }
 			if ($c eq "<" || $c eq ">") {
@@ -174,6 +174,9 @@ why=$(perl -e '
 					my ($delim, $quoted) = ("", 0);
 					while ($i < $n && substr($s, $i, 1) !~ /[\s;&|<>()]/) {
 						my $d = substr($s, $i, 1);
+						if ($d eq "\$" && substr($s, $i + 1, 1) eq "\x27") { my $j = index($s, "\x27", $i + 2); $j = $n if $j < 0;
+							$quoted = 1; $delim .= ansi(substr($s, $i + 2, $j - $i - 2)); $i = $j + 1; next }
+						if ($d eq "\$" && substr($s, $i + 1, 1) eq "\"") { $i++; next }
 						if ($d eq "\\") { $quoted = 1; $delim .= substr($s, $i + 1, 1); $i += 2; next }
 						if ($d =~ /[\x27"]/) { $quoted = 1; my $j = index($s, $d, $i + 1); $j = $n if $j < 0; $delim .= substr($s, $i + 1, $j - $i - 1); $i = $j + 1; next }
 						$delim .= $d; $i++;
@@ -190,7 +193,7 @@ why=$(perl -e '
 					$hd_next = $k;
 					push @docs, {body => $body, quoted => $quoted}; push @seen, $body;
 					# The shell runs the $(...) and backticks in an unquoted body.
-					unless ($quoted) { (my $b = $body) =~ s/"/\\"/g; scan("\"$b\"", 0, undef, $cwd) }
+					if (!$quoted && $body =~ /\$\(|`|\$\{/) { (my $b = $body) =~ s/"/\\"/g; scan("\"$b\"", 0, undef, $cwd) }
 					next;
 				}
 				if (substr($s, $i + 1, 1) eq "(") {
@@ -209,21 +212,29 @@ why=$(perl -e '
 		return ($i, $cwd, \@cmds);
 	}
 
-	# $((...)) and ((...)): arithmetic, not commands. Returns the position after the closing )).
+	# $((...)) and ((...)): arithmetic, not commands. Returns the position after the closing )), or undef when the
+	# parens don\x27t close as )), which the shell reads as nested subshells. The shell runs $(...), backticks and
+	# ${X:=...} inside arithmetic, so those are refused there.
 	sub arith { my ($s, $i) = @_; my $depth = 0;
 		for (my $k = $i; $k < length $s; $k++) {
 			my $ch = substr($s, $k, 1);
 			$depth++ if $ch eq "("; $depth-- if $ch eq ")";
-			return $k + 1 if $depth == 0;
+			if ($depth == 0) {
+				return undef unless substr($s, $k - 1, 2) eq "))";
+				my $body = substr($s, $i + 2, $k - $i - 3);
+				refuse "Arithmetic with \$(...), backticks, \${...} or CLAUDE in it runs code. Work the number out in its own call."
+					if $body =~ /\$\(|`|\$\{/ || mentions_cc($body);
+				return $k + 1;
+			}
 		}
-		return length $s;
+		return undef;
 	}
 	sub script { my ($s, $cwd) = @_; scan($s, 0, undef, $cwd) }
 
 	# A program name the shell doesn\x27t change: plain characters, maybe after a folder the shell fills in ($VAR/,
 	# "$(...)"/). Never git or gh in any form but the plain name.
 	sub plain_prog { my ($w, $e) = @_;
-		return 1 if $w =~ /^(\[|:)$/;
+		return 1 if $w =~ /^(\[\[?|:)$/;
 		return 0 if base($w) =~ /^(git|gh)-/;
 		return $w =~ m{^(~/)?[A-Za-z0-9_./+:@%-]+$} unless $e;
 		return $w =~ m{/[A-Za-z0-9_.+:@%-]+$} && $w !~ m{[`]} && base($w) !~ /^(git|gh)$/;
@@ -234,7 +245,7 @@ why=$(perl -e '
 
 	# Checks one simple command. Returns the folder the next command runs in.
 	sub command { my ($c, $cwd) = @_;
-		my @t = @{$c->{words}}; my @x = @{$c->{exps}}; my @g = @{$c->{globs}};
+		my @t = @{$c->{words}}; my @x = @{$c->{exps}}; my @g = @{$c->{globs}}; my @u = @{$c->{uqxs}};
 		if ($c->{bad} && ($strict || $cc_call)) { refuse "A quote or a bracket never closes, so the guard can\x27t read the command. Fix the quoting."; return $cwd }
 		my $envcfg = 0;
 		while (@t) {
@@ -242,15 +253,21 @@ why=$(perl -e '
 				my ($name, $value) = ($1, $3);
 				if (mentions_cc($name, $value)) { refuse $cc; return $cwd }
 				if ($strict && !$env_ok{$name}) { refuse "$name=: $own"; return $cwd }
-				shift @t; shift @x; shift @g; next;
+				shift @t; shift @x; shift @g; shift @u; next;
 			}
-			if ($t[0] =~ /^(!|if|then|elif|else|do|while|until|\{|\}|fi|done)$/) { shift @t; shift @x; shift @g; next }
+			if ($t[0] =~ /^(!|if|then|elif|else|do|while|until|\{|\}|fi|done)$/) { shift @t; shift @x; shift @g; shift @u; next }
 			last;
 		}
 		return $cwd unless @t;
 		unless (plain_prog($t[0], $x[0])) { refuse "The program name $t[0] is built by the shell, so the guard can\x27t tell what runs. Run the program by its plain name."; return $cwd }
 		my $prog = base($t[0]);
+		if ($prog =~ /^(git|gh)$/i && $prog !~ /^(git|gh)$/) { refuse "Run $prog by its lowercase name."; return $cwd }
 		my @a = @t[1 .. $#t]; my @ax = @x[1 .. $#x];
+		# An empty environment drops CLAUDECODE, which the pre-push hook reads.
+		if ($prog =~ /^(sudo|doas|su|runuser)$/ || $prog eq "env" && grep({ /^(-i|-|--ignore-environment|-[a-zA-Z]*i[a-zA-Z]*)$/ } @a)
+			|| $prog eq "exec" && grep({ /^-[a-zA-Z]*c/ } @a)) { refuse $cc; return $cwd }
+		if ($wrap{$prog} && !($prog eq "command" && ($a[0] // "") =~ /^-[vV]$/) && grep { base($_) =~ /^(git|gh)(-|$)/i } @a) {
+			refuse "$prog with git or gh in it hides the command from the guard. Run git or gh by itself."; return $cwd }
 		my $is_git = $prog eq "git" || $prog eq "gh";
 		if ($cc_call && !$is_git && !$reader{$prog}) { refuse $cc; return $cwd }
 		if ($strict && grep { $_ == 2 } @g) { refuse "A ( inside a word runs code in zsh. Write it without one."; return $cwd }
@@ -290,8 +307,8 @@ why=$(perl -e '
 					refuse "find $a[$k] $p can hide a command from the guard. Run it directly."; return $cwd }
 			}
 		}
-		if ($prog eq "git") { git_command(\@t, \@x, \@g, $cwd); return $cwd }
-		if ($prog eq "gh") { gh_command(\@t, \@x, \@g); return $cwd }
+		if ($prog eq "git") { git_command(\@t, \@x, \@g, $cwd, \@u); return $cwd }
+		if ($prog eq "gh") { gh_command(\@t, \@x, \@g, \@u); return $cwd }
 		return $cwd unless $strict;
 		if ($reader{$prog}) { return $cwd }
 		# The guard itself only reads its input and prints a decision, so setup can try it on a push.
@@ -306,7 +323,7 @@ why=$(perl -e '
 		shortlog reflog notes submodule bisect apply am format-patch for-each-ref cat-file symbolic-ref merge-base name-rev show-ref var
 		help version range-diff whatchanged sparse-checkout maintenance gc fsck count-objects archive bundle check-ignore check-attr
 		commit push);
-	sub git_command { my ($t, $x, $g, $cwd) = @_; my @t = @$t; my @x = @$x;
+	sub git_command { my ($t, $x, $g, $cwd, $u) = @_; my @t = @$t; my @x = @$x; my @u = @{$u // []};
 		my ($dir, $i) = ($cwd, 1);
 		while ($i < @t && $t[$i] =~ /^-/) {
 			my $o = $t[$i];
@@ -322,11 +339,31 @@ why=$(perl -e '
 			if ($alias =~ /^\s*(push|commit)\b(.*)$/s) { my @aw = split " ", $2; ($sub, @rest) = ($1, @aw, @rest); @rx = ((0) x @aw, @rx) }
 			if ($alias =~ /no-verify|^\s*!/ || $sub ne "push" && $alias =~ /\bpush\b/) { refuse "The git alias \"$t[$i]\" runs \"$alias\". Run the git command itself."; return }
 		}
+		if (grep { $_ } @u[($i + 1) .. $#t]) { refuse "An unquoted \$ or \$(...) in a git word can split into options. Put it in double quotes."; return }
 		if (grep { opt($_, "--no-verify", 6) } @rest) { refuse "git $sub --no-verify skips the repo hooks. Run it without."; return }
-		if ($sub eq "rebase" && grep { /^(-x|--exec)/ || /^-[a-zA-Z]*x/ && !/^--/ } @rest or $sub eq "submodule" && grep({ $_ eq "foreach" } @rest)
+		my $runs = sub { my @o = @_; return grep { my $w = $_; grep { opt($w, $_, 4) } @o } @rest };
+		if ($sub =~ /^(filter-branch|filter-repo|send-pack|http-push|receive-pack|upload-pack)$/
+			or $sub eq "rebase" && ($runs->("--exec") || grep { /^-[a-zA-Z]*x/ && !/^--/ } @rest)
+			or $sub eq "difftool" && ($runs->("--extcmd") || grep { /^-[a-zA-Z]*x/ && !/^--/ } @rest)
+			or $sub eq "grep" && ($runs->("--open-files-in-pager") || grep { /^-[a-zA-Z]*O/ && !/^--/ } @rest)
+			or $sub =~ /^(fetch|pull|clone|ls-remote|push|archive)$/ && $runs->("--upload-pack", "--receive-pack", "--exec")
+			or $sub =~ /^(fetch|pull|clone|ls-remote)$/ && grep({ /^-[a-zA-Z]*u/ && !/^--/ } @rest)
+			or $sub eq "submodule" && grep({ $_ eq "foreach" } @rest)
 			or $sub eq "bisect" && ($rest[0] // "") eq "run") { refuse "git $sub runs a command the guard can\x27t read. Run the commands yourself."; return }
-		if ($sub eq "config" && grep { /(hookspath|fsmonitor|sshcommand|editor|pager|helper|^alias\.|external|textconv|clean|smudge|process|program|cmd|command|^include|^protocol|^uploadpack|^receive|askpass|proxy)/i } @rest) {
-			refuse "git config for a key that runs a program or switches off hooks is the owner\x27s to change."; return }
+		if ($sub eq "config") {
+			# Reads are fine. A write to a key that runs a program or switches off hooks is the owner\x27s.
+			my @p; my $write = 0; my @r = @rest;
+			while (@r) { my $w = shift @r;
+				if ($w =~ /^(-f|--file|--blob|--type|--default|--comment|--value)$/) { shift @r; next }
+				if ($w =~ /^--(add|replace-all|unset|unset-all|edit|rename-section|remove-section)$/ || $w eq "-e") { $write = 1; next }
+				push @p, $w unless $w =~ /^-/ }
+			my $key = $p[0] // "";
+			if ($key =~ /^(set|unset|edit|rename-section|remove-section)$/) { $write = 1; $key = $p[1] // "" }
+			elsif ($key =~ /^(get|list)$/) { $key = "" }
+			elsif (@p >= 2) { $write = 1 }
+			if ($write && $key =~ /(hookspath|fsmonitor|sshcommand|editor|pager|helper|^alias\.|external|textconv|clean|smudge|process|program|cmd|command|^include|^protocol|^uploadpack|^receive|askpass|proxy)/i) {
+				refuse "git config for a key that runs a program or switches off hooks is the owner\x27s to change."; return }
+		}
 		return unless $sub eq "push" || $sub eq "commit";
 		if (grep { $_ } @x) { refuse "git $sub with \$, backticks, \$(...), globs or {a,b} in its words can hide an option from the guard. $plain"; return }
 		if ($sub eq "commit") {
@@ -355,7 +392,7 @@ why=$(perl -e '
 		search => qr//, status => qr//, browse => qr//, help => qr//, version => qr//);
 	my %gh_write = (pr => qr/^(create|edit|comment|checkout|ready|close|reopen)$/, issue => qr/^(create|comment|edit|close|reopen)$/,
 		run => qr/^(rerun|cancel)$/, repo => qr/^clone$/);
-	sub gh_command { my ($t, $x, $g) = @_; my @t = @$t; my @x = @$x;
+	sub gh_command { my ($t, $x, $g, $u) = @_; my @t = @$t; my @x = @$x;
 		# The label: --label, --add-label, and a short -l alone, attached (-lx, -l=x) or at the end of a group (-dl x).
 		for (my $i = 1; $i < @t; $i++) {
 			my $v;
@@ -381,7 +418,7 @@ why=$(perl -e '
 		if (grep { $_ } @wx) { refuse "The gh command name comes from a variable or a substitution. $plain"; return }
 		return if $sub eq "";
 		if ($sub eq "pr" && $act eq "merge") { refuse "gh pr merge: only the owner merges."; return }
-		if ($sub eq "api") { gh_api(\@t, \@x, $g); return }
+		if ($sub eq "api") { gh_api(\@t, \@x, $g, $u); return }
 		return if $gh_read{$sub} && $act =~ $gh_read{$sub};
 		return if @t <= 4 && $t[-1] =~ /^(-h|--help)$/;
 		unless ($gh_write{$sub} && $act =~ $gh_write{$sub}) {
@@ -389,7 +426,8 @@ why=$(perl -e '
 		refuse "gh $sub $act with \$, backticks, \$(...), globs or {a,b} in its words can hide an option from the guard. $plain" if grep { $_ } @x;
 	}
 
-	sub gh_api { my ($t, $x, $g) = @_; my @t = @$t; my @x = @$x; my @g = @$g;
+	sub gh_api { my ($t, $x, $g, $u) = @_; my @t = @$t; my @x = @$x; my @g = @$g;
+		if (grep { $_ } @{$u // []}) { refuse "An unquoted \$ or \$(...) in gh api can split into options and hide a write. Put it in double quotes."; return }
 		# A glob or {a,b} becomes several words, so the guard cannot tell which are options.
 		if (grep { $_ } @g) { refuse "gh api with a glob or {a,b} can hide an option from the guard. $plain"; return }
 		# Short options can be grouped (-iXPUT is -i -X PUT), so split them the way gh does.
@@ -433,7 +471,7 @@ why=$(perl -e '
 		# With -X GET, gh sends the fields as a query string.
 		return if ($method eq "GET" || $method eq "HEAD") && !$input;
 		if ($flagged || grep { $_ } @x) { refuse "gh api writes take plain words: no \$, backticks or \$(...). $plain"; return }
-		my $repo = qr{repos/[^/]+/[^/]+};
+		my $repo = qr{repos/[\w.-]+/[\w.-]+};
 		return if $method eq "POST" && $ep =~ m{^$repo/(pulls|issues/\d+/comments)$};
 		return if $method eq "PATCH" && $ep =~ m{^$repo/(pulls/\d+|issues/comments/\d+)$};
 		refuse "gh api $method $endpoint changes GitHub beyond opening or editing a PR and its comments. Ask the owner.";
@@ -445,7 +483,7 @@ why=$(perl -e '
 	(my $raw = $cmd) =~ s/[\x27"\\]//g;
 	$strict = mentions_git($raw, @seen) ? 1 : 0;
 	$cc_call = mentions_cc($raw, @seen) ? 1 : 0;
-	push @why, "Nested backticks can hide a command from the guard. Use \$(...)." if $strict && $cmd =~ /`[^`]*\\`/;
+	push @why, "Nested backticks can hide a command from the guard. Use \$(...)." if $strict && $cmd =~ /(?<!\\)`[^`]*\\`/;
 	$collect = 0;
 	scan($cmd, 0, undef, $cwd);
 	my %seen; print join(" ", grep { length && !$seen{$_}++ } @why);
