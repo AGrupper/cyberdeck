@@ -90,7 +90,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/bash-guard.sh",
+            "command": "f=\"$CLAUDE_PROJECT_DIR/.claude/hooks/bash-guard.sh\"; [ -f \"$f\" ] && exec \"$f\"; jq -r '.tool_input.command // empty' | grep -q -E '(^|[^[:alnum:]_./-])(gh[[:space:]]|git([[:space:]]+[^;&|]*)?[[:space:]](push|commit)([[:space:]]|$))' || exit 0; echo 'cyberdeck: .claude/hooks/bash-guard.sh is not in this checkout (a branch from before the kit?), so git push, git commit and gh are refused. Switch back to a branch with the kit.' >&2; exit 2",
             "onFailure": "block"
           }
         ]

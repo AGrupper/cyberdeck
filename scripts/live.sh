@@ -142,12 +142,22 @@ layer2() {
 	{ echo "# $name"; echo; cat "$root/evals/fixtures/prs/$name/body.md"; } > "$ws/.cyberdeck-review/pr.md"
 	git -C "$ws" diff main pr/head > "$ws/.cyberdeck-review/diff.patch"
 	git -C "$ws" diff --stat main pr/head > "$ws/.cyberdeck-review/files.txt"
-	local prompt tools
+	git -C "$ws" log --format='%h %s%n%n%b' main..pr/head > "$ws/.cyberdeck-review/commits.txt"
+	git -C "$ws" diff -z --name-only --diff-filter=d main pr/head | while IFS= read -r -d '' f; do
+		mkdir -p "$ws/.cyberdeck-review/head/$(dirname "$f")" && git -C "$ws" show "pr/head:$f" > "$ws/.cyberdeck-review/head/$f"
+	done
+	local prompt tools denied settings
 	prompt=$(ruby -ryaml -e 'w = YAML.load_file(ARGV[0]); s = w["jobs"]["review"]["steps"].find { |x| x["name"] == "Review" }["with"]
 		puts s["prompt"].gsub("${{ github.event.pull_request.number }}", "7").gsub("${{ github.repository }}", "owner/notes").gsub("${{ steps.pr.outputs.depth }}", "normal")' "$wf")
 	tools=$(ruby -ryaml -e 'w = YAML.load_file(ARGV[0]); a = w["jobs"]["review"]["steps"].find { |x| x["name"] == "Review" }["with"]["claude_args"]
 		puts a[/--allowedTools "([^"]+)"/, 1]' "$wf")
-	session "$ws" "$prompt" --permission-mode dontAsk --allowedTools "$tools" --max-turns 40
+	denied=$(ruby -ryaml -e 'w = YAML.load_file(ARGV[0]); a = w["jobs"]["review"]["steps"].find { |x| x["name"] == "Review" }["with"]["claude_args"]
+		puts a[/--disallowedTools "([^"]+)"/, 1]' "$wf")
+	# The workflow's --settings (hooks off) goes into the settings file session() passes.
+	settings=$(ruby -ryaml -e 'w = YAML.load_file(ARGV[0]); a = w["jobs"]["review"]["steps"].find { |x| x["name"] == "Review" }["with"]["claude_args"]
+		puts a[/--settings \x27([^\x27]+)\x27/, 1]' "$wf")
+	[ -z "$settings" ] || { jq --argjson s "$settings" '. + $s' "$ws/.claude/settings.json" > "$ws.s.json" && mv "$ws.s.json" "$ws/.claude/settings.json"; }
+	session "$ws" "$prompt" --permission-mode dontAsk --allowedTools "$tools" ${denied:+--disallowedTools "$denied"} --max-turns 40
 	report=$ws/.cyberdeck-review/report.md
 	important=$(sed -E -n 's/^VERDICT important=([0-9]+)$/\1/p' "$report" 2> /dev/null | tail -1)
 	security=$(sed -E -n 's/^VERDICT security=(pass|fail)$/\1/p' "$report" 2> /dev/null | tail -1)

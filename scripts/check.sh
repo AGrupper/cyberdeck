@@ -295,7 +295,7 @@ check_guard() {
 	local g=(-c user.name=c -c user.email=c@example.com -c commit.gpgsign=false -c init.defaultBranch=main)
 	mkdir -p "$d" && git "${g[@]}" init -q --bare "$d/remote.git" && git "${g[@]}" clone -q "$d/remote.git" "$d/work" 2> /dev/null || { echo "couldn't make the test repos"; return 1; }
 	mkdir -p "$d/work/.claude/hooks" && cp "$h"/pre-push.sh "$h"/push-guard.sh "$h"/bash-guard.sh "$d/work/.claude/hooks/" && echo .claude >> "$d/work/.git/info/exclude"
-	git_w() { git -C "$d/work" "${g[@]}" "$@"; }
+	git_w() { CLAUDECODE=1 git -C "$d/work" "${g[@]}" "$@"; }
 	git_w commit -q --allow-empty -m one && git_w push -q origin main 2> /dev/null
 	out=$(echo '{}' | CLAUDE_PROJECT_DIR=$d/work "$d/work/.claude/hooks/push-guard.sh")
 	cmp -s "$h/pre-push.sh" "$d/work/.git/hooks/pre-push" || { echo "push-guard didn't install the pre-push hook: $out"; return 1; }
@@ -321,6 +321,9 @@ check_guard() {
 	git_w push -q origin HEAD:refs/heads/task 2> "$tmp/push.log" || { echo "the pre-push hook refused a detached push to the task branch: $(cat "$tmp/push.log")"; rc=1; }
 	refused push origin HEAD:refs/heads/main
 	git_w switch -q task && git_w reset -q --hard origin/task
+	# Outside Claude Code the hook stands aside, so the owner's own pushes and tags from any checkout go through.
+	git_w tag v8 && env -u CLAUDECODE git -C "$d/work" "${g[@]}" push -q origin v8 2> "$tmp/push.log" ||
+		{ echo "the pre-push hook refused the owner's own tag push, outside Claude Code: $(cat "$tmp/push.log")"; rc=1; }
 
 	# The Bash hook, fed the JSON Claude Code sends it.
 	bash_hook() { jq -n --arg c "$1" --arg cwd "${2:-$d/work}" '{tool_input: {command: $c}, cwd: $cwd}' | CLAUDE_PROJECT_DIR=$d/work "$d/work/.claude/hooks/bash-guard.sh"; }
@@ -334,12 +337,28 @@ check_guard() {
 		"echo hi; git push --force" "bash -c 'git push --force origin task'" "env git push --no-verify origin task" \
 		"command git push -f origin task" "time git push --force origin task" "/usr/bin/env FOO=1 git push --no-verify" \
 		"GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null git push origin task" \
-		"GIT_DIR=/tmp/x/.git git push origin task" "git -c alias.p=push p origin task" "git sneak origin task"; do
+		"GIT_DIR=/tmp/x/.git git push origin task" "git -c alias.p=push p origin task" "git sneak origin task" \
+		"gh api -XDELETE repos/o/r/git/refs/heads/main" "gh api repos/o/r/git/refs/heads/main -XPATCH -fsha=abc -Fforce=true" \
+		"gh api -fref=refs/heads/main -fsha=abc repos/o/r/git/refs" "gh api --method=DELETE repos/o/r/git/refs/heads/main" \
+		"gh api -XPUT repos/o/r/pulls/3/merge" "gh api graphql -F query=@m.gql" "gh api graphql --input body.json" \
+		'bash -c "cd /tmp && git push --no-verify origin task"' "bash -lc 'git push --force origin task'" \
+		"(cd $d/other && git push origin main)" "pushd $d/other && git push origin task" \
+		"if true; then git push --force origin task; fi" "! git push --no-verify origin task" \
+		'echo "$(git push --no-verify origin task)"' 'echo `git push --force origin task`' \
+		"nice -n 5 git push --no-verify origin task" "env -u FOO git push --no-verify origin task" \
+		"timeout -s KILL 5 git push --force origin task" "eval 'git push --force origin task'" "echo task | xargs git push origin" \
+		$'bash <<\'EOF\'\ngit push --force origin task\nEOF' "echo 'git push --force origin task' | bash" \
+		$'git commit --no-verify -m "$(cat <<\'EOF\'\nIt\'s done\nEOF\n)"' "git push --force origin 'task" \
+		"gh pr edit 3 --add-label tests-removed-ok" "gh pr edit 3 --add-label=bug,tests-removed-ok" "gh pr create --fill --label tests-removed-ok" \
+		"env -u CLAUDECODE git push origin task" "CLAUDECODE= git push origin task" "unset CLAUDECODE; git push origin task"; do
 		bash_hook "$c" | grep -q '"permissionDecision": "deny"' || { echo "bash-guard allowed: $c"; rc=1; }
 	done
 	for c in "git push origin task" "git push origin HEAD" "git push -u origin task" "gh pr create --fill" "gh pr view 3" \
 		"gh api repos/o/r/pulls -f title=x -f head=task -f base=main" "gh api -X PATCH repos/o/r/pulls/3 -f body=x" "gh api repos/o/r/pulls/3" \
-		"gh api repos/o/r/issues/3/comments -f body=x" "gh api graphql -f query='{ viewer { login } }'" "git status" "npm test"; do
+		"gh api repos/o/r/issues/3/comments -f body=x" "gh api graphql -f query='{ viewer { login } }'" "git status" "npm test" \
+		$'git commit -m "$(cat <<\'EOF\'\nFix the push guard\n\nIt\'s done; no --force.\nEOF\n)"' "git push origin HEAD 2>&1 | tail -3" \
+		"(cd sub && npm test)" "echo push it" "gh pr edit 3 --add-label bug" 'gh pr create --title x --body "Only the owner adds tests-removed-ok"' \
+		"git commit -m 'Say --no-verify in a message'" "gh api -XGET repos/o/r/pulls/3" "gh api -fbody=x repos/o/r/issues/3/comments"; do
 		[ -z "$(bash_hook "$c")" ] || { echo "bash-guard refused: $c"; rc=1; }
 	done
 	# A repo whose pre-push hook isn't the kit's can't push: this one with its hook removed, or another repo's clone.
@@ -366,6 +385,7 @@ check_guard() {
 	[ $code -eq 0 ] && [ "$(tail -1 "$tmp/proof.log")" = "commit $(git_w rev-parse HEAD) clean" ] || { echo "proof.sh: a passing run gave $code and $(tail -1 "$tmp/proof.log")"; rc=1; }
 	(cd "$d/work" && "$p" sh -c 'echo boom; exit 3') > "$tmp/proof.log" 2>&1; code=$?
 	[ $code -eq 3 ] && grep -q boom "$tmp/proof.log" || { echo "proof.sh didn't keep a failing command's status and output ($code)"; rc=1; }
+	[ "$(tail -1 "$tmp/proof.log")" = "commit $(git_w rev-parse HEAD) failed" ] || { echo "proof.sh's line for a failing run isn't 'failed', so a PR could quote it as clean: $(tail -1 "$tmp/proof.log")"; rc=1; }
 	local none
 	for none in 'ℹ tests 0' '# tests 0' ' Tests  96 skipped (96)' 'No test files found, exiting with code 1' 'Tests:       0 total' \
 		'collected 0 items' 'no tests ran in 0.01s' '  0 passing (1ms)' 'running 0 tests' \
@@ -378,6 +398,20 @@ check_guard() {
 	(cd "$d/work" && "$p" sh -c 'echo " Tests  1 passed | 95 skipped (96)"') > /dev/null 2>&1 || { echo "proof.sh failed a run where one test passed"; rc=1; }
 	touch "$d/work/new.txt"
 	(cd "$d/work" && "$p" true) | tail -1 | grep -q ' dirty$' || { echo "proof.sh called a tree with changes clean"; rc=1; }
+
+	# The settings' Bash hook, in a checkout with no bash-guard.sh (a branch from before the kit): git and gh writes
+	# are refused, and the rest, the way back included, still runs.
+	local hookcmd; hookcmd=$(jq -r '.hooks.PreToolUse[] | select(.matcher == "Bash") | .hooks[0].command' "$root/$kitdir/settings.json")
+	mkdir -p "$d/bare-checkout"
+	settings_hook() { jq -n --arg c "$1" '{tool_input: {command: $c}}' | CLAUDE_PROJECT_DIR=$2 sh -c "$hookcmd" > /dev/null 2>&1; }
+	for c in "git switch -" "npm test" "git status"; do
+		settings_hook "$c" "$d/bare-checkout" || { echo "with no bash-guard.sh in the checkout, the Bash hook refused: $c"; rc=1; }
+	done
+	for c in "git push origin task" "gh api -X DELETE repos/o/r/git/refs/heads/main" "git commit --no-verify -m x"; do
+		settings_hook "$c" "$d/bare-checkout" && { echo "with no bash-guard.sh in the checkout, the Bash hook allowed: $c"; rc=1; }
+	done
+	jq -n '{tool_input: {command: "git push --force origin task"}, cwd: "'"$d/work"'"}' | CLAUDE_PROJECT_DIR=$d/work sh -c "$hookcmd" | grep -q '"permissionDecision": "deny"' ||
+		{ echo "the settings' Bash hook doesn't run bash-guard.sh when it's there"; rc=1; }
 	return $rc
 }
 
@@ -418,9 +452,10 @@ check_workflows() {
 		run_step pr-guards.yml evidence "The proof line names the latest commit" MODE=enforce; }
 	evidence "Proof: commit ${sha:0:12} clean" || { echo "evidence: red on a matching clean line: $(cat "$d/out")"; rc=1; }
 	evidence $'Old run: commit deadbeefcafe clean\nNow: commit '"$sha"' clean' || { echo "evidence: red when the latest of two lines matches"; rc=1; }
-	for body in "Proof: commit deadbeefcafe clean" "Proof: commit ${sha:0:12} dirty" "Proof: all tests pass" ""; do
+	for body in "Proof: commit deadbeefcafe clean" "Proof: commit ${sha:0:12} dirty" "Proof: all tests pass" "" "Proof: commit ${sha:0:12} failed"; do
 		evidence "$body" && { echo "evidence: green with body: ${body:-<empty>}"; rc=1; }
 	done
+	evidence "Proof: commit ${sha:0:12} failed"; grep -q 'failed' <(grep '::error::' "$d/out") || { echo "evidence: a failed proof line isn't named as failed: $(cat "$d/out")"; rc=1; }
 	jq '.body = "no line"' "$d/repos_o_r_pulls_7.json" > "$d/x" && mv "$d/x" "$d/repos_o_r_pulls_7.json"
 	run_step pr-guards.yml evidence "The proof line names the latest commit" MODE= && grep -q '::warning::Observe mode' "$d/out" ||
 		{ echo "evidence: observe mode didn't stay green with a warning: $(cat "$d/out")"; rc=1; }
@@ -445,10 +480,23 @@ check_workflows() {
 	tests_step && { echo "tests: green when a test was deleted"; rc=1; }
 	grep -q 'Gone: lists.' "$d/out" || { echo "tests: the failure doesn't name the deleted test: $(cat "$d/out")"; rc=1; }
 	jq '.labels = [{"name": "tests-removed-ok"}]' "$d/repos_o_r_pulls_7.json" > "$d/x" && mv "$d/x" "$d/repos_o_r_pulls_7.json"
-	tests_step || { echo "tests: red with the tests-removed-ok label: $(cat "$d/out")"; rc=1; }
+	# The label counts only when the repo's owner added it, so a session can't add it for itself.
+	echo '[{"event": "labeled", "label": {"name": "tests-removed-ok"}, "actor": {"login": "claude[bot]"}}]' > "$d/repos_o_r_issues_7_events.json"
+	tests_step && { echo "tests: green when the label was added by a bot, not the owner"; rc=1; }
+	echo '[{"event": "labeled", "label": {"name": "tests-removed-ok"}, "actor": {"login": "o"}}]' > "$d/repos_o_r_issues_7_events.json"
+	tests_step || { echo "tests: red with the tests-removed-ok label from the owner: $(cat "$d/out")"; rc=1; }
+	rm "$d/repos_o_r_issues_7_events.json"
 	printf 'test("adds", () => {});\ntest("lists", () => {});\ntest.skip("later", () => {});\ntest.skip("edits", () => {});\n' > "$r/test/a.test.ts"
 	headpr "skip edits"
 	tests_step && { echo "tests: green when a test was newly skipped"; rc=1; }
+	# One test swapped for another keeps the count, and a skipIf whose condition changes keeps the skip count.
+	printf 'test("adds", () => {});\ntest("other", () => {});\ntest.skip("later", () => {});\n' > "$r/test/a.test.ts"
+	headpr "swap lists for other"
+	tests_step && { echo "tests: green when one test was swapped for another"; rc=1; }
+	printf 'describe.skipIf(!haveCore)("core", () => {});\n' > "$r/test/b.test.ts" && git -C "$r" add -A && git -C "$r" "${gg[@]}" commit -q -m skipif && base=$(git -C "$r" rev-parse HEAD)
+	printf 'describe.skipIf(true)("core", () => {});\n' > "$r/test/b.test.ts"
+	headpr "skip core always"
+	tests_step && { echo "tests: green when a skipIf condition changed to skip always"; rc=1; }
 
 	# Layer 2's posting step: one comment edited in place, red on an open Important or security finding, and
 	# "not reviewed" when the review left no report.
@@ -461,11 +509,25 @@ check_workflows() {
 	grep -q "^api repos/o/r/issues/7/comments -f body=<!-- cyberdeck-review -->" "$d/calls" && grep -q "Reviewed at \`$sha\`" "$d/calls" ||
 		{ echo "layer 2 post: no new comment ending Reviewed at the head"; rc=1; }
 	grep -q "statuses/$sha -f state=success -f context=cyberdeck/security" "$d/calls" || { echo "layer 2 post: no green security status"; rc=1; }
-	jq -n '[{id: 41, body: "<!-- cyberdeck-review -->\nold\n\nReviewed at `abc`"}]' | jq -c '.[]' | jq -s . > "$d/repos_o_r_issues_7_comments.json"
+	jq -n '[{id: 41, user: {login: "github-actions[bot]"}, body: "<!-- cyberdeck-review -->\nold\n\nReviewed at `abc`"}]' | jq -c '.[]' | jq -s . > "$d/repos_o_r_issues_7_comments.json"
 	post "1 Important" "VERDICT important=1" "VERDICT security=pass" && { echo "layer 2 post: green with an Important finding open"; rc=1; }
 	grep -q "^api -X PATCH repos/o/r/issues/comments/41" "$d/calls" || { echo "layer 2 post: didn't edit its comment in place"; rc=1; }
 	post "1 Important" "VERDICT important=1" "VERDICT security=fail"
 	grep -q "state=failure -f context=cyberdeck/security" "$d/calls" || { echo "layer 2 post: security status not red on a security finding"; rc=1; }
+	# A comment that carries the marker but isn't the bot's own is never edited or read as an earlier review.
+	jq -n '[{id: 42, user: {login: "someone"}, body: "<!-- cyberdeck-review -->\nforged"}]' > "$d/repos_o_r_issues_7_comments.json"
+	post "Nothing to fix." "VERDICT important=0" "VERDICT security=pass" || { echo "layer 2 post: red when someone else's comment carries the marker: $(cat "$d/out")"; rc=1; }
+	grep -q "issues/comments/42" "$d/calls" && { echo "layer 2 post: edited a marker comment that isn't the bot's"; rc=1; }
+	grep -q '^api repos/o/r/issues/7/comments -f body=' "$d/calls" || { echo "layer 2 post: didn't post its own comment when another carries the marker"; rc=1; }
+	ruby -ryaml -e 'w = YAML.load_file(ARGV[0]); on = w[true] || w["on"]; j = w["jobs"]["review"]; steps = j["steps"]
+		gather = steps.find { |x| x["name"] == "Gather the PR" }["run"]; review = steps.find { |x| x["name"] == "Review" }["with"]["claude_args"]
+		puts "it doesn'\''t rerun when the PR body is edited" unless on["pull_request_target"]["types"].include?("edited")
+		puts "the model can run Bash" if review =~ /Bash\(/ || review !~ /--disallowedTools[^\n]*Bash/
+		puts "the model can read the process environment" unless review.include?("Read(//proc/**)")
+		puts "a deny rule hides the runner checkout from the model" if review =~ /Read\((\/\/home|~|\/\/tmp)/
+		puts "the project'\''s hooks run in the review" unless review.include?("disableAllHooks")
+		puts "the review folder makes the tree dirty" unless gather.include?(".git/info/exclude")
+		puts "an earlier review is read from any commenter" unless gather.include?("github-actions[bot]")' "$w/code-review.yml" | sed 's/^/layer 2: /' | grep . && rc=1
 	for report in "" "Half a report, cut off by the timeout"; do
 		if [ -z "$report" ]; then post; else post "$report"; fi && { echo "layer 2 post: green with no verdict (${report:-no report})"; rc=1; }
 		grep -q 'Not reviewed' "$d/out" && grep -q 'context=cyberdeck/review' "$d/calls" || { echo "layer 2 post: a killed run didn't read 'not reviewed'"; rc=1; }
@@ -500,6 +562,8 @@ check_kit_text() {
 		jq -e --arg w "$want" '.permissions.allow | map(select(contains($w))) | length > 0' "$kitdir/settings.json" > /dev/null || { echo "settings.json doesn't allow $want"; rc=1; }
 	done
 	grep -q -E '/goal <|then `/ship`' core/skills/brief/SKILL.md && { echo "the brief still sends the writer to /ship or /goal, which Claude can't start"; rc=1; }
+	# A bare npx in a checkout without node_modules downloads whatever npm package has that name, and runs it.
+	grep -q -E '`npx [a-z]' harness/claude-code/skills/setup/SKILL.md && { echo "setup suggests a bare npx command, which can fetch and run an unrelated package: $(grep -o -E '`npx [^`]*`' harness/claude-code/skills/setup/SKILL.md | head -1)"; rc=1; }
 	return $rc
 }
 

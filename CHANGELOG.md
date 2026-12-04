@@ -5,6 +5,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-04
+
+Fixes from the review of the first repo's 0.2.0 PR. Rerun `/cyberdeck:setup` to pick it up: `kit.sh apply` updates the hooks and workflows, and the Bash hook's command in `.claude/settings.json` is merged by hand.
+
+- The Bash guard reads a command the way the shell does: quotes, heredocs, `$(...)`, backticks, subshells, `bash -lc`, `eval`, and `env`, `nice` or `timeout` with their options. It used to let these through: `gh api -XDELETE` and other flags with their value attached, a GraphQL mutation read from a file, a push inside `bash -c "..."` or `(cd other && ...)`, and a commit message heredoc around `--no-verify`. It now refuses `xargs` and a pipe into a shell when they'd run git or gh, a command with an unclosed quote that runs git or gh, the owner-only `tests-removed-ok` label, and any change to `CLAUDECODE`.
+- The pre-push hook acts only inside Claude Code. It sits in the git folder every checkout shares, so it refused the owner's own tag pushes and pushes from `main`.
+- `proof.sh` prints `commit <sha> failed` when the tests fail, and the evidence guard names that line as failed. It used to print `clean`, so a failing run could be quoted as proof.
+- The test guard fails when a test is gone by name (one swapped for another kept the count), or when a skip line is new or changed (a `skipIf` whose condition changes). The `tests-removed-ok` label counts only when the repo's owner added it.
+- The PR review reruns when the PR's text is edited. Its model gets no Bash: the PR's files and commits are written out ahead of time, and it can't read `/proc` or other system folders. The project's hooks are off in the review, its folder stays out of git, and it reads and edits only its own comment.
+- With `bash-guard.sh` missing from the checkout (a branch from before the kit), the Bash hook refuses only git push, git commit and gh, so the session can still switch back.
+- Setup writes `npx --no-install` in hook commands. A bare `npx` in a checkout without `node_modules` downloads whatever package has that name, and runs it.
 - The PR template and the kit's CLAUDE.md say that "Decisions I made" holds choices already made, with no questions. Questions go under "Waiting for you".
 
 ## [0.2.0] - 2026-12-04
