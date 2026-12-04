@@ -22,7 +22,7 @@
 
 ## Decisions I made
 
-<!-- Each one: what, why, and how to reverse it. -->
+<!-- Choices already made, for the owner to see. Each one: what, why, and how to reverse it. No questions here: they go under "Waiting for you". -->
 
 ## Review
 
