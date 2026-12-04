@@ -102,6 +102,7 @@ With the github group, tell the owner that the PR guards start in observe mode: 
 
 ## Gotchas
 
+- The PR review and the PR guards run on `pull_request_target`, so GitHub reads them from the default branch only: they start working once they're merged there, and a scratch base branch can't test them. In a public repo GitHub blocks that event by default since 2026-12-02. Allow it in Settings → Actions → Policies, or those checks never run.
 - Matching in the protect-paths hook ignores case, and `*` also matches `/`. So `'src/auth*'` covers `src/auth.ts` and everything under `src/auth/`.
 - The sandbox `denyWrite` list makes a Bash write to a guard file fail until the owner allows that one command. That's by design, so `kit.sh` writes to those files may ask for permission.
 - A `Read(...)` deny also blocks `cat` and other file commands Claude can recognize, but not every indirect read. The sandbox `denyRead` entry covers Bash at the OS level.

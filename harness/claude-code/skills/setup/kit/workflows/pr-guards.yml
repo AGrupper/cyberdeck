@@ -3,7 +3,8 @@
 #   driver), and that sha is the PR's latest commit. A stale, dirty or missing line fails.
 # - tests: the PR leaves no fewer tests than its merge base and no more skipped ones, unless the owner adds the
 #   tests-removed-ok label. Tests are counted by reading the files with git grep, so the PR's code never runs.
-# It runs as pull_request_target, so it comes from the base branch, and a PR can't rewrite the check that judges it.
+# It runs as pull_request_target, so GitHub reads it from the default branch, and a PR can't rewrite the check that judges it.
+# A public repo must allow pull_request_target in Settings → Actions → Policies (blocked by default since 2026-12-02).
 # Mode: set the repository variable CYBERDECK_GUARDS to "enforce" to make a failure red. Until then it observes:
 # it reports what it would fail, as a warning, and stays green.
 # With no GitHub-side rule on the default branch, a red check warns but can't stop a merge.

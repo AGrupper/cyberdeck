@@ -37,6 +37,7 @@ A request typed in plain words now comes back as a PR: Claude sizes it, works on
 
 ### Fixed
 
+- The workflow comments said a `pull_request_target` workflow comes from the PR's base branch. GitHub reads it from the default branch. They also now say that a public repo must allow that event in Settings → Actions → Policies, since GitHub blocks it there by default from 2026-12-02.
 - claude.ai refused the plugin with "Zip must contain exactly one plugin.json. Found 2." The second was an eval fixture's. `scripts/paired.sh` now writes it into the copy the evals run on, and `check.sh validate` fails if the repo tracks more than one.
 
 ## [0.1.6] - 2026-12-02
