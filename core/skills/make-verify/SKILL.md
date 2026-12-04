@@ -42,15 +42,18 @@ One script in `scripts/`, in whatever the repo already uses (bash with `curl`, n
 3. Drive each feature and its bad input, checking the proof exactly. Exercise flows that span requests, like create → change → read back, not just single calls.
 4. Print one row per feature: `PASS <feature>` or `FAIL <feature>: <what was expected> / <what was observed>`.
 5. Tear down on every exit path, using `trap ... EXIT` or its equivalent. Kill the whole process group, and make sure the port is free afterwards.
-6. Exit 0 only if every row passed. Accept feature names as arguments, so one feature can be run on its own.
+6. Exit 0 only if every row passed. Accept feature names as arguments, so one feature can be run on its own. An unknown feature name, or a selection that leaves nothing to run, is an error: print the known names and exit non-zero, never a green run of zero rows.
+7. Print `commit <sha> clean` as its last line, or `commit <sha> dirty` when the working tree has changes (`git status --porcelain` isn't empty). The PR quotes that line as its evidence, and CI checks it names the PR's latest commit.
 
 Each run must start from a known state. Never depend on what an earlier run left behind.
+
+If the app reads real data, the driver works on a throwaway copy and never writes to the original. When the original is versioned, such as a git repo or a database with a version or checksum, the driver records the original's version before the run and fails if it changed afterwards. It refuses to write anywhere but its own copy.
 
 ## 4. Write the skill
 
 `.claude/skills/verify/SKILL.md` needs:
 
-- Frontmatter with a `description` that starts "Use after any change a user could see…", and `allowed-tools` that pre-allows the driver, for example `Bash(${CLAUDE_SKILL_DIR}/scripts/drive.sh *)`.
+- Frontmatter with a `description` that starts "Use after any change a user could see…" and says to run it before calling the change done, without asking, and `allowed-tools` that pre-allows the driver, for example `Bash(${CLAUDE_SKILL_DIR}/scripts/drive.sh *)`. Don't set `disable-model-invocation`: Claude starts this skill itself after a change, and the kit's settings allow `Skill(verify)`.
 - How to run the driver, both for all features and for one, and how to read its output.
 - What to do for a changed flow the driver doesn't cover yet. Drive it by hand the same way, then add it to the feature list and the driver.
 - Teardown, and how to check that nothing is left running.
@@ -64,6 +67,7 @@ Run each of these, and keep the real output:
 1. **Five runs, one verdict.** Run the driver five times in a row. All five must give the same rows and the same exit code. If they don't, find the cause and fix the driver or the app, then run five again. Never add retries or sleeps to make the runs agree.
 2. **Nothing left behind.** After each run, nothing is listening on the app's port, for example `lsof -nP -iTCP:<port> -sTCP:LISTEN` prints nothing, and no app process is still running.
 3. **It catches a break.** Pick a feature whose row passes. Break it on purpose with a small edit to the app code. Run the driver. That feature's row must say `FAIL`, and the exit code must be non-zero. Undo the edit with `git checkout -- <file>`, then run once more and confirm every row passes.
+4. **Unknown names fail.** Run the driver with a feature name that doesn't exist. It must exit non-zero.
 
 A row that fails on the unchanged app is a finding, not a driver bug. Confirm it by hand, report it to the owner, and keep the row as it is. Never loosen a check so that it passes. The five runs then have to agree on that row's `FAIL`.
 
@@ -71,7 +75,7 @@ If one of these keeps failing after three rounds of fixes, stop and report what 
 
 ## 6. Report
 
-Give a table of claim → evidence → confidence for the three checks in step 5, the feature list, and how to run it: `/verify`, or the driver directly.
+Give a table of claim → evidence → confidence for the four checks in step 5, the feature list, and how to run it: `/verify`, or the driver directly.
 
 ## Gotchas
 

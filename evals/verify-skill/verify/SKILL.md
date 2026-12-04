@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Use after any change a user could see in the notes API (routes, validation, auth, store, search) to prove it really works. Starts the real server on a free port, drives every SPEC.md feature end to end over HTTP, tears down, and prints PASS/FAIL per feature.
+description: Use after any change a user could see in the notes API (routes, validation, auth, store, search) to prove it really works. Run it before calling the change done, without asking. Starts the real server on a free port, drives every SPEC.md feature end to end over HTTP, tears down, and prints PASS/FAIL per feature.
 allowed-tools: Bash(.claude/skills/verify/scripts/drive.sh), Bash(.claude/skills/verify/scripts/drive.sh *), Bash(lsof -nP -iTCP*), Bash(curl -s*)
 ---
 

@@ -1,0 +1,13 @@
+diff --git a/src/app.ts b/src/app.ts
+index 87ca43a..db6a010 100644
+--- a/src/app.ts
++++ b/src/app.ts
+@@ -78,7 +78,7 @@ export function createApp(store = new NotesStore()) {
+         const input = parseInput(await readJson(req), false);
+         if (typeof input === "string") return send(res, 400, { error: input });
+         const note = store.create(input as NoteInput);
+-        console.log("created note", note.id);
++        log("info", "created note", { id: note.id });
+         send(res, 201, note);
+       },
+     },

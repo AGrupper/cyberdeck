@@ -1,8 +1,12 @@
-## What and why
+<!-- Plain words, under about 40 lines. Code names only where they help the owner decide. No summary tables. -->
 
-<!-- One or two sentences: the problem, and what this change does about it. -->
+## What you asked for
 
-## How it was verified
+<!-- The ask in the owner's words, then the brief: tier and why, and the done check. -->
+
+## Proof
+
+<!-- The proof run on the final commit. Quote its last line: commit <sha> clean -->
 
 | Claim | Evidence (command and real output) | Confidence |
 |---|---|---|
@@ -10,15 +14,22 @@
 
 ## Risk
 
-- Tier: trivial / well-scoped / vague or big / High. Why:
-- High paths touched:
+<!-- What could break, and the tier. A High PR starts this section with "High: read line by line", then a short explainer of the touched module as it was before. -->
 
 ## How to undo
 
-<!-- Revert this PR? A flag to turn off? Anything a revert doesn't undo, such as data or config? -->
+<!-- Revert this PR? Anything a revert doesn't undo, such as data or config? -->
 
-## Checklist
+## Decisions I made
 
-- [ ] The done check ran after the last edit, and its output is above
-- [ ] `/code-review` ran, and every finding got a fix or a reason
-- [ ] `/security-review` ran (High tier only)
+<!-- Each one: what, why, and how to reverse it. -->
+
+## Review
+
+<!-- Each finding's answer: fixed, wrong, intentional or ignored. Pre-existing findings in their own list. The full reports are PR comments. -->
+
+## Waiting for you
+
+<!-- What only the owner can do: a staging run, a flaky test, a deleted test's label, a failure on the base branch. "Nothing" if so. -->
+
+Session: <!-- the session link, if there is one -->

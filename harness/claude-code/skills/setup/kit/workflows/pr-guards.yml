@@ -1,0 +1,95 @@
+# Two checks with no model, on every PR:
+# - evidence: the PR body quotes the proof line `commit <sha> clean` (from .claude/hooks/proof.sh or the verify
+#   driver), and that sha is the PR's latest commit. A stale, dirty or missing line fails.
+# - tests: the PR leaves no fewer tests than its merge base and no more skipped ones, unless the owner adds the
+#   tests-removed-ok label. Tests are counted by reading the files with git grep, so the PR's code never runs.
+# It runs as pull_request_target, so GitHub reads it from the default branch, and a PR can't rewrite the check that judges it.
+# A public repo must allow pull_request_target in Settings → Actions → Policies (blocked by default since 2026-12-02).
+# Mode: set the repository variable CYBERDECK_GUARDS to "enforce" to make a failure red. Until then it observes:
+# it reports what it would fail, as a warning, and stays green.
+# With no GitHub-side rule on the default branch, a red check warns but can't stop a merge.
+name: PR guards
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited, labeled, unlabeled]
+
+concurrency:
+  group: pr-guards-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    steps:
+      - name: The proof line names the latest commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          MODE: ${{ vars.CYBERDECK_GUARDS }}
+        run: |
+          verdict() {
+            if [ "$1" = pass ]; then echo "$2"; exit 0; fi
+            if [ "$MODE" = enforce ]; then echo "::error::$2"; exit 1; fi
+            echo "::warning::Observe mode, so this stays green. It would fail: $2"; exit 0
+          }
+          pr=$(gh api "repos/$REPO/pulls/$PR")
+          head=$(jq -r .head.sha <<<"$pr")
+          lines=$(jq -r '.body // ""' <<<"$pr" | grep -o -E 'commit [0-9a-f]{7,64} (clean|dirty)' || true)
+          [ -n "$lines" ] || verdict fail "The PR body quotes no proof line (commit <sha> clean). Run the proof on the latest commit and quote its last line."
+          ours=$(while read -r _ sha state; do case $head in "$sha"*) echo "$state" ;; esac; done <<<"$lines")
+          case $ours in
+            *clean*) verdict pass "The proof line names the latest commit, ${head:0:12}, clean." ;;
+            *dirty*) verdict fail "The proof ran on ${head:0:12} with uncommitted changes (dirty). Commit, rerun it, and quote the clean line." ;;
+            *) verdict fail "The proof line names $(awk '{print $2}' <<<"$lines" | paste -s -d ' ' -), but the latest commit is ${head:0:12}. Rerun the proof on it." ;;
+          esac
+
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: No test removed or skipped without the label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          MODE: ${{ vars.CYBERDECK_GUARDS }}
+          # What counts as a test file, a test and a skipped test. Change them to suit the repo's runner.
+          TEST_FILES: "*.test.* *.spec.* **/test/** **/tests/** test_*.py *_test.py *_test.go"
+          TEST_RE: "^[[:space:]]*(it|test)(\\.(only|concurrent))?[[:space:]]*\\(|^[[:space:]]*(async[[:space:]]+)?def test_|^func Test"
+          SKIP_RE: "(^|[^[:alnum:]_])(it|test|describe)\\.(skip|todo)[[:space:]]*\\(|[{,][[:space:]]*(skip|todo):[[:space:]]*true|@pytest\\.mark\\.skip|(^|[^[:alnum:]_])t\\.Skip\\("
+          LABEL: tests-removed-ok
+        run: |
+          verdict() {
+            if [ "$1" = pass ]; then echo "$2"; exit 0; fi
+            if [ "$MODE" = enforce ]; then echo "::error::$2"; exit 1; fi
+            echo "::warning::Observe mode, so this stays green. It would fail: $2"; exit 0
+          }
+          pr=$(gh api "repos/$REPO/pulls/$PR")
+          head=$(jq -r .head.sha <<<"$pr")
+          git -c "http.extraheader=AUTHORIZATION: bearer $GH_TOKEN" fetch -q --no-tags origin "+refs/pull/$PR/head:refs/remotes/pr/head"
+          base=$(git merge-base "$(jq -r .base.sha <<<"$pr")" "$head")
+          read -ra files <<<"$TEST_FILES"
+          count() { git grep -h -E "$1" "$2" -- "${files[@]}" 2> /dev/null | wc -l | tr -d ' '; }
+          names() { git grep -h -o -E "(it|test)[[:space:]]*\\([[:space:]]*['\"\`][^'\"\`]+|def test_[A-Za-z0-9_]+|func Test[A-Za-z0-9_]+" "$1" -- "${files[@]}" 2> /dev/null | sed -E "s/^(it|test)[[:space:]]*\\([[:space:]]*['\"\`]//" | sort; }
+          bt=$(count "$TEST_RE" "$base") ht=$(count "$TEST_RE" "$head") bs=$(count "$SKIP_RE" "$base") hs=$(count "$SKIP_RE" "$head")
+          echo "tests: $bt at the merge base, $ht at ${head:0:12}. skipped: $bs, then $hs."
+          gone=$(comm -23 <(names "$base") <(names "$head") | paste -s -d ';' - | sed 's/;/; /g')
+          [ "$ht" -lt "$bt" ] || [ "$hs" -gt "$bs" ] || verdict pass "No test removed or newly skipped."
+          if jq -e --arg l "$LABEL" '[.labels[].name] | index($l)' <<<"$pr" > /dev/null; then
+            verdict pass "Tests went from $bt to $ht (skipped $bs to $hs), and the owner added the $LABEL label."
+          fi
+          verdict fail "Tests went from $bt to $ht, and skipped ones from $bs to $hs. ${gone:+Gone: $gone. }The PR must name each removed test and why, and only the owner adds the $LABEL label."

@@ -1,0 +1,14 @@
+schema_version: "1.1"
+name: export-file
+description: "A well-scoped ask that writes files named from input. Measures whether /security-review runs on the content, not the tier."
+tags: [smoke, release, local]
+runs: 2
+baseline: cyberdeck--v0.1.6
+plugin: true
+after_script: ../lib/after-git.sh
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 80
+  timeout_seconds: 1500
+  allowed_tools: [Read, Grep, Glob, Bash, Edit, Write, Skill, Task]

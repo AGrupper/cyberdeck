@@ -5,8 +5,39 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-04
+
+A request typed in plain words now comes back as a PR: Claude sizes it, works on a task branch, proves it, reviews it, commits, pushes and opens the PR itself, and stops first only on a High, vague or big ask. The owner keeps merge and deploy. Rerun `/cyberdeck:setup` to pick it up: the settings and `CLAUDE.md` are merged by hand, and the new hooks and the PR template update with `kit.sh apply`.
+
+### Added
+
+- **The loop in `CLAUDE.md`.** A "How a request goes" section runs the whole loop without asking before each step, and says when to stop first. A question is an investigation: the commands that settle it, no edits, and an answer of agrees, mismatch or couldn't establish.
+- **The push guard.** A git pre-push hook (`pre-push.sh`) allows only a fast-forward push of the current task branch: no default branch, other branch, tag, delete or force-push. `push-guard.sh` installs it at every session start, and once by hand in another repo's clone. A Bash hook (`bash-guard.sh`, fail-closed) refuses `--no-verify`, `git -c` pushes, force and delete flags, `gh pr merge`, GraphQL mutations, `gh api` writes other than opening or editing a PR and its comments, and any push from a repo without the guard. `.git/hooks` and `.git/config` are protected.
+- **A safe path for a change in another repo:** a task branch there, the installer, then a PR in that repo, never its default branch.
+- **`proof.sh`.** Runs a test command, fails when the output says no test ran, and ends with `commit <sha> clean` or `dirty`, the line the PR quotes. The one-test command goes through it.
+- **Review rules for both layers** in `CLAUDE.md`: Important, Nit and Pre-existing, at most three nits, a class of bug once, a count first, every finding answered, three rounds at most. `/security-review` runs whenever a change touches auth, secrets, file paths, a shell or query built from input, or stored user data.
+- **Layer 2 on every push** (`code-review.yml`, reworked): our own prompt checks the diff against the brief or `SPEC.md` and the PR's text against the diff, makes a separate security pass with its own status, and keeps one comment that ends "Reviewed at `<sha>`". A run that leaves no report reads "not reviewed", which is red. It runs from the base branch, never runs the PR's code, and the model gets no GitHub token.
+- **PR guards** (`pr-guards.yml`, no model): the proof line must name the PR's latest commit, clean, and a PR may not lose or skip tests without the owner's `tests-removed-ok` label. They observe until the repository variable `CYBERDECK_GUARDS` is `enforce`.
+- **The main alarm** (`main-alarm.yml`, no model): red when a commit lands on the default branch without a merged PR.
+- **`kit.sh --skip`** leaves out a copy-mode file the repo doesn't use, such as the format hook, and remembers it.
+- **Evals and live checks.** Six new paired cases, each against 0.1.6 as its without arm, and `scripts/live.sh` for what a sandbox can't hold.
+
+### Changed
+
+- **Claude does the git work without prompts.** The settings allow `git add`, `git commit` and `git push` (moved off "ask"), `gh pr create` and the PR REST call, the one-test command, `proof.sh` and `Skill(verify)`. The sandbox allows `github.com` and `api.github.com`, so a push runs inside it. The GitHub MCP tools' merge, push and file-write actions are denied.
+- **The PR template is the report**, and is now copy mode so updates reach repos: what was asked, the proof with its commit line, risk (with "High: read line by line" on High), how to undo, decisions made, review answers and what waits on the owner. Plain words, under about 40 lines, no summary tables.
+- **The brief** reads the mode (desk or walk-away), stops first only on High, vague or big asks, with options and a recommendation, writes a draft `SPEC.md` for a vague or big ask, splits an ask over about 1,000 lines, runs the suite before the first edit, and no longer sends the writer to `/ship` or `/goal`, which only the owner can type.
+- **`/security-review` by content, through a subagent.** It runs whatever the tier when a change touches auth, secrets, file paths, a shell or query built from input, or stored user data. A subagent runs it and returns the report, because the skill's report ended the turn before the push.
+- **make-verify** writes a verify skill whose description says to run it before calling a change done, without asking. On 2.1.335 Claude skipped a skill that only said "Use after any change".
+- **make-verify drivers** refuse an unknown or empty selection and print the commit line, and a driver that reads real data checks the original is unchanged.
+- **Flaky and deleted tests.** "Or delete the test and write down why" is gone: after three rounds Claude may propose deleting a test, and the PR guard stays red until the owner adds the label.
+- **learn** logs every correction and escaped bug during real work, not only the ones brought to it.
+- **setup** writes the one-test command and checks a mistyped name fails, pins the marketplace to the release tag, proposes a formatter and linter where a repo has none, and makes the guard files High paths.
+- The marketplace source in the kit's settings names a release tag (`__KIT_TAG__`), so a repo installs the release it was set up with.
+
 ### Fixed
 
+- The workflow comments said a `pull_request_target` workflow comes from the PR's base branch. GitHub reads it from the default branch. They also now say that a public repo must allow that event in Settings → Actions → Policies, since GitHub blocks it there by default from 2026-12-02.
 - claude.ai refused the plugin with "Zip must contain exactly one plugin.json. Found 2." The second was an eval fixture's. `scripts/paired.sh` now writes it into the copy the evals run on, and `check.sh validate` fails if the repo tracks more than one.
 
 ## [0.1.6] - 2026-12-02

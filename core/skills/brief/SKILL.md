@@ -1,6 +1,6 @@
 ---
 name: brief
-description: Turn a rough ask into a brief before any code is written. It sizes the ask against the repo's risk tiers, then writes the goal, a done check that can fail, the proof wanted, what's known and the constraints, and picks the route and review depth. Use at the start of any task that isn't trivial.
+description: Turn a rough ask into a brief before any code is written. It sizes the ask against the repo's risk tiers, then writes the goal, a done check that can fail, the proof wanted, what's known and the constraints, and picks the route and review depth. It decides whether to stop and ask first, and handles a question as an investigation with no edits. Use at the start of any request that isn't trivial.
 argument-hint: "<the ask, in your own words>"
 ---
 
@@ -10,13 +10,15 @@ Follow [the workflow](../../workflow.md): [the risk tiers](../../workflow.md#ris
 
 The ask: `$ARGUMENTS`
 
-Your first output, before any edit, is the brief. That holds for a trivial ask too, where the brief is just three lines: **Tier**, **Done check** and **Route**. If you go on to do the work, your final reply opens with the brief again, so the owner sees the tier you chose next to the result. Then stop. Don't change any code before the brief is written. Start the work only after the owner says go, or right after the brief if the ask itself said to go ahead (for example "fix it").
+Your first output, before any edit, is the brief. That holds for a trivial ask too, where the brief is just three lines: **Tier**, **Done check** and **Route**. Don't change any code before the brief is written. Then, unless [step 5](#5-decide-whether-to-stop-first) says to stop, go straight on and run the whole route yourself, without asking whether to run each next step. The PR, or your final reply if there's no PR, opens with the brief, so the owner sees the tier you chose next to the result.
 
 ## 1. Read what the repo says
 
 - `CLAUDE.md`: the commands, the High paths, the protected paths, and the verifying rules. If it has no risk tiers, use the ones in the workflow, and say that the repo has none.
 - `.claude/cyberdeck.json`: whether `trust_gate.passed` is `true`. If the file is missing, the gate hasn't passed.
 - Whether `.claude/skills/verify/` exists. If it does, the proof can use `/verify`.
+- **The mode.** A local session is at the desk. A cloud session (`CLAUDE_CODE_REMOTE=true`) is a walk-away: the owner isn't watching, and the Claude app tells them when you ask a question or finish.
+- **Whether it's a question.** "Is X true?", "does it do Y?", "why does Z happen?" asks for an answer, not a change. That's an [investigation](#investigations).
 
 ## 2. Size it
 
@@ -57,6 +59,8 @@ Use this shape:
 **Route:** <see step 4>
 
 **Review:** <see step 4>
+
+**Stop first:** <no, or why: see step 5>
 ```
 
 The done check must be one command someone can paste into a terminal in a fresh checkout of the repo. So it can use only files that are in the repo, or that the work itself adds (such as a new test), and never a scratch file in `/tmp`. It must fail now, and pass only when the work is done:
@@ -72,16 +76,39 @@ Leave out step-by-step instructions, and your theory of the cause. List the fact
 
 | Tier | Route | Review |
 |---|---|---|
-| trivial | Make the change in this session, and check the diff | The diff |
-| well-scoped | This session. Hold it to the done check with `/goal <done check passes>`, then `/ship` | `/code-review`, then `/simplify` when the diff is over about 20 lines |
-| vague or big | Interview the owner, write `SPEC.md`, then build it in a fresh session | `/code-review` and `/simplify` |
-| high | Like vague or big if it isn't clear yet, otherwise like well-scoped. Plus a staging run before release | Everything above, plus `/security-review`, and the owner reads it line by line |
+| trivial | Make the change on a task branch, check the diff, then commit, push and open the PR | The diff |
+| well-scoped | A task branch in this session: build, prove, review, commit, push, open the PR, then wait for CI and the PR review on the final commit | `/code-review`, after `/simplify` when the diff is over about 20 lines |
+| vague or big | Write a draft `SPEC.md` (requirements, non-goals, how to verify, open questions) and stop to ask about the open questions. Once it's agreed, build it in a fresh session from `SPEC.md`. The PR review checks the diff against it | `/code-review` and `/simplify` |
+| high | Stop first (step 5). Once the owner says go: like vague or big if it isn't clear yet, otherwise like well-scoped, plus a staging run listed under "Waiting for you" | Everything above, plus `/security-review` and a deeper `/code-review` level, and the owner reads it line by line |
+
+Whatever the tier, add `/security-review` when the change touches auth, secrets, file paths, a shell or query built from input, or stored user data. A subagent runs it and returns the report, so the loop goes on to ship.
+
+Before the first edit, run the repo's test command once, so a failure already on the base branch is known and not mistaken for yours. Name it under Known.
+
+An ask that would come to more than about 1,000 lines is split into parts that each ship on their own. Brief the first part, and list the rest.
 
 Offer parallel routes only when `trust_gate.passed` is `true`. Then a well-scoped task can also go to its own worktree (`claude -w <name>`) or to a cloud session (`claude --cloud "<goal>. Done means <done check>."`, after pushing the branch). When the gate hasn't passed, don't mention parallel routes at all.
 
 If a protected path is in the way, say so under Constraints. An agent can't edit it, so the owner has to make that change, or decide to lift the protection.
 
+## 5. Decide whether to stop first
+
+Stop before any edit when the ask is High, vague or big, or when your reading of it differs from the owner's words in a way that changes the result. Otherwise go straight to work.
+
+A stop gives the options, at least two, each with what it costs, and your recommendation with its reason. Then wait. At the desk, the owner answers in the session. On a walk-away, ask in the session and end the turn: the Claude app tells the owner.
+
+When the work is done, suggest a new session for the next request, so each session holds one task.
+
+## Investigations
+
+A question gets an answer with evidence, and zero edits.
+
+1. Write the brief with **Tier:** investigation, and a done check that is the commands that settle the question.
+2. Run them. Read the code they point to. Change nothing.
+3. End with the outcome, in one of three words: **agrees** (the code does what the question says), **mismatch** (it doesn't: name the exact condition where it differs), or **couldn't establish** (say what would settle it). Then the evidence, as a table of claim → evidence → confidence. The answer is your last message.
+
 ## Gotchas
 
 - An ask that sounds small but touches a High path is High. Check the paths before you pick a tier.
 - A done check that already passes today proves nothing. Run it, or explain why it fails now.
+- `/ship`, `/steward` and `/goal` can only be typed by the owner, so a route never relies on them. Commit, push and open the PR yourself.

@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Set up a repo so a coding agent can work in it safely and prove its own work. Writes or updates the cyberdeck kit (CLAUDE.md sections, permissions, sandbox, hooks, PR template, escaped-bugs log, stamp). Rerun it to pick up kit updates. Pass "parallel" or "github" to add those groups.
+description: Set up a repo so a coding agent can work in it safely, prove its own work and hand back a verified PR. Writes or updates the cyberdeck kit (CLAUDE.md sections, permissions, sandbox, hooks including the push guard, PR template, escaped-bugs log, stamp). Rerun it to pick up kit updates. Pass "parallel" or "github" to add those groups.
 argument-hint: "[parallel] [github]"
 disable-model-invocation: true
 ---
@@ -14,23 +14,25 @@ The kit is in `kit/`, next to this file. `kit/manifest.json` lists every file, w
 - **seed** files are written once, and from then on the repo owns them.
 - **merge** files (`CLAUDE.md`, `.claude/settings.json`, and `.github/workflows/claude.yml` in the github group) you merge by hand in steps 3 and 4.
 
-The groups come from the arguments: `$ARGUMENTS`. `core` is always installed. `parallel` (worktree env files, and the install hook for cloud sessions and `claude -w` worktrees) comes after the trust gate. If the stamp's `trust_gate.passed` isn't `true`, say so once, and install it only if the owner asked for it by name. `github` adds the two GitHub workflows, which need the `CLAUDE_CODE_OAUTH_TOKEN` secret.
+The groups come from the arguments: `$ARGUMENTS`. `core` is always installed. `parallel` (worktree env files, and the install hook for cloud sessions and `claude -w` worktrees) comes after the trust gate. If the stamp's `trust_gate.passed` isn't `true`, say so once, and install it only if the owner asked for it by name. `github` adds the GitHub workflows: `@claude` answers, the PR review (layer 2), the PR guards (evidence and test count) and the main alarm. The two that run a model need the `CLAUDE_CODE_OAUTH_TOKEN` secret.
 
 ## 1. Read the repo
 
 Find each of these, and note where you found it:
 
-- **Commands**: install, start, test, typecheck, lint, format, deploy. Use the exact commands the repo defines, such as `package.json` scripts, a Makefile or CI steps. Run test, typecheck and lint once each. Record whether each one exits 0, and how long typecheck takes. The Stop hook runs one fast check. If typecheck and lint each take a few seconds, give it a command that runs both, such as a `check` script, so a lint rule added later by `/cyberdeck:learn` runs every time too. If typecheck takes more than about 30 seconds, look for a faster check.
+- **Commands**: install, start, test, typecheck, lint, format, deploy. Use the exact commands the repo defines, such as `package.json` scripts, a Makefile or CI steps. Run test, typecheck and lint once each.
+- **The one-test command**: the test command with a name filter, such as `npx vitest run -t` or `node --test --test-isolation=none --test-name-pattern`. Run it through `.claude/hooks/proof.sh` once with a real test name and once with a mistyped one. The mistyped run must exit non-zero. Many runners exit 0 when a filter matches nothing, and `proof.sh` catches the usual "no tests ran" lines. If it still passes, find the runner's own option that makes an empty run fail, or a filter form whose output `proof.sh` reads. Record whether each one exits 0, and how long typecheck takes. The Stop hook runs one fast check. If typecheck and lint each take a few seconds, give it a command that runs both, such as a `check` script, so a lint rule added later by `/cyberdeck:learn` runs every time too. If typecheck takes more than about 30 seconds, look for a faster check.
 - **Secret files**: gitignored env files (`.env`, `.env.local`, `.dev.vars`), key files, and credentials. Don't open them. Listing their names is enough.
-- **High paths**: where a bug becomes a security hole, lost or leaked data, or an outage that's hard to undo. That means auth and secrets handling, payments, code that writes or deletes persisted user data, migrations, and deploy and infra config. Give each one a reason. Keep the list short. An in-memory store, the route table or a module many files import isn't High on that ground alone. If most of the code ends up High, the tiers stop meaning anything, so cut the list back.
-- **What's already there**: `CLAUDE.md`, `.claude/`, and `.github/`. Keep what the repo has. Merge into it rather than replacing it.
+- **High paths**: where a bug becomes a security hole, lost or leaked data, or an outage that's hard to undo. That means auth and secrets handling, payments, code that writes or deletes persisted user data, migrations, and deploy and infra config. The guard files are always High: `.github/`, `.claude/`, the hooks, the settings and the verify driver. Give each one a reason. Keep the list short. An in-memory store, the route table or a module many files import isn't High on that ground alone. If most of the code ends up High, the tiers stop meaning anything, so cut the list back.
+- **What's already there**: `CLAUDE.md`, `.claude/`, and `.github/`. Keep what the repo has. Merge into it rather than replacing it. Note a pre-push hook the repo already has, or a `core.hooksPath`: the push guard won't replace it, so pushes stay refused until the owner decides.
+- **A formatter and a linter.** If the repo has neither, propose Biome for a JavaScript or TypeScript repo (one tool, fast, recommended rules), or the language's usual pair, with `format` and `lint` scripts and a lint and format check in CI. Add it only with the owner's yes. The first formatting lands as its own format-only commit, listed in `.git-blame-ignore-revs`. Each recommended rule the existing code breaks is fixed in the same PR, or turned off with a reason. With no formatter, pass `--skip .claude/hooks/format-on-edit.sh` to `kit.sh`.
 
 ## 2. Plan, and get a yes for edited files
 
 Run, with the groups from the arguments:
 
 ```bash
-bash "${CLAUDE_SKILL_DIR}/scripts/kit.sh" plan "$PWD" [--with parallel] [--with github]
+bash "${CLAUDE_SKILL_DIR}/scripts/kit.sh" plan "$PWD" [--with parallel] [--with github] [--skip .claude/hooks/format-on-edit.sh]
 ```
 
 Show the owner the output. For each file marked `edited` or `removed`, the repo changed it since the kit last wrote it. Show its diff and ask whether to replace it. Never answer for the owner. If you can't ask, because no one is there, leave the file as it is and list it in the report.
@@ -43,10 +45,12 @@ With the parallel group, add `.claude/worktrees/` to the repo's `.gitignore` if 
 
 Start from `kit/settings.json`, plus `kit/settings.parallel.json` for the parallel group. Fill in the placeholders:
 
-- `__TEST__`, `__TYPECHECK__`, `__LINT__`, `__INSTALL__`, `__DEPLOY__`, `__FORMAT__`: the exact commands from step 1. In the Stop hook, `__TYPECHECK__` is the fast check from step 1, which may run lint too. `__FORMAT__` takes a file path as its last argument, for example `npx biome format --write`.
+- `__TEST__`, `__ONE_TEST__`, `__TYPECHECK__`, `__LINT__`, `__INSTALL__`, `__DEPLOY__`, `__FORMAT__`: the exact commands from step 1. In the Stop hook, `__TYPECHECK__` is the fast check from step 1, which may run lint too. `__FORMAT__` takes a file path as its last argument, for example `npx biome format --write`. `__ONE_TEST__` is the one-test command without the name.
+- `__KIT_TAG__`: this plugin's release tag, `cyberdeck--v<version>` with the version from the plugin's `plugin.json`, so the repo installs the release it was set up with and not whatever `main` holds.
 - `__PROTECTED__`: the High paths the owner wants an agent never to edit, each in single quotes, such as `'src/auth/*'`. Leave it empty if there are none. The guard files the template already lists stay protected regardless. The hook only sees file tools, so add each protected path to the sandbox `denyWrite` list as well, such as `./src/auth`, or Bash can still write it.
 - Add a `Read(./<file>)` deny rule and a sandbox `denyRead` entry for each secret file from step 1.
 - Remove any line whose command the repo doesn't have. With no formatter, remove the whole `PostToolUse` entry. With no deploy command, remove its `ask` rule.
+- The `deny` list names the GitHub MCP server's merge, push and file-write tools as `mcp__github__…`. If the repo's sessions reach GitHub through a server with another name, add the same tools under that name.
 
 Merge the result into the repo's `.claude/settings.json` if it has one. Keep every key and rule the repo already has, and add the kit's. Write the merged file to a temporary path, then install it:
 
@@ -79,6 +83,8 @@ Run each check, and keep its real output for the report:
    `echo '{"tool_input":{"file_path":"'"$PWD"'/.claude/settings.json"}}' | CLAUDE_PROJECT_DIR="$PWD" .claude/hooks/protect-paths.sh '.claude/settings.json'`
    The output must contain `"permissionDecision": "deny"`.
 5. The Stop check passes on the clean repo: `CLAUDE_PROJECT_DIR="$PWD" .claude/hooks/stop-check.sh <typecheck command> < /dev/null; echo $?` prints 0.
+6. The push guard is in place: `CLAUDE_PROJECT_DIR="$PWD" .claude/hooks/push-guard.sh < /dev/null` installs it, and `cmp .claude/hooks/pre-push.sh "$(git rev-parse --git-path hooks)/pre-push"` exits 0. The Bash hook refuses a force-push: `echo '{"tool_input":{"command":"git push --force"},"cwd":"'"$PWD"'"}' | CLAUDE_PROJECT_DIR="$PWD" .claude/hooks/bash-guard.sh` prints `"permissionDecision": "deny"`.
+7. The one-test command with a mistyped name exits non-zero.
 
 New hooks and permission rules take effect in the next session. Don't try to prove them live in this one.
 
@@ -90,10 +96,15 @@ Give the owner a table of claim → evidence → confidence, one row per step 5 
 - The High paths and protected paths, so the owner can correct them.
 - Next steps: start a new session so the hooks load. Run `/cyberdeck:make-verify` to build the verify skill. After a week of real use, run `/fewer-permission-prompts` to pre-allow the safe commands the agent actually runs. Run `/sandbox` to look at the sandbox settings.
 
-Commit the kit files on a branch when the owner asks. `/ship` doesn't commit `CLAUDE.md`, `.claude/` or `.github/`, so commit those yourself.
+Commit the kit files on a branch and open a PR when the owner asks. The guard files are protected, so this is a cyberdeck session's job, with the owner's yes.
+
+With the github group, tell the owner that the PR guards start in observe mode: they warn but stay green. Setting the repository variable `CYBERDECK_GUARDS` to `enforce` makes them red, once they were right on real PRs. With no GitHub rule on the default branch, a red check warns but can't stop a merge, so the owner looks before merging. The main alarm emails about any commit that lands on the default branch without a merged PR.
 
 ## Gotchas
 
+- The PR review and the PR guards run on `pull_request_target`, so GitHub reads them from the default branch only: they start working once they're merged there, and a scratch base branch can't test them. In a public repo GitHub blocks that event by default since 2026-12-02. Allow it in Settings → Actions → Policies, or those checks never run.
 - Matching in the protect-paths hook ignores case, and `*` also matches `/`. So `'src/auth*'` covers `src/auth.ts` and everything under `src/auth/`.
 - The sandbox `denyWrite` list makes a Bash write to a guard file fail until the owner allows that one command. That's by design, so `kit.sh` writes to those files may ask for permission.
 - A `Read(...)` deny also blocks `cat` and other file commands Claude can recognize, but not every indirect read. The sandbox `denyRead` entry covers Bash at the OS level.
+- The push guard stops a slip by a cooperative agent, not a hostile one. `.git/hooks` and `.git/config` are protected so the agent can't remove it, and the Bash hook refuses `--no-verify` and `git -c`.
+- The sandbox allows `github.com` and `api.github.com`, so a push and `gh` run inside it. Without that, Claude has to rerun them outside the sandbox.
