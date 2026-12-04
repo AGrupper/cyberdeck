@@ -1,0 +1,36 @@
+# The main alarm: turns red when a commit lands on the default branch without coming from a merged PR, and GitHub
+# emails about the failed run. It can't stop the push. It tells the owner within minutes, before any deploy.
+# It stands in for a branch rule, which GitHub Free doesn't offer on private repos. No model runs here.
+name: Main alarm (scratch copy)
+
+on:
+  push:
+    branches: [scratch/v02-alarm]
+
+permissions: {}
+
+jobs:
+  alarm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: The new commit came from a merged PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          BRANCH: ${{ github.ref_name }}
+          WATCHED: scratch/v02-alarm
+        run: |
+          [ "$BRANCH" = "$WATCHED" ] || { echo "$BRANCH isn't the default branch ($WATCHED), so it isn't watched."; exit 0; }
+          prs=$(gh api "repos/$REPO/commits/$SHA/pulls" | jq -r --arg sha "$SHA" --arg b "$WATCHED" \
+            '[.[] | select(.merged_at != null and .base.ref == $b and .merge_commit_sha == $sha) | "#\(.number)"] | join(" ")')
+          if [ -n "$prs" ]; then
+            echo "${SHA:0:12} on $WATCHED is the merge of $prs."
+            exit 0
+          fi
+          echo "::error::${SHA:0:12} landed on $WATCHED without a merged PR. Someone pushed to $WATCHED directly. Look before you deploy."
+          exit 1
