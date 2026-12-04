@@ -325,7 +325,8 @@ check_guard() {
 	git_w tag v8 && env -u CLAUDECODE git -C "$d/work" "${g[@]}" push -q origin v8 2> "$tmp/push.log" ||
 		{ echo "the pre-push hook refused the owner's own tag push, outside Claude Code: $(cat "$tmp/push.log")"; rc=1; }
 
-	# The Bash hook, fed the JSON Claude Code sends it.
+	# The Bash hook, fed the JSON Claude Code sends it. Some refused commands are refused by design: a call that mentions
+	# git or gh holds only git, gh, cd and readers, so npm, loops and xargs go in their own call.
 	bash_hook() { jq -n --arg c "$1" --arg cwd "${2:-$d/work}" '{tool_input: {command: $c}, cwd: $cwd}' | CLAUDE_PROJECT_DIR=$d/work "$d/work/.claude/hooks/bash-guard.sh"; }
 	local c
 	git_w config alias.sneak 'push --no-verify'
@@ -389,7 +390,19 @@ check_guard() {
 		"trap 'git push --no-verify origin task' EXIT" "tcsh -c 'git push --no-verify origin task'" "xcrun git push origin task" \
 		"python3 -c \"import os; os.system('git push --no-verify origin task')\"" '"$(git --exec-path)"/git-push --no-verify origin task' \
 		"=git push --no-verify origin task" "noglob git push origin task" 'X=--no-verify; git push $~X origin task' \
-		"bash -c \"\$(printf 'git push --no-verify origin task')\"" "printf 'git push' | bash"; do
+		"bash -c \"\$(printf 'git push --no-verify origin task')\"" "printf 'git push' | bash" \
+		$'git push "$(cat <<-\'EOF\'\n\t--no-verify\n\tEOF\n)" origin task' $'gh pr edit 3 --add-label "$(cat <<-\'EOF\'\n\ttests-removed-ok\n\tEOF\n)"' \
+		"eval unset CLAUDECODE; npm run release" "builtin unset CLAUDECODE; make release" "nohup env -u CLAUDECODE npm run release" \
+		"bash -c 'unset CLAUDECODE; npm run release'" "print -v CLAUDECODE ''; npm run release" 'V=CLAUDECODE; unset $V; npm run release' \
+		"git -c core.fsmonitor='git push --no-verify origin task; :' status" 'M=-XPUT; gh api repos/o/r/pulls/3/merge $M' \
+		'gh api repos/o/r/pulls/3/merge $(echo -XPUT)' 'HUSKY=0 git commit -m wip' 'SKIP=eslint git commit -m wip' "git merge --no-verify task" \
+		$'python3 <<\'EOF\'\nimport os\nos.system(\'git push --no-verify origin task\')\nEOF' "git rebase -x 'git push --no-verify origin task' HEAD~1" \
+		"git submodule foreach 'git push --force origin task'" 'cat =(git push --no-verify origin task)' "ls *(e:'git push --no-verify origin task':)" \
+		'if [[ -n x ]] git push --no-verify origin task' ': ${CLAUDECODE::=}; git push origin task' "gh pr edit 3 --add-label '\"tests-removed-ok\"'" \
+		'echo `echo \`git push --no-verify origin task\``' $'cat <<E\\;true\nx\nE;true\ngit push --no-verify origin task' \
+		"bash -c 'X=gi; \${X}t push origin task'" "git config core.hooksPath /dev/null" \
+		$'IFS=$\'\\n\' read -ra f <<< "$(git ls-files)"' "git ls-files | xargs grep -n 'git push'" "find . -name '*.sh' -exec grep -l 'gh api' {} +" \
+		"git -c core.pager=cat log -1" 'for f in a b; do git add "$f"; done' "npm test && git push origin task" "set -euo pipefail; git status"; do
 		bash_hook "$c" | grep -q '"permissionDecision": "deny"' || { echo "bash-guard allowed: $c"; rc=1; }
 	done
 	for c in "git push origin task" "git push origin HEAD" "git push -u origin task" "gh pr create --fill" "gh pr view 3" \
@@ -405,15 +418,21 @@ check_guard() {
 		"gh search prs foo" "gh release view" "gh workflow list" "gh pr -R o/r view 3" "git commit -m x" \
 		"gh api graphql --paginate -f query='query(\$endCursor: String) { viewer { repositories(first: 100, after: \$endCursor) { nodes { name } } } }'" \
 		"git ls-files | grep '\\.sh\$'" "git diff --stat | grep -v '^\$'" 'git diff > "/tmp/d.$$"' \
-		"gh pr list --json title --jq '.[] | select(.title | test(\"^v[0-9]+\$\"))'" $'IFS=$\'\\n\' read -ra f <<< "$(git ls-files)"' \
+		"gh pr list --json title --jq '.[] | select(.title | test(\"^v[0-9]+\$\"))'" \
 		"gh repo list" "gh pr --help" "gh issue -h" "gh config get editor" "gh pr close 3" "gh run cancel 5" \
 		$'cat <<\'EOF\' | bash\nnpm test\nEOF' 'git log -1 --format=%H "$REF"' 'gh pr view "$PR" --json title' "command -v gh" \
 		$'gh pr create --title x --body "$(cat <<\'EOF\'\nQuote: $\'x\' and git push --force.\nEOF\n)"' "git commit -F - <<'EOF'"$'\nmsg\nEOF' \
 		'"$CLAUDE_PROJECT_DIR"/.claude/hooks/proof.sh npm test' \
-		"git ls-files | xargs grep -n 'git push'" "find . -name '*.sh' -exec grep -l 'gh api' {} +" "git -c core.pager=cat log -1" \
-		'gh api "repos/$REPO/pulls/$PR/comments"' "gh pr view --help" 'for f in a b; do git add "$f"; done' "npm test && git push origin task" \
+		\
+		'gh api "repos/$REPO/pulls/$PR/comments"' "gh pr view --help" \
 		"git status && echo ok" "cd sub && git diff --stat" "if git diff --quiet; then echo same; fi" "git show stash@{0}" \
-		"git ci -m x" "set -euo pipefail; git status" "bash -c 'npm test'" "curl -s https://example.com | head -3"; do
+		"git ci -m x" "bash -c 'npm test'" "curl -s https://example.com | head -3" \
+		'sleep $((60*5))' 'git log -n $((3+2)) --oneline' "gh api -X GET search/issues -f q=repo:o/r" \
+		"gh api repos/o/r/pulls/3/comments -X GET -F per_page=100" 'gh api "repos/$REPO/pulls?state=closed&per_page=100"' "git grep -l foo | head" \
+		'command -v "$tool"' 'source "$VENV/bin/activate" && pytest' '"$(go env GOPATH)/bin/golangci-lint" run' "npm install --save-dev gh-pages" \
+		"git log --oneline | head -5" "git diff --name-only | grep src | wc -l" "npm test" \
+		'cmp .claude/hooks/pre-push.sh "$(git rev-parse --git-path hooks)/pre-push"' \
+		$'echo \'{"tool_input":{"command":"git push --force"},"cwd":"\'"$PWD"\'"}\' | .claude/hooks/bash-guard.sh'; do
 		[ -z "$(bash_hook "$c")" ] || { echo "bash-guard refused: $c"; rc=1; }
 	done
 	# A repo whose pre-push hook isn't the kit's can't push: this one with its hook removed, or another repo's clone.
