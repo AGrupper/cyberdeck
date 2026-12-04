@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # PreToolUse hook for Bash. Refuses the git and GitHub commands only the owner should run:
-# - git push with --no-verify, a -c option, --force (any kind), --delete, --mirror, --all, --tags, or a refspec starting with + or :
+# - git push with --no-verify, a -c option or a GIT_CONFIG_*/GIT_DIR variable, --force (any kind), --delete, --mirror, --all, --tags, or a refspec starting with + or :
 # - any git push from a repo whose pre-push hook isn't the kit's push guard (pre-push.sh), such as another repo's clone
 # - git commit --no-verify, gh pr merge, gh api graphql mutations, and gh api writes other than opening or editing a PR
 #   or its comments
@@ -26,7 +26,18 @@ why=$(perl -MText::ParseWords -e '
 		for my $seg (split /&&|\|\||[;&|\n]/, $cmd) {
 			my @t = grep { defined && length } quotewords(q{\s+}, 0, $seg);
 			next unless @t;
-			shift @t while @t && $t[0] =~ /^[A-Za-z_][A-Za-z0-9_]*=/;
+			# Strip env assignments and wrapper programs (env, command, time, nice, nohup, exec, xargs, sudo).
+			# An assignment that points git at other config or another repo counts as a config override.
+			my $envcfg = 0;
+			while (@t) {
+				if ($t[0] =~ /^([A-Za-z_][A-Za-z0-9_]*)=/) { $envcfg = 1 if $1 =~ /^GIT_(CONFIG|DIR$|WORK_TREE$|EXEC_PATH$)/; shift @t; next }
+				(my $w = $t[0]) =~ s{.*/}{};
+				last unless $w =~ /^(env|command|builtin|exec|time|nice|nohup|xargs|sudo|stdbuf|timeout)$/;
+				shift @t;
+				shift @t while @t && $t[0] =~ /^-/ && $t[0] ne "--";
+				shift @t if @t && $t[0] eq "--";
+				shift @t if $w eq "timeout" && @t && $t[0] =~ /^\d/;
+			}
 			next unless @t;
 			my $prog = $t[0]; $prog =~ s{.*/}{};
 			if ($prog eq "cd") { $cwd = abs_dir($cwd, $t[1] // $ENV{HOME}); next }
@@ -35,14 +46,20 @@ why=$(perl -MText::ParseWords -e '
 				next;
 			}
 			if ($prog eq "git") {
-				my ($dir, $cfg, $i) = ($cwd, 0, 1);
+				my ($dir, $cfg, $i) = ($cwd, $envcfg, 1);
 				while ($i < @t && $t[$i] =~ /^-/) {
 					my $o = $t[$i];
 					if ($o eq "-C") { $dir = abs_dir($dir, $t[++$i] // ".") }
+					elsif ($o =~ /^-c(.*)/ && ($1 || $t[$i + 1] // "") =~ /^alias\./i) { push @why, "git -c alias.* can hide a push. Run the git command itself."; $cfg = 1; $i++ unless $1 }
 					elsif ($o eq "-c" || $o =~ /^--config-env/ || $o =~ /^--(git-dir|work-tree)/) { $cfg = 1; $i++ if $o eq "-c" || $o !~ /=/ }
 					$i++;
 				}
 				my $sub = $t[$i] // ""; my @rest = @t[($i + 1) .. $#t];
+				# A git alias can hide a push or a --no-verify, so an alias that does either is refused.
+				if ($sub =~ /^[\w.-]+$/) {
+					my $alias = `git -C \Q$dir\E config --get alias.\Q$sub\E 2>/dev/null`; chomp $alias;
+					if ($alias =~ /push|no-verify|^!/) { push @why, "The git alias \"$sub\" runs \"$alias\". Run the git command itself."; next }
+				}
 				if ($sub eq "commit" && grep { $_ eq "--no-verify" || /^-[a-zA-Z]*n[a-zA-Z]*$/ } @rest) {
 					push @why, "git commit --no-verify skips the repo hooks. Commit without it." }
 				next unless $sub eq "push";

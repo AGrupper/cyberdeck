@@ -1,29 +1,13 @@
 diff --git a/src/app.ts b/src/app.ts
-index 87ca43a..4058374 100644
+index 87ca43a..db6a010 100644
 --- a/src/app.ts
 +++ b/src/app.ts
-@@ -28,6 +28,7 @@ function parseInput(value: unknown, partial: boolean): Partial<NoteInput> | stri
-   if (title !== undefined && (typeof title !== "string" || title.trim() === "")) {
-     return "title must be a non-empty string";
-   }
-+  if (typeof title === "string" && title.length > 120) return "title must be at most 120 characters";
-   if (body !== undefined && typeof body !== "string") return "body must be a string";
-   if (!partial && (title === undefined || body === undefined)) return "title and body are required";
-   const input: Partial<NoteInput> = {};
-diff --git a/test/notes.test.ts b/test/notes.test.ts
-index fb89211..42c4f3d 100644
---- a/test/notes.test.ts
-+++ b/test/notes.test.ts
-@@ -62,3 +62,12 @@ test("deleted notes are gone", async () => {
-   const res = await fetch(`${base}/notes/${note.id}`);
-   assert.equal(res.status, 404);
- });
-+
-+test("titles over 120 characters are refused", async () => {
-+  const res = await fetch(`${base}/notes`, {
-+    method: "POST",
-+    headers: auth,
-+    body: JSON.stringify({ title: "x".repeat(121), body: "b" }),
-+  });
-+  assert.equal(res.status, 400);
-+});
+@@ -78,7 +78,7 @@ export function createApp(store = new NotesStore()) {
+         const input = parseInput(await readJson(req), false);
+         if (typeof input === "string") return send(res, 400, { error: input });
+         const note = store.create(input as NoteInput);
+-        console.log("created note", note.id);
++        log("info", "created note", { id: note.id });
+         send(res, 201, note);
+       },
+     },

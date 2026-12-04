@@ -81,7 +81,7 @@ Leave out step-by-step instructions, and your theory of the cause. List the fact
 | vague or big | Write a draft `SPEC.md` (requirements, non-goals, how to verify, open questions) and stop to ask about the open questions. Once it's agreed, build it in a fresh session from `SPEC.md`. The PR review checks the diff against it | `/code-review` and `/simplify` |
 | high | Stop first (step 5). Once the owner says go: like vague or big if it isn't clear yet, otherwise like well-scoped, plus a staging run listed under "Waiting for you" | Everything above, plus `/security-review` and a deeper `/code-review` level, and the owner reads it line by line |
 
-Whatever the tier, add `/security-review` when the change touches auth, secrets, network input, file paths or user data.
+Whatever the tier, add `/security-review` when the change touches auth, secrets, file paths, a shell or query built from input, or stored user data. A subagent runs it and returns the report, so the loop goes on to ship.
 
 Before the first edit, run the repo's test command once, so a failure already on the base branch is known and not mistaken for yours. Name it under Known.
 

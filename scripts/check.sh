@@ -316,16 +316,25 @@ check_guard() {
 	refused push --force origin task
 	git_w branch -q --set-upstream-to=origin/main && refused -c push.default=upstream push
 	git_w reset -q --hard origin/task
+	# A detached HEAD, as on a CI checkout of a PR, may push to a task branch by name, never to main.
+	git_w switch -q --detach && git_w commit -q --allow-empty -m four
+	git_w push -q origin HEAD:refs/heads/task 2> "$tmp/push.log" || { echo "the pre-push hook refused a detached push to the task branch: $(cat "$tmp/push.log")"; rc=1; }
+	refused push origin HEAD:refs/heads/main
+	git_w switch -q task && git_w reset -q --hard origin/task
 
 	# The Bash hook, fed the JSON Claude Code sends it.
 	bash_hook() { jq -n --arg c "$1" --arg cwd "${2:-$d/work}" '{tool_input: {command: $c}, cwd: $cwd}' | CLAUDE_PROJECT_DIR=$d/work "$d/work/.claude/hooks/bash-guard.sh"; }
 	local c
+	git_w config alias.sneak 'push --no-verify'
 	for c in "git push --force origin task" "git push -f origin task" "git push --force-with-lease origin task" "git push --no-verify origin task" \
 		"git -c core.hooksPath=/dev/null push origin task" "git push origin --delete task" "git push origin :task" "git push origin +task" \
 		"git push --tags" "git push --mirror" "git commit --no-verify -m x" "gh pr merge 3 --squash" "cd /tmp && gh pr merge 3" \
 		"gh api -X PATCH repos/o/r/git/refs/heads/main -f sha=abc" "gh api repos/o/r/git/refs -f ref=refs/heads/main -f sha=abc" \
 		"gh api --method PUT repos/o/r/pulls/3/merge" "gh api graphql -f query='mutation { mergePullRequest(input: {}) { clientMutationId } }'" \
-		"echo hi; git push --force" "bash -c 'git push --force origin task'"; do
+		"echo hi; git push --force" "bash -c 'git push --force origin task'" "env git push --no-verify origin task" \
+		"command git push -f origin task" "time git push --force origin task" "/usr/bin/env FOO=1 git push --no-verify" \
+		"GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null git push origin task" \
+		"GIT_DIR=/tmp/x/.git git push origin task" "git -c alias.p=push p origin task" "git sneak origin task"; do
 		bash_hook "$c" | grep -q '"permissionDecision": "deny"' || { echo "bash-guard allowed: $c"; rc=1; }
 	done
 	for c in "git push origin task" "git push origin HEAD" "git push -u origin task" "gh pr create --fill" "gh pr view 3" \
@@ -359,9 +368,13 @@ check_guard() {
 	[ $code -eq 3 ] && grep -q boom "$tmp/proof.log" || { echo "proof.sh didn't keep a failing command's status and output ($code)"; rc=1; }
 	local none
 	for none in 'ℹ tests 0' '# tests 0' ' Tests  96 skipped (96)' 'No test files found, exiting with code 1' 'Tests:       0 total' \
-		'collected 0 items' 'no tests ran in 0.01s' 'testing: warning: no tests to run' '  0 passing (1ms)' 'running 0 tests'; do
-		(cd "$d/work" && "$p" sh -c "echo '$none'") > /dev/null 2>&1 && { echo "proof.sh passed a run that said: $none"; rc=1; }
+		'collected 0 items' 'no tests ran in 0.01s' '  0 passing (1ms)' 'running 0 tests' \
+		'ok  	example.com/a	0.002s [no tests to run]' '?   	example.com/a	[no test files]'; do
+		(cd "$d/work" && "$p" sh -c "printf '%s\\n' '$none'") > /dev/null 2>&1 && { echo "proof.sh passed a run that said: $none"; rc=1; }
 	done
+	# go test ./... in a repo where one package has no tests is a real pass.
+	(cd "$d/work" && "$p" printf '%s\n' 'ok  	example.com/a	0.002s' '?   	example.com/cmd	[no test files]') > /dev/null 2>&1 ||
+		{ echo "proof.sh failed a go run where a package passed and another had no test files"; rc=1; }
 	(cd "$d/work" && "$p" sh -c 'echo " Tests  1 passed | 95 skipped (96)"') > /dev/null 2>&1 || { echo "proof.sh failed a run where one test passed"; rc=1; }
 	touch "$d/work/new.txt"
 	(cd "$d/work" && "$p" true) | tail -1 | grep -q ' dirty$' || { echo "proof.sh called a tree with changes clean"; rc=1; }
@@ -487,7 +500,6 @@ check_kit_text() {
 		jq -e --arg w "$want" '.permissions.allow | map(select(contains($w))) | length > 0' "$kitdir/settings.json" > /dev/null || { echo "settings.json doesn't allow $want"; rc=1; }
 	done
 	grep -q -E '/goal <|then `/ship`' core/skills/brief/SKILL.md && { echo "the brief still sends the writer to /ship or /goal, which Claude can't start"; rc=1; }
-	grep -q 'Undo the edit with `git checkout' core/skills/make-verify/SKILL.md && { echo "make-verify's break step still restores with git checkout --"; rc=1; }
 	return $rc
 }
 

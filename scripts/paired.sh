@@ -226,7 +226,7 @@ RUBY
 grade_local() {
 	local dir=$1 c arm
 	c=$(basename "$(dirname "$dir")") arm=$(basename "$dir" | sed 's/-[0-9]*$//')
-	ruby -e "$GRADE_RB" "$dir/case.json" "$dir/trace.jsonl" "$(cat "$dir/workspace.txt")" "$dir/before.txt" "$arm" > "$dir/grade.json" ||
+	ruby -E UTF-8:UTF-8 -e "$GRADE_RB" "$dir/case.json" "$dir/trace.jsonl" "$(cat "$dir/workspace.txt")" "$dir/before.txt" "$arm" > "$dir/grade.json" ||
 		echo '{"score": 0, "costUsd": 0, "error": "grading failed"}' > "$dir/grade.json"
 	jq -c --arg c "$c" --arg arm "$arm" --arg t "$dir/trace.jsonl" '{case: $c, runner: "local", arm: $arm} + del(.graders) + {trace: $t}' "$dir/grade.json"
 }

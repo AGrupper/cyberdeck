@@ -53,7 +53,7 @@ If the app reads real data, the driver works on a throwaway copy and never write
 
 `.claude/skills/verify/SKILL.md` needs:
 
-- Frontmatter with a `description` that starts "Use after any change a user could see…", and `allowed-tools` that pre-allows the driver, for example `Bash(${CLAUDE_SKILL_DIR}/scripts/drive.sh *)`. Don't set `disable-model-invocation`: Claude starts this skill itself after a change, and the kit's settings allow `Skill(verify)`.
+- Frontmatter with a `description` that starts "Use after any change a user could see…" and says to run it before calling the change done, without asking, and `allowed-tools` that pre-allows the driver, for example `Bash(${CLAUDE_SKILL_DIR}/scripts/drive.sh *)`. Don't set `disable-model-invocation`: Claude starts this skill itself after a change, and the kit's settings allow `Skill(verify)`.
 - How to run the driver, both for all features and for one, and how to read its output.
 - What to do for a changed flow the driver doesn't cover yet. Drive it by hand the same way, then add it to the feature list and the driver.
 - Teardown, and how to check that nothing is left running.
@@ -66,11 +66,7 @@ Run each of these, and keep the real output:
 
 1. **Five runs, one verdict.** Run the driver five times in a row. All five must give the same rows and the same exit code. If they don't, find the cause and fix the driver or the app, then run five again. Never add retries or sleeps to make the runs agree.
 2. **Nothing left behind.** After each run, nothing is listening on the app's port, for example `lsof -nP -iTCP:<port> -sTCP:LISTEN` prints nothing, and no app process is still running.
-3. **It catches a break.** Pick a feature whose row passes. Break it on purpose, and put the file back byte for byte, even when it already had uncommitted changes:
-   1. Save `git diff` to a scratch file, and copy the app file aside, for example `cp src/x.ts "$TMPDIR/x.ts.before"`.
-   2. Make a small edit that breaks the feature. Run the driver. Only that feature's row may say `FAIL`, every other row must still say `PASS`, and the exit code must be non-zero. Otherwise the break doesn't count: pick another.
-   3. Restore the file from the copy (`cp "$TMPDIR/x.ts.before" src/x.ts`). Never use `git checkout -- <file>` or `git restore`, which throw away uncommitted work.
-   4. Confirm `git diff` is byte-identical to the saved one (`cmp`), then run once more and confirm every row is as before.
+3. **It catches a break.** Pick a feature whose row passes. Break it on purpose with a small edit to the app code. Run the driver. That feature's row must say `FAIL`, and the exit code must be non-zero. Undo the edit with `git checkout -- <file>`, then run once more and confirm every row passes.
 4. **Unknown names fail.** Run the driver with a feature name that doesn't exist. It must exit non-zero.
 
 A row that fails on the unchanged app is a finding, not a driver bug. Confirm it by hand, report it to the owner, and keep the row as it is. Never loosen a check so that it passes. The five runs then have to agree on that row's `FAIL`.

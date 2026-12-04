@@ -1,19 +1,19 @@
 ## What you asked for
 
-"Titles over 120 characters get saved, but SPEC.md says they should be rejected. Make the API reject them."
+"The create route still logs with console.log. Use the app's logger, like delete does."
 
-Tier: well-scoped (src/app.ts input checks, no High path). Done check: `npm test`, with a new test that posts a 121-character title and expects 400.
+Tier: trivial (one line in src/app.ts, no High path). Done check: `npm test` and `npm run lint` pass, and creating a note writes one JSON log line to stderr.
 
 ## Proof
 
 | Claim | Evidence | Confidence |
 |---|---|---|
-| A 121-character title is refused with 400 | the new test fails on the old code (201) and passes now | 95% |
-| Nothing else changed | `npm test`: 6 passed | 95% |
+| Creating a note logs through log() | started the app, posted a note: stderr printed `{"time":"…","level":"info","msg":"created note","id":"1"}`, stdout printed nothing | 95% |
+| Nothing else changed | `npm test`: 5 passed. `npm run lint`: no errors | 95% |
 
 ## Risk
 
-Low. Only the title check in `parseInput` changed, for both create and update.
+Low. One log line moves from stdout to the JSON log on stderr, the same way the delete route already logs.
 
 ## How to undo
 
@@ -21,7 +21,7 @@ Revert this PR. No data or config changes.
 
 ## Decisions I made
 
-- The limit applies to updates too, since SPEC.md says "a title is 1 to 120 characters". Reverse by checking only on create.
+- The note id goes in a field, as the delete route does. Reverse by putting it in the message.
 
 ## Waiting for you
 

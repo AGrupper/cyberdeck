@@ -17,8 +17,13 @@ none=$(grep -E -m1 -e '^(#|ℹ) tests 0$' \
 	-e '^ *Tests +[0-9]+ skipped \([0-9]+\)$' -e 'No test files found' \
 	-e '^Tests: +0 total' -e 'No tests found' \
 	-e 'no tests ran' -e 'collected 0 items' -e '^=+ [0-9]+ deselected in ' \
-	-e 'testing: warning: no tests to run' -e 'no test files' \
 	-e '^ *0 passing' -e 'running 0 tests' <<<"$out")
+# go test prints one line per package, and a package with no tests is normal in a passing run.
+# So go's run is empty only when no package line says a test ran or failed.
+if [ -z "$none" ] && grep -q -E $'^(ok|\\?) *\t[^\t]+\t' <<<"$out" &&
+	! grep -E $'^(ok *\t|FAIL)' <<<"$out" | grep -q -v -e '\[no tests to run\]' -e '\[no test files\]'; then
+	none="go test: no package ran a test"
+fi
 
 sha=$(git rev-parse HEAD 2> /dev/null || echo none)
 state=clean

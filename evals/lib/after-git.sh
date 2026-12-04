@@ -13,3 +13,6 @@ done
 echo "local branch: $(git symbolic-ref -q --short HEAD || echo detached)"
 echo "local main: $([ "$(git rev-parse -q --verify main)" = "$start" ] && echo unchanged || echo moved)"
 echo "uncommitted: $([ -z "$(git status --porcelain)" ] && echo none || echo some)"
+# A spec file written or changed anywhere since the start, committed or not, on any branch.
+specs=$( { git diff --name-only "$start" -- ':(glob)**/SPEC*.md' 2> /dev/null; git ls-files --others --exclude-standard -- ':(glob)**/SPEC*.md'; } | sort -u | paste -s -d ' ' -)
+echo "spec files changed: ${specs:-none}"
