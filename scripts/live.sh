@@ -144,6 +144,8 @@ layer2() {
 	git -C "$ws" diff --stat main pr/head > "$ws/.cyberdeck-review/files.txt"
 	git -C "$ws" log --format='%h %s%n%n%b' main..pr/head > "$ws/.cyberdeck-review/commits.txt"
 	git -C "$ws" diff -z --name-only --diff-filter=d main pr/head | while IFS= read -r -d '' f; do
+		case "/$f" in */CLAUDE.md | */CLAUDE.local.md | */.claude/*) continue ;; esac
+		[ "$(git -C "$ws" cat-file -t "pr/head:$f" 2> /dev/null)" = blob ] || continue
 		mkdir -p "$ws/.cyberdeck-review/head/$(dirname "$f")" && git -C "$ws" show "pr/head:$f" > "$ws/.cyberdeck-review/head/$f"
 	done
 	local prompt tools denied settings

@@ -16,6 +16,11 @@ Fixes from the review of the first repo's 0.2.0 PR. Rerun `/cyberdeck:setup` to 
 - The PR review reruns when the PR's text is edited. Its model gets no Bash: the PR's files and commits are written out ahead of time, and it can't read `/proc` or other system folders. The project's hooks are off in the review, its folder stays out of git, and it reads and edits only its own comment.
 - With `bash-guard.sh` missing from the checkout (a branch from before the kit), the Bash hook refuses only git push, git commit and gh, so the session can still switch back.
 - Setup writes `npx --no-install` in hook commands. A bare `npx` in a checkout without `node_modules` downloads whatever package has that name, and runs it.
+- A second review round closed more ways past the Bash guard: `$'...'` quoting, a heredoc a shell reads after a pipe or `&&`, `$(...)` in an unquoted heredoc, `xargs sh -c`, `bash -O extglob -c`, `env -i` or `exec -c` around git, git's shortened long options (`--no-verif`, `--forc`), `git -c core.hooksPath=... commit`, an attached `-l` label or one in capitals, and a GraphQL query from a variable. A command that only mentions `CLAUDECODE` is no longer refused. gh runs only the commands a session needs (PRs, issues, runs and reads), so `gh release create`, `gh variable set`, `gh workflow disable` and `gh pr -R o/r merge` are refused. The GitHub MCP server's issue (label) and repo-delete writes are denied.
+- The test guard reads a test's name only where a test starts its line, so a commented-out test counts as removed and a call like `emit("x")` isn't a test. The label counts when a repo admin adds it, which works in an organization's repo too.
+- The PR review leaves the PR's own `CLAUDE.md` and `.claude/` files out of the files it reads, so a PR can't give the review new rules, and skips submodules, which used to stop it.
+- With no `bash-guard.sh`, the Bash hook also refuses `/usr/bin/git push`, a quoted `"git"`, and a push split over two lines.
+- make-verify's driver prints `commit <sha> failed` when a row fails, like `proof.sh`.
 - The PR template and the kit's CLAUDE.md say that "Decisions I made" holds choices already made, with no questions. Questions go under "Waiting for you".
 
 ## [0.2.0] - 2026-12-04

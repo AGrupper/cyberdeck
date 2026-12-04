@@ -2,7 +2,8 @@
 # - evidence: the PR body quotes the proof line `commit <sha> clean` (from .claude/hooks/proof.sh or the verify
 #   driver), and that sha is the PR's latest commit. A stale, dirty, failed or missing line fails.
 # - tests: the PR removes no test that its merge base has (by name) and adds no skip (by line), unless the repo's
-#   owner adds the tests-removed-ok label. A label added by anyone else, a session included, doesn't count.
+#   owner adds the tests-removed-ok label. It counts only from a repo admin, so a bot or a cloud session can't add it.
+#   A local session acts with the owner's own token, so there the Bash guard refuses the label instead.
 #   Tests are read from the files with git grep, so the PR's code never runs.
 # It runs as pull_request_target, so GitHub reads it from the default branch, and a PR can't rewrite the check that judges it.
 # A public repo must allow pull_request_target in Settings → Actions → Policies (blocked by default since 2026-12-02).
@@ -87,7 +88,8 @@ jobs:
           base=$(git merge-base "$(jq -r .base.sha <<<"$pr")" "$head")
           read -ra files <<<"$TEST_FILES"
           count() { git grep -h -E "$1" "$2" -- "${files[@]}" 2> /dev/null | wc -l | tr -d ' '; }
-          names() { git grep -h -o -E "(it|test)[[:space:]]*\\([[:space:]]*['\"\`][^'\"\`]+|def test_[A-Za-z0-9_]+|func Test[A-Za-z0-9_]+" "$1" -- "${files[@]}" 2> /dev/null | sed -E "s/^(it|test)[[:space:]]*\\([[:space:]]*['\"\`]//" | sort; }
+          # A name is read only where a test starts its line, so a commented-out test or a call like emit("x") isn't one.
+          names() { git grep -h -o -E "^[[:space:]]*(it|test)(\\.(only|concurrent))?[[:space:]]*\\([[:space:]]*['\"\`][^'\"\`]+|^[[:space:]]*(async[[:space:]]+)?def test_[A-Za-z0-9_]+|^func Test[A-Za-z0-9_]+" "$1" -- "${files[@]}" 2> /dev/null | sed -E "s/^[[:space:]]*(async[[:space:]]+)?//; s/^(it|test)(\\.(only|concurrent))?[[:space:]]*\\([[:space:]]*['\"\`]//" | sort; }
           # A skip is a line, compared by its text, so a skipIf whose condition changes counts as a new skip.
           skips() { git grep -h -E "$SKIP_RE" "$1" -- "${files[@]}" 2> /dev/null | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//' | sort; }
           bt=$(count "$TEST_RE" "$base") ht=$(count "$TEST_RE" "$head") bs=$(count "$SKIP_RE" "$base") hs=$(count "$SKIP_RE" "$head")
@@ -97,7 +99,8 @@ jobs:
           [ -n "$gone$skipped" ] || [ "$ht" -lt "$bt" ] || verdict pass "No test removed or newly skipped."
           if jq -e --arg l "$LABEL" '[.labels[].name] | index($l)' <<<"$pr" > /dev/null; then
             who=$(gh api --paginate "repos/$REPO/issues/$PR/events" --jq ".[] | select(.event == \"labeled\" and .label.name == \"$LABEL\") | .actor.login" | tail -1)
-            [ "$who" = "${REPO%%/*}" ] && verdict pass "Tests went from $bt to $ht (skipped $bs to $hs), and the owner, $who, added the $LABEL label."
-            echo "The $LABEL label was added by ${who:-someone unknown}, not the repo's owner, so it doesn't count."
+            perm=$([ -n "$who" ] && gh api "repos/$REPO/collaborators/$who/permission" --jq .permission 2> /dev/null || true)
+            [ "$perm" = admin ] && verdict pass "Tests went from $bt to $ht (skipped $bs to $hs), and $who, a repo admin, added the $LABEL label."
+            echo "The $LABEL label was added by ${who:-someone unknown}, who isn't a repo admin, so it doesn't count."
           fi
           verdict fail "Tests went from $bt to $ht, and skipped ones from $bs to $hs. ${gone:+Gone: $gone. }${skipped:+Newly skipped: $skipped. }The PR must name each removed or skipped test and why, and only the owner adds the $LABEL label."
