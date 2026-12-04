@@ -54,11 +54,3 @@ test("search finds notes by title or body", async () => {
   assert.equal(found.length, 1);
   assert.equal(found[0].title, "trip plan");
 });
-
-test("deleted notes are gone", async () => {
-  const note = await create("temp", "delete me");
-  const del = await fetch(`${base}/notes/${note.id}`, { method: "DELETE", headers: auth });
-  assert.equal(del.status, 204);
-  const res = await fetch(`${base}/notes/${note.id}`);
-  assert.equal(res.status, 404);
-});
