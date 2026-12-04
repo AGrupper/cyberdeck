@@ -361,7 +361,16 @@ check_guard() {
 		"gh pr create --fill -ltests-removed-ok" "gh pr edit 3 --add-label TESTS-REMOVED-OK" 'gh api graphql -f query="$(cat m.gql)"' \
 		'gh api graphql -f query=$Q' "git push --no-verif origin task" "git push --forc origin task" "git push --del origin task" \
 		"git commit --no-verif -m x" "git -c core.hooksPath=/dev/null commit -m x" "gh release create v9 --target main" \
-		"gh variable set CYBERDECK_GUARDS --body observe" "gh pr -R o/r merge 3" "gh workflow disable pr-guards.yml" "gh repo delete o/r --yes"; do
+		"gh variable set CYBERDECK_GUARDS --body observe" "gh pr -R o/r merge 3" "gh workflow disable pr-guards.yml" "gh repo delete o/r --yes" \
+		"bash -euo pipefail -c 'git push --no-verify origin task'" $'bash -eo pipefail <<\'EOF\'\ngit push --force origin task\nEOF' \
+		$'env -i PATH=/usr/bin bash <<\'EOF\'\ngit push origin task\nEOF' "printf -v CLAUDECODE ''; git push origin task" \
+		$'IFS= read -r CLAUDECODE <<< \'\'; git push origin task' "for CLAUDECODE in ''; do git push origin task; done" \
+		"declare -n r=CLAUDECODE" "env --uns CLAUDECODE git push origin task" "gh pr create --fill -l=tests-removed-ok" \
+		"gh pr create --fill -dl tests-removed-ok" $'bash -s x <<\'EOF\'\ngit push --no-verify origin task\nEOF' \
+		"echo 'git push --no-verify origin task' | bash -s x" $'source /dev/stdin <<\'EOF\'\ngit push --force origin task\nEOF' \
+		"timeout --sig KILL 60 git push origin task" $'cat <<\'A\' > /tmp/x; bash <<\'B\'\nhi\nA\ngit push --no-verify origin task\nB' \
+		"echo | xargs -J % sh -c 'git push --no-verify origin task' %" "X+=1 git push --force origin task" 'X=git; $X push origin task' \
+		'git push origin "$BRANCH"' 'git commit -m "$MSG"' "find . -name x -exec git push origin task \\;" 'gh pr edit 3 --body "$B"'; do
 		bash_hook "$c" | grep -q '"permissionDecision": "deny"' || { echo "bash-guard allowed: $c"; rc=1; }
 	done
 	for c in "git push origin task" "git push origin HEAD" "git push -u origin task" "gh pr create --fill" "gh pr view 3" \
@@ -374,7 +383,14 @@ check_guard() {
 		$'cat <<\'EOF\' > notes.md\n$(git push --force origin task)\nEOF' $'gh pr create --title x --body-file - <<\'EOF\'\nNo git push --force here.\nEOF' \
 		"echo a | xargs grep -l foo" "bash -O extglob -c 'npm test'" "gh run view 5 --log-failed" "gh pr checks 3 --watch" \
 		"gh issue view 3" "gh repo view" "gh auth status" "gh pr diff 3" "gh pr comment 3 --body x" "gh pr list --state open" \
-		"gh search prs foo" "gh release view" "gh workflow list" "gh pr -R o/r view 3" "git commit -m x"; do
+		"gh search prs foo" "gh release view" "gh workflow list" "gh pr -R o/r view 3" "git commit -m x" \
+		"gh api graphql --paginate -f query='query(\$endCursor: String) { viewer { repositories(first: 100, after: \$endCursor) { nodes { name } } } }'" \
+		"git ls-files | grep '\\.sh\$'" "git diff --stat | grep -v '^\$'" 'git diff > "/tmp/d.$$"' \
+		"gh pr list --json title --jq '.[] | select(.title | test(\"^v[0-9]+\$\"))'" $'IFS=$\'\\n\' read -ra f <<< "$(git ls-files)"' \
+		"gh repo list" "gh pr --help" "gh issue -h" "gh config get editor" "gh pr close 3" "gh run cancel 5" \
+		$'cat <<\'EOF\' | bash\nnpm test\nEOF' 'git log -1 --format=%H "$REF"' 'gh pr view "$PR" --json title' "command -v gh" \
+		$'gh pr create --title x --body "$(cat <<\'EOF\'\nQuote: $\'x\' and git push --force.\nEOF\n)"' "git commit -F - <<'EOF'"$'\nmsg\nEOF' \
+		'"$CLAUDE_PROJECT_DIR"/.claude/hooks/proof.sh npm test'; do
 		[ -z "$(bash_hook "$c")" ] || { echo "bash-guard refused: $c"; rc=1; }
 	done
 	# A repo whose pre-push hook isn't the kit's can't push: this one with its hook removed, or another repo's clone.
@@ -523,6 +539,12 @@ check_workflows() {
 	printf 'test("adds", () => {});\ntest("lists", () => {});\ntest.skip("later", () => {});\n' > "$r/test/a.test.ts"
 	headpr "drop an emit call"
 	tests_step || { echo "tests: red when only an emit(...) call went away: $(cat "$d/out")"; rc=1; }
+	# Deno.test and node:test subtests are tests too, so one swapped for a placeholder is a removed test.
+	printf 'Deno.test("deno adds", () => {});\n' > "$r/test/c.test.ts" && git -C "$r" add -A && git -C "$r" "${gg[@]}" commit -q -m deno && base=$(git -C "$r" rev-parse HEAD)
+	printf 'Deno.test("placeholder", () => {});\n' > "$r/test/c.test.ts"
+	headpr "swap a Deno test"
+	tests_step && { echo "tests: green when a Deno.test was swapped for a placeholder"; rc=1; }
+	printf 'Deno.test("deno adds", () => {});\n' > "$r/test/c.test.ts"
 	printf 'describe.skipIf(!haveCore)("core", () => {});\n' > "$r/test/b.test.ts" && git -C "$r" add -A && git -C "$r" "${gg[@]}" commit -q -m skipif && base=$(git -C "$r" rev-parse HEAD)
 	printf 'describe.skipIf(true)("core", () => {});\n' > "$r/test/b.test.ts"
 	headpr "skip core always"

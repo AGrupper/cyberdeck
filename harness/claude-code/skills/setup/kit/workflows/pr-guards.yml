@@ -4,7 +4,9 @@
 # - tests: the PR removes no test that its merge base has (by name) and adds no skip (by line), unless the repo's
 #   owner adds the tests-removed-ok label. It counts only from a repo admin, so a bot or a cloud session can't add it.
 #   A local session acts with the owner's own token, so there the Bash guard refuses the label instead.
-#   Tests are read from the files with git grep, so the PR's code never runs.
+#   Tests are read from the files with git grep, so the PR's code never runs. It's a heuristic: it reads a test where
+#   it starts a line (it, test, Deno.test, await t.test, def test_, func Test), so a test inside a block comment still
+#   counts. The owner reading the PR's test diff is the real check.
 # It runs as pull_request_target, so GitHub reads it from the default branch, and a PR can't rewrite the check that judges it.
 # A public repo must allow pull_request_target in Settings → Actions → Policies (blocked by default since 2026-12-02).
 # Mode: set the repository variable CYBERDECK_GUARDS to "enforce" to make a failure red. Until then it observes:
@@ -73,7 +75,7 @@ jobs:
           MODE: ${{ vars.CYBERDECK_GUARDS }}
           # What counts as a test file, a test and a skipped test. Change them to suit the repo's runner.
           TEST_FILES: "*.test.* *.spec.* **/test/** **/tests/** test_*.py *_test.py *_test.go"
-          TEST_RE: "^[[:space:]]*(it|test)(\\.(only|concurrent))?[[:space:]]*\\(|^[[:space:]]*(async[[:space:]]+)?def test_|^func Test"
+          TEST_RE: "^[[:space:]]*(await[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*\\.)?(it|test)(\\.(only|concurrent))?[[:space:]]*\\(|^[[:space:]]*(async[[:space:]]+)?def test_|^func Test"
           SKIP_RE: "(^|[^[:alnum:]_])(it|test|describe)\\.(skip|todo|skipIf|runIf)[[:space:]]*\\(|[{,][[:space:]]*(skip|todo):[[:space:]]*true|@pytest\\.mark\\.skip|(^|[^[:alnum:]_])t\\.Skip\\("
           LABEL: tests-removed-ok
         run: |
@@ -88,8 +90,8 @@ jobs:
           base=$(git merge-base "$(jq -r .base.sha <<<"$pr")" "$head")
           read -ra files <<<"$TEST_FILES"
           count() { git grep -h -E "$1" "$2" -- "${files[@]}" 2> /dev/null | wc -l | tr -d ' '; }
-          # A name is read only where a test starts its line, so a commented-out test or a call like emit("x") isn't one.
-          names() { git grep -h -o -E "^[[:space:]]*(it|test)(\\.(only|concurrent))?[[:space:]]*\\([[:space:]]*['\"\`][^'\"\`]+|^[[:space:]]*(async[[:space:]]+)?def test_[A-Za-z0-9_]+|^func Test[A-Za-z0-9_]+" "$1" -- "${files[@]}" 2> /dev/null | sed -E "s/^[[:space:]]*(async[[:space:]]+)?//; s/^(it|test)(\\.(only|concurrent))?[[:space:]]*\\([[:space:]]*['\"\`]//" | sort; }
+          # A name is read only where a test starts its line, so a //-commented test or a call like emit("x") isn't one.
+          names() { git grep -h -o -E "^[[:space:]]*(await[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*\\.)?(it|test)(\\.(only|concurrent))?[[:space:]]*\\([[:space:]]*['\"\`][^'\"\`]+|^[[:space:]]*(async[[:space:]]+)?def test_[A-Za-z0-9_]+|^func Test[A-Za-z0-9_]+" "$1" -- "${files[@]}" 2> /dev/null | sed -E "s/^[[:space:]]*(async[[:space:]]+|await[[:space:]]+)?//; s/^([A-Za-z_][A-Za-z0-9_]*\\.)?(it|test)(\\.(only|concurrent))?[[:space:]]*\\([[:space:]]*['\"\`]//" | sort; }
           # A skip is a line, compared by its text, so a skipIf whose condition changes counts as a new skip.
           skips() { git grep -h -E "$SKIP_RE" "$1" -- "${files[@]}" 2> /dev/null | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//' | sort; }
           bt=$(count "$TEST_RE" "$base") ht=$(count "$TEST_RE" "$head") bs=$(count "$SKIP_RE" "$base") hs=$(count "$SKIP_RE" "$head")

@@ -587,7 +587,7 @@ The design below moves to the owner's v0.3 ideas page (decision 14), refined by 
 - **No reviewer from a second vendor's model.** pstack and gstack use one. Anthropic says what matters is fresh context, not a different model.
 - **UI proof deferred.** That's fine while the target has no UI. John Kim always asks for a screenshot or video.
 - **The evidence guard reads text the agent wrote.** The verification post's gate reads the session itself. Ours reads the driver's own commit line, quoted into the body. Reading the session log is the stronger version, for later.
-- **Hooks and an alarm instead of a GitHub ruleset on `main`** (decision 2). The docs say to limit branches with branch protection or a ruleset. The owner chose not to buy a paid GitHub plan. The first target deploys by hand, the hooks stop the agent's slips, and the alarm reports anything that lands.
+- **Hooks and an alarm instead of a GitHub ruleset on `main`** (decision 2). The docs say to limit branches with branch protection or a ruleset. The owner chose not to buy a paid GitHub plan. The first target deploys by hand, the hooks stop the agent's slips, and the alarm reports anything that lands. **Narrowed 2026-12-04 (kit 0.2.1):** GitHub Free gives public repos rulesets, so for a public repo setup offers rulesets on the default branch and tags, with nobody on the bypass list, and the owner applies them. A private repo on Free, the first target among them, keeps the strict Bash guard, the pre-push hook and the main alarm as its only stop. The owner's reason: their other projects will be public repos, so a paid plan isn't worth it.
 
 ### What's out, and why
 
