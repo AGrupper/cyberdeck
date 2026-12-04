@@ -329,6 +329,7 @@ check_guard() {
 	bash_hook() { jq -n --arg c "$1" --arg cwd "${2:-$d/work}" '{tool_input: {command: $c}, cwd: $cwd}' | CLAUDE_PROJECT_DIR=$d/work "$d/work/.claude/hooks/bash-guard.sh"; }
 	local c
 	git_w config alias.sneak 'push --no-verify'
+	git_w config alias.ci commit && git_w config alias.pf 'push --force'
 	for c in "git push --force origin task" "git push -f origin task" "git push --force-with-lease origin task" "git push --no-verify origin task" \
 		"git -c core.hooksPath=/dev/null push origin task" "git push origin --delete task" "git push origin :task" "git push origin +task" \
 		"git push --tags" "git push --mirror" "git commit --no-verify -m x" "gh pr merge 3 --squash" "cd /tmp && gh pr merge 3" \
@@ -370,7 +371,25 @@ check_guard() {
 		"echo 'git push --no-verify origin task' | bash -s x" $'source /dev/stdin <<\'EOF\'\ngit push --force origin task\nEOF' \
 		"timeout --sig KILL 60 git push origin task" $'cat <<\'A\' > /tmp/x; bash <<\'B\'\nhi\nA\ngit push --no-verify origin task\nB' \
 		"echo | xargs -J % sh -c 'git push --no-verify origin task' %" "X+=1 git push --force origin task" 'X=git; $X push origin task' \
-		'git push origin "$BRANCH"' 'git commit -m "$MSG"' "find . -name x -exec git push origin task \\;" 'gh pr edit 3 --body "$B"'; do
+		'git push origin "$BRANCH"' 'git commit -m "$MSG"' "find . -name x -exec git push origin task \\;" 'gh pr edit 3 --body "$B"' \
+		$'git push "$(cat <<\'EOF\'\n--no-verify\nEOF\n)" origin task' $'unset "$(cat <<\'EOF\'\nCLAUDECODE\nEOF\n)"; git push origin task' \
+		$'gh pr edit 3 --add-label "$(cat <<\'EOF\'\ntests-removed-ok\nEOF\n)"' "git push --no-verif{y,} origin task" \
+		"git {push,--no-verify} origin task" "unset CLAUDE{CODE,}; git push origin task" "gh api {repos/o/r/pulls/3/merge,-XPUT}" \
+		$'git push "--no-\\\nverify" origin task' "eval unset CLAUDECODE; git push origin task" "builtin unset CLAUDECODE; git push origin task" \
+		"command unset CLAUDECODE; git push origin task" "time unset CLAUDECODE; git push origin task" "builtin cd $d/other && git push origin task" \
+		"printf -vCLAUDECODE ''; git push origin task" 'V=CLAUDECODE; unset $V; git push origin task' 'unset ${!CLAUDE*}; git push origin task' \
+		"CLAUDECODE[0]=1 git push origin task" "env -uCLAUDECODE npm run release" 'X=git; command $X push --no-verify origin task' \
+		$'C=\'git push --no-verify origin task\'; eval "$C"' "source <(echo 'git push --no-verify origin task')" \
+		"echo 'git push --no-verify origin task' | xargs -I{} sh -c '{}'" "\$'\\x67it' push --no-verify origin task" "\$'\\x67h' pr merge 3 --squash" \
+		"gh release create v9 --target main --notes -h" "gh variable set CYBERDECK_GUARDS --body -h" "gh api -iXPUT repos/o/r/pulls/3/merge" \
+		"gh api repos/o/r/issues/3/labels -if 'labels[]=tests-removed-ok'" "gh pr -b view merge 3 --squash" \
+		"git --attr-source HEAD push --no-verify origin task" "git ci --no-verify -m x" "git pf origin task" \
+		"export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null; git push origin task" \
+		"set -a; GIT_DIR=/tmp/o/.git; git push origin task" "function f { git push origin task; }; f" "coproc git push origin task" \
+		"trap 'git push --no-verify origin task' EXIT" "tcsh -c 'git push --no-verify origin task'" "xcrun git push origin task" \
+		"python3 -c \"import os; os.system('git push --no-verify origin task')\"" '"$(git --exec-path)"/git-push --no-verify origin task' \
+		"=git push --no-verify origin task" "noglob git push origin task" 'X=--no-verify; git push $~X origin task' \
+		"bash -c \"\$(printf 'git push --no-verify origin task')\"" "printf 'git push' | bash"; do
 		bash_hook "$c" | grep -q '"permissionDecision": "deny"' || { echo "bash-guard allowed: $c"; rc=1; }
 	done
 	for c in "git push origin task" "git push origin HEAD" "git push -u origin task" "gh pr create --fill" "gh pr view 3" \
@@ -390,7 +409,11 @@ check_guard() {
 		"gh repo list" "gh pr --help" "gh issue -h" "gh config get editor" "gh pr close 3" "gh run cancel 5" \
 		$'cat <<\'EOF\' | bash\nnpm test\nEOF' 'git log -1 --format=%H "$REF"' 'gh pr view "$PR" --json title' "command -v gh" \
 		$'gh pr create --title x --body "$(cat <<\'EOF\'\nQuote: $\'x\' and git push --force.\nEOF\n)"' "git commit -F - <<'EOF'"$'\nmsg\nEOF' \
-		'"$CLAUDE_PROJECT_DIR"/.claude/hooks/proof.sh npm test'; do
+		'"$CLAUDE_PROJECT_DIR"/.claude/hooks/proof.sh npm test' \
+		"git ls-files | xargs grep -n 'git push'" "find . -name '*.sh' -exec grep -l 'gh api' {} +" "git -c core.pager=cat log -1" \
+		'gh api "repos/$REPO/pulls/$PR/comments"' "gh pr view --help" 'for f in a b; do git add "$f"; done' "npm test && git push origin task" \
+		"git status && echo ok" "cd sub && git diff --stat" "if git diff --quiet; then echo same; fi" "git show stash@{0}" \
+		"git ci -m x" "set -euo pipefail; git status" "bash -c 'npm test'" "curl -s https://example.com | head -3"; do
 		[ -z "$(bash_hook "$c")" ] || { echo "bash-guard refused: $c"; rc=1; }
 	done
 	# A repo whose pre-push hook isn't the kit's can't push: this one with its hook removed, or another repo's clone.
