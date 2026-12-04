@@ -75,7 +75,7 @@ Both review layers follow these: `/code-review` in the session, and the review o
 
 ## The PR is the report
 
-Fill the repo's PR template in plain words, in under about 40 lines. Use code names only where they help the owner decide. No summary tables: the proof's claim, evidence and confidence table is the one table. Each review's full report goes in a PR comment, not the body. A High PR says "High: read line by line" under Risk, with a short explainer of the touched module as it was before the change.
+Fill the repo's PR template in plain words, in under about 40 lines. "Decisions I made" lists choices already made, each with how to reverse it: the owner acts on one only to disagree, so it holds no questions. Every question, and anything only the owner can do, goes under "Waiting for you". Use code names only where they help the owner decide. No summary tables: the proof's claim, evidence and confidence table is the one table. Each review's full report goes in a PR comment, not the body. A High PR says "High: read line by line" under Risk, with a short explainer of the touched module as it was before the change.
 
 ## Learning from misses
 
