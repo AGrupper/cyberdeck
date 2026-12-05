@@ -911,6 +911,29 @@ check_anywhere() {
 	out=$(call Stop "$d/parent" "" '{}' 2>&1) || { echo "anywhere: blocked the stop on a clean tree: $out"; rc=1; }
 	sid=two
 	out=$(call Stop "$d/parent" "" '{}' 2>&1) || { echo "anywhere: a session that touched nothing was blocked: $out"; rc=1; }
+
+	# A shared checkout left on an old branch, one commit behind origin/main: it may only be brought back, while clean.
+	git -C "$repo" update-ref refs/remotes/origin/main "$(git -C "$repo" "${g[@]}" commit-tree 'HEAD^{tree}' -p HEAD -m ahead)" &&
+		git -C "$repo" symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main && git -C "$repo" switch -q -c old || { echo "anywhere: couldn't set up the old branch"; return 1; }
+	sid=three
+	out=$(call PostToolUse "$d/parent" Bash '{"command": "git -C app status"}')
+	grep -q 'is on old, 1 commits behind origin/main' <<<"$out" && grep -q 'bring it back first' <<<"$out" || { echo "anywhere: didn't say the shared checkout is old: $out"; rc=1; }
+	for c in "git -C $repo switch main" "git -C app checkout main" "cd app && git switch main && git pull --ff-only"; do
+		out=$(bash_call "$c"); denied "$out" && { echo "anywhere: refused bringing the shared checkout back: $c: $out"; rc=1; }
+	done
+	for c in "git -C app switch t" "git -C app switch -c x" "git -C app pull" "git -C app pull --ff-only" "git -C app checkout main -- src" \
+		"git -c core.hooksPath=/tmp -C app switch main" "cd app && git switch main && git pull --ff-only origin t" "git -C app switch main > /tmp/x"; do
+		out=$(bash_call "$c"); denied "$out" && grep -q 'shared checkout' <<<"$out" || { echo "anywhere: allowed in the shared checkout: $c"; rc=1; }
+	done
+	echo 'x' >> "$repo/src/app.ts"
+	out=$(bash_call "git -C app switch main"); denied "$out" || { echo "anywhere: allowed a switch in a shared checkout with uncommitted changes"; rc=1; }
+	sid=four
+	out=$(call PostToolUse "$d/parent" Bash '{"command": "git -C app status"}')
+	grep -q 'has uncommitted changes, so leave it' <<<"$out" || { echo "anywhere: told Claude to bring back a checkout with uncommitted changes: $out"; rc=1; }
+	git -C "$repo" checkout -q -- src/app.ts && git -C "$repo" switch -q main && git -C "$repo" merge -q --ff-only origin/main
+	sid=five
+	out=$(call PostToolUse "$d/parent" Bash '{"command": "git -C app status"}')
+	grep -q 'guarded repo' <<<"$out" && ! grep -q 'commits behind' <<<"$out" || { echo "anywhere: called an up-to-date shared checkout old: $out"; rc=1; }
 	return $rc
 }
 

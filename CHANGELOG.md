@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.8] - 2026-12-05
+
+The plugin change reaches every session once it updates. Rerun `/cyberdeck:setup` for the one CLAUDE.md line, merged by hand.
+
+- Two read-only sessions started from `~/Projects` read a guarded repo's main checkout while it sat on an old, merged task branch, 23 commits behind its default branch. So they read old files, the repo's CLAUDE.md included. The plugin refused every session's attempt to bring it back, which left the fix to the owner.
+  - The first notice in a guarded repo now says when its main checkout is off the default branch or behind it, and says to read files from `origin/<default branch>`.
+  - The plugin now allows two moves there while the checkout has no uncommitted changes, since they only bring it back: switching to the default branch, and `git pull --ff-only` on it, also chained after that switch. Every other branch, commit, merge and reset stays refused.
+  - The kit's CLAUDE.md names the exception.
+  - `check.sh anywhere` covers both moves, the cases still refused, and the notice.
+
 ## [0.2.7] - 2026-12-05
 
 Rerun `/cyberdeck:setup` to pick it up: `kit.sh apply` updates stop-check, and the sandbox list in `.claude/settings.json` is merged by hand.
