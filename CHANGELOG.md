@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+- The PR template and the kit's CLAUDE.md say that "Decisions I made" holds choices already made, with no questions. Questions go under "Waiting for you".
+
 ## [0.2.0] - 2026-12-04
 
 A request typed in plain words now comes back as a PR: Claude sizes it, works on a task branch, proves it, reviews it, commits, pushes and opens the PR itself, and stops first only on a High, vague or big ask. The owner keeps merge and deploy. Rerun `/cyberdeck:setup` to pick it up: the settings and `CLAUDE.md` are merged by hand, and the new hooks and the PR template update with `kit.sh apply`.
