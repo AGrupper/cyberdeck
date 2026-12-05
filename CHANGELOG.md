@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-05
+
+Rerun `/cyberdeck:setup` to pick it up: `kit.sh apply` updates the review workflow.
+
+- The PR review still left every PR "Not reviewed" on a private repo, one step after 0.2.2's fix. With no `github_token`, the Claude action trades an OIDC token for the Claude app's token, and that exchange refuses `pull_request_target` runs ("Invalid OIDC token"). The review now hands the action the job's own token, which is scoped to the job's permissions and expires with the job; the app's token would have asked for `contents: write`. The job no longer asks for `id-token: write`. `check.sh kit` fails on a kit workflow that runs the action on `pull_request_target` without a `github_token`.
+
 ## [0.2.2] - 2026-12-05
 
 Rerun `/cyberdeck:setup` to pick it up: `kit.sh apply` updates the two workflows.

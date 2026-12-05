@@ -167,6 +167,15 @@ check_kit() {
 	done
 	# GitHub's git endpoint refuses a bearer header ("could not read Username"); the job token goes as basic auth.
 	grep -n -i 'AUTHORIZATION: bearer' "$kitdir"/workflows/*.yml | sed 's/^/a kit workflow sends git a bearer token, which GitHub refuses: /' | grep . && rc=1
+	# On pull_request_target the action's OIDC trade for the Claude app's token fails, so it needs the job's own token.
+	for f in "$kitdir"/workflows/*.yml; do
+		ruby -ryaml -e 'w = YAML.load_file(ARGV[0]); on = w["on"] || w[true]
+			exit unless on.is_a?(Hash) && on.key?("pull_request_target")
+			w["jobs"].each { |name, job| (job["steps"] || []).each { |s|
+				next unless s["uses"].to_s.start_with?("anthropics/claude-code-action")
+				puts name if (s["with"] || {})["github_token"].to_s.empty? } }' "$f" |
+			while read -r job; do echo "kit/workflows/${f##*/}: job $job runs the Claude action on pull_request_target with no github_token"; done | grep . && rc=1
+	done
 	for f in $(jq -r '.files[] | select(.dest | startswith(".claude/hooks/")) | .src' "$m"); do
 		[ -x "$kitdir/$f" ] || { echo "kit/$f isn't executable"; rc=1; }
 	done
