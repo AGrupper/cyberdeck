@@ -5,6 +5,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-05
+
+Fixes from the review of the first repo's 0.2.0 PR. Rerun `/cyberdeck:setup` to pick it up: `kit.sh apply` updates the hooks and workflows, and the Bash hook's command in `.claude/settings.json` is merged by hand.
+
+- The Bash guard is strict. Four review rounds of a guard that tried to read every shell form each found a dozen new ones that got a push past it. Now a Bash call that mentions git or gh, after quotes and `$'...'` are undone, may hold only git, gh, `cd` and commands that print or read (echo, cat, grep, head, jq, wc and the like). Anything else in that call, npm, make, a loop, `set`, `xargs`, an assignment or a shell, is refused with a hint to run it in its own call; Claude is told to run git and gh as plain commands in their own calls. git push, git commit and gh writes take only plain words: no `$`, backticks, `$(...)`, globs or `{a,b}`. A message or body from `"$(cat <<'EOF' ... EOF)"` counts as plain. In any call it refuses:
+  - a program name the shell builds (`$X`, `=git`, `$'\x67it'`), and code built at run time: a shell, `eval` or wrapper given `$`, `$(...)` or `<(...)`, `xargs` or `find -exec` running a shell, and a pipe into a shell, unless it comes from `cat` with a quoted heredoc.
+  - any git global option other than `-C` and a short safe list (so `git -c`, `--git-dir` and `--attr-source` are out), a git alias that pushes (an alias for commit or push is checked as one), `--no-verify` and its shortened forms on any git command, git commands that run another command (`rebase --exec`, `difftool -x`, `grep -O`, `--upload-pack`, `--receive-pack`, `filter-branch`, `submodule foreach`, `bisect run`), `send-pack`, writes to hook or fsmonitor config, an unquoted `$` or `$(...)` in a git or `gh api` word, `$(...)` inside arithmetic, and any change to `CLAUDECODE`, including `env -i`, `exec -c` and `sudo`.
+  - gh commands beyond PRs, issues, runs and reads (`gh release create`, `gh variable set`), options before gh's command name other than `-R`, grouped short options in `gh api` (`-iXPUT`), and the owner-only `tests-removed-ok` label in any spelling. The GitHub MCP server's issue (label) and repo-delete writes are denied too.
+- For a public repo, setup offers rulesets on the default branch and on tags, which GitHub Free includes there. A private repo on Free has no GitHub-side stop, and setup says so: the Bash guard, the pre-push hook and the main alarm are its stop.
+- The pre-push hook acts only inside Claude Code. It sits in the git folder every checkout shares, so it refused the owner's own tag pushes and pushes from `main`.
+- `proof.sh` prints `commit <sha> failed` when the tests fail, and the evidence guard names that line as failed. It used to print `clean`, so a failing run could be quoted as proof.
+- The test guard fails when a test is gone by name (one swapped for another kept the count), or when a skip line is new or changed (a `skipIf` whose condition changes).
+- The PR review reruns when the PR's text is edited. Its model gets no Bash: the PR's files and commits are written out ahead of time, and it can't read `/proc` or other system folders. The project's hooks are off in the review, its folder stays out of git, and it reads and edits only its own comment.
+- With `bash-guard.sh` missing from the checkout (a branch from before the kit), the Bash hook refuses only git push, git commit and gh, so the session can still switch back.
+- Setup writes `npx --no-install` in hook commands. A bare `npx` in a checkout without `node_modules` downloads whatever package has that name, and runs it.
+- The test guard reads a test's name only where a test starts its line (`it`, `test`, `Deno.test`, `await t.test`), so a `//`-commented test counts as removed and a call like `emit("x")` isn't a test. It's a heuristic, and says so: a test inside a block comment still counts, so the owner reads the test diff. The label counts when a repo admin adds it, which works in an organization's repo too.
+- The PR review leaves the PR's own `CLAUDE.md` and `.claude/` files out of the files it reads, so a PR can't give the review new rules, and skips submodules, which used to stop it.
+- With no `bash-guard.sh`, the Bash hook also refuses `/usr/bin/git push`, a quoted `"git"`, and a push split over two lines.
+- make-verify's driver prints `commit <sha> failed` when a row fails, like `proof.sh`.
 - The PR template and the kit's CLAUDE.md say that "Decisions I made" holds choices already made, with no questions. Questions go under "Waiting for you".
 
 ## [0.2.0] - 2026-12-04

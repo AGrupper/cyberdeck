@@ -1,8 +1,12 @@
 # Two checks with no model, on every PR:
 # - evidence: the PR body quotes the proof line `commit <sha> clean` (from .claude/hooks/proof.sh or the verify
-#   driver), and that sha is the PR's latest commit. A stale, dirty or missing line fails.
-# - tests: the PR leaves no fewer tests than its merge base and no more skipped ones, unless the owner adds the
-#   tests-removed-ok label. Tests are counted by reading the files with git grep, so the PR's code never runs.
+#   driver), and that sha is the PR's latest commit. A stale, dirty, failed or missing line fails.
+# - tests: the PR removes no test that its merge base has (by name) and adds no skip (by line), unless the repo's
+#   owner adds the tests-removed-ok label. It counts only from a repo admin, so a bot or a cloud session can't add it.
+#   A local session acts with the owner's own token, so there the Bash guard refuses the label instead.
+#   Tests are read from the files with git grep, so the PR's code never runs. It's a heuristic: it reads a test where
+#   it starts a line (it, test, Deno.test, await t.test, def test_, func Test), so a test inside a block comment still
+#   counts. The owner reading the PR's test diff is the real check.
 # It runs as pull_request_target, so GitHub reads it from the default branch, and a PR can't rewrite the check that judges it.
 # A public repo must allow pull_request_target in Settings → Actions → Policies (blocked by default since 2026-12-02).
 # Mode: set the repository variable CYBERDECK_GUARDS to "enforce" to make a failure red. Until then it observes:
@@ -41,10 +45,11 @@ jobs:
           }
           pr=$(gh api "repos/$REPO/pulls/$PR")
           head=$(jq -r .head.sha <<<"$pr")
-          lines=$(jq -r '.body // ""' <<<"$pr" | grep -o -E 'commit [0-9a-f]{7,64} (clean|dirty)' || true)
+          lines=$(jq -r '.body // ""' <<<"$pr" | grep -o -E 'commit [0-9a-f]{7,64} (clean|dirty|failed)' || true)
           [ -n "$lines" ] || verdict fail "The PR body quotes no proof line (commit <sha> clean). Run the proof on the latest commit and quote its last line."
           ours=$(while read -r _ sha state; do case $head in "$sha"*) echo "$state" ;; esac; done <<<"$lines")
           case $ours in
+            *failed*) verdict fail "The proof on ${head:0:12} failed. Fix it, rerun it, and quote the clean line." ;;
             *clean*) verdict pass "The proof line names the latest commit, ${head:0:12}, clean." ;;
             *dirty*) verdict fail "The proof ran on ${head:0:12} with uncommitted changes (dirty). Commit, rerun it, and quote the clean line." ;;
             *) verdict fail "The proof line names $(awk '{print $2}' <<<"$lines" | paste -s -d ' ' -), but the latest commit is ${head:0:12}. Rerun the proof on it." ;;
@@ -56,6 +61,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+      issues: read
     steps:
       - uses: actions/checkout@v7
         with:
@@ -69,8 +75,8 @@ jobs:
           MODE: ${{ vars.CYBERDECK_GUARDS }}
           # What counts as a test file, a test and a skipped test. Change them to suit the repo's runner.
           TEST_FILES: "*.test.* *.spec.* **/test/** **/tests/** test_*.py *_test.py *_test.go"
-          TEST_RE: "^[[:space:]]*(it|test)(\\.(only|concurrent))?[[:space:]]*\\(|^[[:space:]]*(async[[:space:]]+)?def test_|^func Test"
-          SKIP_RE: "(^|[^[:alnum:]_])(it|test|describe)\\.(skip|todo)[[:space:]]*\\(|[{,][[:space:]]*(skip|todo):[[:space:]]*true|@pytest\\.mark\\.skip|(^|[^[:alnum:]_])t\\.Skip\\("
+          TEST_RE: "^[[:space:]]*(await[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*\\.)?(it|test)(\\.(only|concurrent))?[[:space:]]*\\(|^[[:space:]]*(async[[:space:]]+)?def test_|^func Test"
+          SKIP_RE: "(^|[^[:alnum:]_])(it|test|describe)\\.(skip|todo|skipIf|runIf)[[:space:]]*\\(|[{,][[:space:]]*(skip|todo):[[:space:]]*true|@pytest\\.mark\\.skip|(^|[^[:alnum:]_])t\\.Skip\\("
           LABEL: tests-removed-ok
         run: |
           verdict() {
@@ -84,12 +90,19 @@ jobs:
           base=$(git merge-base "$(jq -r .base.sha <<<"$pr")" "$head")
           read -ra files <<<"$TEST_FILES"
           count() { git grep -h -E "$1" "$2" -- "${files[@]}" 2> /dev/null | wc -l | tr -d ' '; }
-          names() { git grep -h -o -E "(it|test)[[:space:]]*\\([[:space:]]*['\"\`][^'\"\`]+|def test_[A-Za-z0-9_]+|func Test[A-Za-z0-9_]+" "$1" -- "${files[@]}" 2> /dev/null | sed -E "s/^(it|test)[[:space:]]*\\([[:space:]]*['\"\`]//" | sort; }
+          # A name is read only where a test starts its line, so a //-commented test or a call like emit("x") isn't one.
+          names() { git grep -h -o -E "^[[:space:]]*(await[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*\\.)?(it|test)(\\.(only|concurrent))?[[:space:]]*\\([[:space:]]*['\"\`][^'\"\`]+|^[[:space:]]*(async[[:space:]]+)?def test_[A-Za-z0-9_]+|^func Test[A-Za-z0-9_]+" "$1" -- "${files[@]}" 2> /dev/null | sed -E "s/^[[:space:]]*(async[[:space:]]+|await[[:space:]]+)?//; s/^([A-Za-z_][A-Za-z0-9_]*\\.)?(it|test)(\\.(only|concurrent))?[[:space:]]*\\([[:space:]]*['\"\`]//" | sort; }
+          # A skip is a line, compared by its text, so a skipIf whose condition changes counts as a new skip.
+          skips() { git grep -h -E "$SKIP_RE" "$1" -- "${files[@]}" 2> /dev/null | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//' | sort; }
           bt=$(count "$TEST_RE" "$base") ht=$(count "$TEST_RE" "$head") bs=$(count "$SKIP_RE" "$base") hs=$(count "$SKIP_RE" "$head")
           echo "tests: $bt at the merge base, $ht at ${head:0:12}. skipped: $bs, then $hs."
           gone=$(comm -23 <(names "$base") <(names "$head") | paste -s -d ';' - | sed 's/;/; /g')
-          [ "$ht" -lt "$bt" ] || [ "$hs" -gt "$bs" ] || verdict pass "No test removed or newly skipped."
+          skipped=$(comm -13 <(skips "$base") <(skips "$head") | paste -s -d ';' - | sed 's/;/; /g')
+          [ -n "$gone$skipped" ] || [ "$ht" -lt "$bt" ] || verdict pass "No test removed or newly skipped."
           if jq -e --arg l "$LABEL" '[.labels[].name] | index($l)' <<<"$pr" > /dev/null; then
-            verdict pass "Tests went from $bt to $ht (skipped $bs to $hs), and the owner added the $LABEL label."
+            who=$(gh api --paginate "repos/$REPO/issues/$PR/events" --jq ".[] | select(.event == \"labeled\" and .label.name == \"$LABEL\") | .actor.login" | tail -1)
+            perm=$([ -n "$who" ] && gh api "repos/$REPO/collaborators/$who/permission" --jq .permission 2> /dev/null || true)
+            [ "$perm" = admin ] && verdict pass "Tests went from $bt to $ht (skipped $bs to $hs), and $who, a repo admin, added the $LABEL label."
+            echo "The $LABEL label was added by ${who:-someone unknown}, who isn't a repo admin, so it doesn't count."
           fi
-          verdict fail "Tests went from $bt to $ht, and skipped ones from $bs to $hs. ${gone:+Gone: $gone. }The PR must name each removed test and why, and only the owner adds the $LABEL label."
+          verdict fail "Tests went from $bt to $ht, and skipped ones from $bs to $hs. ${gone:+Gone: $gone. }${skipped:+Newly skipped: $skipped. }The PR must name each removed or skipped test and why, and only the owner adds the $LABEL label."

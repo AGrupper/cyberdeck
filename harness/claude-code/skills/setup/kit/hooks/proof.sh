@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Runs a test command as proof. Usage: proof.sh <command> [arg...]
 # Prints the command's output, then one line the PR quotes as its evidence: `commit <sha> clean` or `commit <sha> dirty`.
-# Dirty means the working tree had changes, so the result doesn't belong to any commit.
+# Dirty means the working tree had changes, so the result doesn't belong to any commit. A failing run prints
+# `commit <sha> failed` instead, so it can never be quoted as clean proof.
 # It fails when the output says no test ran, as a name filter that matches nothing does in most runners,
 # so a mistyped one-test command can't come back green. Otherwise it exits with the command's own status.
 set -uo pipefail
@@ -32,5 +33,6 @@ if [ -n "$none" ]; then
 	echo "proof.sh: no test ran (\"$none\"), so this proves nothing. Check the test name or the filter." >&2
 	[ "$code" -ne 0 ] || code=1
 fi
+[ "$code" -eq 0 ] || state=failed
 echo "commit $sha $state"
 exit "$code"

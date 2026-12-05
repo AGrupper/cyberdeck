@@ -43,7 +43,7 @@ One script in `scripts/`, in whatever the repo already uses (bash with `curl`, n
 4. Print one row per feature: `PASS <feature>` or `FAIL <feature>: <what was expected> / <what was observed>`.
 5. Tear down on every exit path, using `trap ... EXIT` or its equivalent. Kill the whole process group, and make sure the port is free afterwards.
 6. Exit 0 only if every row passed. Accept feature names as arguments, so one feature can be run on its own. An unknown feature name, or a selection that leaves nothing to run, is an error: print the known names and exit non-zero, never a green run of zero rows.
-7. Print `commit <sha> clean` as its last line, or `commit <sha> dirty` when the working tree has changes (`git status --porcelain` isn't empty). The PR quotes that line as its evidence, and CI checks it names the PR's latest commit.
+7. Print `commit <sha> clean` as its last line, `commit <sha> dirty` when the working tree has changes (`git status --porcelain` isn't empty), or `commit <sha> failed` when any row failed or the exit code isn't 0, so a failing run can't be quoted as clean. The PR quotes that line as its evidence, and CI checks it names the PR's latest commit.
 
 Each run must start from a known state. Never depend on what an earlier run left behind.
 

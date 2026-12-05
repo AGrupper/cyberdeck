@@ -7,6 +7,11 @@
 # It stops a slip by a cooperative agent. `git push --no-verify` skips it, so the kit's Bash hook refuses that flag.
 set -uo pipefail
 
+# It guards Claude Code's pushes only. The hook sits in the git folder every checkout of the repo shares, so outside
+# Claude Code (no CLAUDECODE) it stands aside, and the owner's own pushes and tags go through. The Bash hook refuses
+# any command that changes CLAUDECODE.
+[ -n "${CLAUDECODE:-}" ] || exit 0
+
 remote=${1:-origin}
 refuse() {
 	echo "cyberdeck push guard: refused. $1" >&2

@@ -21,7 +21,7 @@ The groups come from the arguments: `$ARGUMENTS`. `core` is always installed. `p
 Find each of these, and note where you found it:
 
 - **Commands**: install, start, test, typecheck, lint, format, deploy. Use the exact commands the repo defines, such as `package.json` scripts, a Makefile or CI steps. Run test, typecheck and lint once each.
-- **The one-test command**: the test command with a name filter, such as `npx vitest run -t` or `node --test --test-isolation=none --test-name-pattern`. Run it through `.claude/hooks/proof.sh` once with a real test name and once with a mistyped one. The mistyped run must exit non-zero. Many runners exit 0 when a filter matches nothing, and `proof.sh` catches the usual "no tests ran" lines. If it still passes, find the runner's own option that makes an empty run fail, or a filter form whose output `proof.sh` reads. Record whether each one exits 0, and how long typecheck takes. The Stop hook runs one fast check. If typecheck and lint each take a few seconds, give it a command that runs both, such as a `check` script, so a lint rule added later by `/cyberdeck:learn` runs every time too. If typecheck takes more than about 30 seconds, look for a faster check.
+- **The one-test command**: the test command with a name filter, such as `npx --no-install vitest run -t` or `node --test --test-isolation=none --test-name-pattern`. Run it through `.claude/hooks/proof.sh` once with a real test name and once with a mistyped one. The mistyped run must exit non-zero. Many runners exit 0 when a filter matches nothing, and `proof.sh` catches the usual "no tests ran" lines. If it still passes, find the runner's own option that makes an empty run fail, or a filter form whose output `proof.sh` reads. Record whether each one exits 0, and how long typecheck takes. The Stop hook runs one fast check. If typecheck and lint each take a few seconds, give it a command that runs both, such as a `check` script, so a lint rule added later by `/cyberdeck:learn` runs every time too. If typecheck takes more than about 30 seconds, look for a faster check.
 - **Secret files**: gitignored env files (`.env`, `.env.local`, `.dev.vars`), key files, and credentials. Don't open them. Listing their names is enough.
 - **High paths**: where a bug becomes a security hole, lost or leaked data, or an outage that's hard to undo. That means auth and secrets handling, payments, code that writes or deletes persisted user data, migrations, and deploy and infra config. The guard files are always High: `.github/`, `.claude/`, the hooks, the settings and the verify driver. Give each one a reason. Keep the list short. An in-memory store, the route table or a module many files import isn't High on that ground alone. If most of the code ends up High, the tiers stop meaning anything, so cut the list back.
 - **What's already there**: `CLAUDE.md`, `.claude/`, and `.github/`. Keep what the repo has. Merge into it rather than replacing it. Note a pre-push hook the repo already has, or a `core.hooksPath`: the push guard won't replace it, so pushes stay refused until the owner decides.
@@ -45,7 +45,7 @@ With the parallel group, add `.claude/worktrees/` to the repo's `.gitignore` if 
 
 Start from `kit/settings.json`, plus `kit/settings.parallel.json` for the parallel group. Fill in the placeholders:
 
-- `__TEST__`, `__ONE_TEST__`, `__TYPECHECK__`, `__LINT__`, `__INSTALL__`, `__DEPLOY__`, `__FORMAT__`: the exact commands from step 1. In the Stop hook, `__TYPECHECK__` is the fast check from step 1, which may run lint too. `__FORMAT__` takes a file path as its last argument, for example `npx biome format --write`. `__ONE_TEST__` is the one-test command without the name.
+- `__TEST__`, `__ONE_TEST__`, `__TYPECHECK__`, `__LINT__`, `__INSTALL__`, `__DEPLOY__`, `__FORMAT__`: the exact commands from step 1. In the Stop hook, `__TYPECHECK__` is the fast check from step 1, which may run lint too. `__FORMAT__` takes a file path as its last argument, for example `npx --no-install biome format --write`. Write `npx --no-install` in every command a hook runs: in a checkout without `node_modules`, a bare `npx` downloads whatever npm package has that name and runs it. `__ONE_TEST__` is the one-test command without the name.
 - `__KIT_TAG__`: this plugin's release tag, `cyberdeck--v<version>` with the version from the plugin's `plugin.json`, so the repo installs the release it was set up with and not whatever `main` holds.
 - `__PROTECTED__`: the High paths the owner wants an agent never to edit, each in single quotes, such as `'src/auth/*'`. Leave it empty if there are none. The guard files the template already lists stay protected regardless. The hook only sees file tools, so add each protected path to the sandbox `denyWrite` list as well, such as `./src/auth`, or Bash can still write it.
 - Add a `Read(./<file>)` deny rule and a sandbox `denyRead` entry for each secret file from step 1.
@@ -83,7 +83,7 @@ Run each check, and keep its real output for the report:
    `echo '{"tool_input":{"file_path":"'"$PWD"'/.claude/settings.json"}}' | CLAUDE_PROJECT_DIR="$PWD" .claude/hooks/protect-paths.sh '.claude/settings.json'`
    The output must contain `"permissionDecision": "deny"`.
 5. The Stop check passes on the clean repo: `CLAUDE_PROJECT_DIR="$PWD" .claude/hooks/stop-check.sh <typecheck command> < /dev/null; echo $?` prints 0.
-6. The push guard is in place: `CLAUDE_PROJECT_DIR="$PWD" .claude/hooks/push-guard.sh < /dev/null` installs it, and `cmp .claude/hooks/pre-push.sh "$(git rev-parse --git-path hooks)/pre-push"` exits 0. The Bash hook refuses a force-push: `echo '{"tool_input":{"command":"git push --force"},"cwd":"'"$PWD"'"}' | CLAUDE_PROJECT_DIR="$PWD" .claude/hooks/bash-guard.sh` prints `"permissionDecision": "deny"`.
+6. The push guard is in place: `CLAUDE_PROJECT_DIR="$PWD" .claude/hooks/push-guard.sh < /dev/null` installs it, and `cmp .claude/hooks/pre-push.sh "$(git rev-parse --git-path hooks)/pre-push"` exits 0. The Bash hook refuses a force-push: `echo '{"tool_input":{"command":"git push --force"},"cwd":"'"$PWD"'"}' | .claude/hooks/bash-guard.sh` prints `"permissionDecision": "deny"`.
 7. The one-test command with a mistyped name exits non-zero.
 
 New hooks and permission rules take effect in the next session. Don't try to prove them live in this one.
@@ -100,11 +100,35 @@ Commit the kit files on a branch and open a PR when the owner asks. The guard fi
 
 With the github group, tell the owner that the PR guards start in observe mode: they warn but stay green. Setting the repository variable `CYBERDECK_GUARDS` to `enforce` makes them red, once they were right on real PRs. With no GitHub rule on the default branch, a red check warns but can't stop a merge, so the owner looks before merging. The main alarm emails about any commit that lands on the default branch without a merged PR.
 
+**The hard stop on GitHub, where it's free.** GitHub Free gives a public repo the full feature set, rulesets included. A private repo needs a paid plan for them ([GitHub's plans](https://docs.github.com/en/get-started/learning-about-github/githubs-plans)).
+- **Public repo:** offer the owner two rulesets with nobody on their bypass list. One is on the default branch: a PR is required, and force-pushes and deletion are blocked. The other is on all tags: updates, force-pushes and deletion are blocked. The Bash guard refuses `gh api` ruleset writes, so the owner runs these, with their OK:
+
+  ```bash
+  gh api repos/<owner>/<repo>/rulesets --input - <<'EOF'
+  {"name": "cyberdeck: default branch", "target": "branch", "enforcement": "active", "bypass_actors": [],
+   "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}},
+   "rules": [{"type": "deletion"}, {"type": "non_fast_forward"},
+     {"type": "pull_request", "parameters": {"required_approving_review_count": 0, "dismiss_stale_reviews_on_push": false,
+       "require_code_owner_review": false, "require_last_push_approval": false, "required_review_thread_resolution": false}}]}
+  EOF
+  ```
+
+  ```bash
+  gh api repos/<owner>/<repo>/rulesets --input - <<'EOF'
+  {"name": "cyberdeck: tags", "target": "tag", "enforcement": "active", "bypass_actors": [],
+   "conditions": {"ref_name": {"include": ["~ALL"], "exclude": []}},
+   "rules": [{"type": "deletion"}, {"type": "non_fast_forward"}, {"type": "update", "parameters": {"update_allows_fetch_and_merge": false}}]}
+  EOF
+  ```
+
+  Then `gh api repos/<owner>/<repo>/rules/branches/<default branch>` lists the rules in force.
+- **Private repo on GitHub Free:** there is no GitHub-side stop. The hard stop is the Bash guard, the pre-push hook and the main alarm. The first two refuse a slip before it leaves the machine, and the alarm reports anything that lands. Say so in the report, so the owner knows a push from outside Claude Code isn't checked.
+
 ## Gotchas
 
 - The PR review and the PR guards run on `pull_request_target`, so GitHub reads them from the default branch only: they start working once they're merged there, and a scratch base branch can't test them. In a public repo GitHub blocks that event by default since 2026-12-02. Allow it in Settings → Actions → Policies, or those checks never run.
 - Matching in the protect-paths hook ignores case, and `*` also matches `/`. So `'src/auth*'` covers `src/auth.ts` and everything under `src/auth/`.
 - The sandbox `denyWrite` list makes a Bash write to a guard file fail until the owner allows that one command. That's by design, so `kit.sh` writes to those files may ask for permission.
 - A `Read(...)` deny also blocks `cat` and other file commands Claude can recognize, but not every indirect read. The sandbox `denyRead` entry covers Bash at the OS level.
-- The push guard stops a slip by a cooperative agent, not a hostile one. `.git/hooks` and `.git/config` are protected so the agent can't remove it, and the Bash hook refuses `--no-verify` and `git -c`.
+- The push guard stops a slip by a cooperative agent, not a hostile one. `.git/hooks` and `.git/config` are protected so the agent can't remove it. In a Bash call that mentions git or gh, the Bash hook allows only git, gh, cd and commands that print or read (echo, grep, cat, jq), and git push, git commit and gh writes take only plain words. It refuses `--no-verify`, `git -c` and other git global options, and code built at run time anywhere. A refused command gets a hint: rewrite it plainly, or run the other part in its own call.
 - The sandbox allows `github.com` and `api.github.com`, so a push and `gh` run inside it. Without that, Claude has to rerun them outside the sandbox.
