@@ -5,7 +5,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-## [0.2.1] - 2026-12-04
+## [0.2.1] - 2026-12-05
 
 Fixes from the review of the first repo's 0.2.0 PR. Rerun `/cyberdeck:setup` to pick it up: `kit.sh apply` updates the hooks and workflows, and the Bash hook's command in `.claude/settings.json` is merged by hand.
 
