@@ -5,6 +5,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.9] - 2026-12-06
+
+Rerun `/cyberdeck:setup` to pick it up: `kit.sh apply` updates the Bash guard and the PR guards workflow and adds wait-review.sh. The CLAUDE.md lines and the new allow rules in `.claude/settings.json` are merged by hand.
+
+From the first private repo's timezone request: the session opened its PRs as drafts, and the PR review skips drafts. After marking them ready, it ran `gh pr checks --watch`, which returned before the review had started, and it told the owner the review was skipped. Two minutes later the review went red on the final commit, and the PR was merged while red.
+- The Bash guard refuses opening a PR as a draft (`gh pr create --draft` or `-d`, a REST call with `draft=true`) and `gh pr ready --undo`.
+- A new kit hook, `.claude/hooks/wait-review.sh <PR>`, returns only once every check has finished and the PR review has set `cyberdeck/review` and `cyberdeck/security` on the head commit. It then prints each result and exits 0 only when all are green. Exit 75 means it's still waiting after 9 minutes, so run it again. It reads GitHub through `gh api` only, so it works in cloud sessions. The kit's step 7 and the brief skill use it in place of `gh pr checks --watch`.
+- The PR guards (evidence and test count) now fail red by default. They were right on every PR of the first private repo, including the stale proof line on the timezone PR. Set the repository variable `CYBERDECK_GUARDS` to `observe` to only warn.
+- Both of that night's sessions couldn't remove their own worktree and branch when done, because the plugin refused a branch delete in the shared checkout. The plugin now allows `git worktree remove` followed by `git branch -d`/`-D` for a branch that `origin/<default branch>` already holds and that no remaining worktree has checked out.
+- `check.sh` covers each: the draft cases in `guard`, the cleanup in `anywhere`, and a new `wait` check against a fake gh. Each new case fails on 0.2.8.
+
 ## [0.2.8] - 2026-12-05
 
 The plugin change reaches every session once it updates. Rerun `/cyberdeck:setup` for the one CLAUDE.md line, merged by hand.

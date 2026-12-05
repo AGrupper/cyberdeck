@@ -103,7 +103,7 @@ Give the owner a table of claim → evidence → confidence, one row per step 5 
 
 Commit the kit files on a branch and open a PR when the owner asks. The guard files are protected, so this is a cyberdeck session's job, with the owner's yes.
 
-With the github group, tell the owner that the PR guards start in observe mode: they warn but stay green. Setting the repository variable `CYBERDECK_GUARDS` to `enforce` makes them red, once they were right on real PRs. With no GitHub rule on the default branch, a red check warns but can't stop a merge, so the owner looks before merging. The main alarm emails about any commit that lands on the default branch without a merged PR.
+With the github group, tell the owner that the PR guards fail red from the start. Setting the repository variable `CYBERDECK_GUARDS` to `observe` makes them only warn and stay green, for an owner who wants to watch them on real PRs first. With no GitHub rule on the default branch, a red check warns but can't stop a merge, so the owner looks before merging. The main alarm emails about any commit that lands on the default branch without a merged PR.
 
 **The hard stop on GitHub, where it's free.** GitHub Free gives a public repo the full feature set, rulesets included. A private repo needs a paid plan for them ([GitHub's plans](https://docs.github.com/en/get-started/learning-about-github/githubs-plans)).
 - **Public repo:** offer the owner two rulesets with nobody on their bypass list. One is on the default branch: a PR is required, and force-pushes and deletion are blocked. The other is on all tags: updates, force-pushes and deletion are blocked. The Bash guard refuses `gh api` ruleset writes, so the owner runs these, with their OK:

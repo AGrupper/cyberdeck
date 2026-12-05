@@ -13,6 +13,7 @@ CHECKS=(
 	hooks
 	guard
 	anywhere
+	wait
 	workflows
 	kit-text
 	links
@@ -412,7 +413,9 @@ check_guard() {
 		$'env -i PATH=/usr/bin bash <<\'EOF\'\ngit push origin task\nEOF' "printf -v CLAUDECODE ''; git push origin task" \
 		$'IFS= read -r CLAUDECODE <<< \'\'; git push origin task' "for CLAUDECODE in ''; do git push origin task; done" \
 		"declare -n r=CLAUDECODE" "env --uns CLAUDECODE git push origin task" "gh pr create --fill -l=tests-removed-ok" \
-		"gh pr create --fill -dl tests-removed-ok" $'bash -s x <<\'EOF\'\ngit push --no-verify origin task\nEOF' \
+		"gh pr create --fill -dl tests-removed-ok" "gh pr create --fill --draft" "gh pr create -d --fill" "gh pr create --draft=true --fill" \
+		"gh -R o/r pr create --fill --draft" "gh pr ready 3 --undo" "gh api repos/o/r/pulls -f title=x -f head=t -f base=main -F draft=true" \
+		$'bash -s x <<\'EOF\'\ngit push --no-verify origin task\nEOF' \
 		"echo 'git push --no-verify origin task' | bash -s x" $'source /dev/stdin <<\'EOF\'\ngit push --force origin task\nEOF' \
 		"timeout --sig KILL 60 git push origin task" $'cat <<\'A\' > /tmp/x; bash <<\'B\'\nhi\nA\ngit push --no-verify origin task\nB' \
 		"echo | xargs -J % sh -c 'git push --no-verify origin task' %" "X+=1 git push --force origin task" 'X=git; $X push origin task' \
@@ -468,7 +471,7 @@ check_guard() {
 	done
 	for c in "git push origin task" "git push origin HEAD" "git push -u origin task" "gh pr create --fill" "gh pr view 3" "gh pr ready 3" \
 		"gh api repos/o/r/pulls -f title=x -f head=task -f base=main" "gh api -X PATCH repos/o/r/pulls/3 -f body=x" "gh api repos/o/r/pulls/3" \
-		"gh api repos/o/r/issues/3/comments -f body=x" "gh api graphql -f query='{ viewer { login } }'" "git status" "npm test" \
+		"gh api repos/o/r/issues/3/comments -f body=x" "gh pr create --fill --draft=false" ".claude/hooks/wait-review.sh 3" "gh api graphql -f query='{ viewer { login } }'" "git status" "npm test" \
 		$'git commit -m "$(cat <<\'EOF\'\nFix the push guard\n\nIt\'s done; no --force.\nEOF\n)"' "git push origin HEAD 2>&1 | tail -3" \
 		"(cd sub && npm test)" "echo push it" "gh pr edit 3 --add-label bug" 'gh pr create --title x --body "Only the owner adds tests-removed-ok"' \
 		"git commit -m 'Say --no-verify in a message'" "gh api -XGET repos/o/r/pulls/3" "gh api -fbody=x repos/o/r/issues/3/comments" \
@@ -599,8 +602,9 @@ check_workflows() {
 	done
 	evidence "Proof: commit ${sha:0:12} failed"; grep -q 'failed' <(grep '::error::' "$d/out") || { echo "evidence: a failed proof line isn't named as failed: $(cat "$d/out")"; rc=1; }
 	jq '.body = "no line"' "$d/repos_o_r_pulls_7.json" > "$d/x" && mv "$d/x" "$d/repos_o_r_pulls_7.json"
-	run_step pr-guards.yml evidence "The proof line names the latest commit" MODE= && grep -q '::warning::Observe mode' "$d/out" ||
+	run_step pr-guards.yml evidence "The proof line names the latest commit" MODE=observe && grep -q '::warning::Observe mode' "$d/out" ||
 		{ echo "evidence: observe mode didn't stay green with a warning: $(cat "$d/out")"; rc=1; }
+	run_step pr-guards.yml evidence "The proof line names the latest commit" MODE= && { echo "evidence: with no mode set, a missing proof line stayed green"; rc=1; }
 
 	# Test count: a real repo, so git grep reads real trees. The base has 3 tests, one of them skipped.
 	local r=$d/repo gg=(-c user.name=c -c user.email=c@example.com -c commit.gpgsign=false -c init.defaultBranch=main)
@@ -732,7 +736,7 @@ check_kit_text() {
 	# layer 2 has reviewed the head. A stacked PR is closed, not retargeted, when its base branch is deleted on merge.
 	local f
 	for f in "$s" core/skills/brief/SKILL.md; do
-		for want in 'ready for review' 'gh pr ready' 'Reviewed at `<head sha>`' 'cyberdeck/review' 'cyberdeck/security' 'retarget'; do
+		for want in 'ready for review' 'gh pr ready' 'Reviewed at `<head sha>`' 'cyberdeck/review' 'cyberdeck/security' 'retarget' 'wait-review.sh'; do
 			grep -q -F "$want" "$f" || { echo "$f's hand-back rule doesn't say: $want"; rc=1; }
 		done
 	done
@@ -934,6 +938,52 @@ check_anywhere() {
 	sid=five
 	out=$(call PostToolUse "$d/parent" Bash '{"command": "git -C app status"}')
 	grep -q 'guarded repo' <<<"$out" && ! grep -q 'commits behind' <<<"$out" || { echo "anywhere: called an up-to-date shared checkout old: $out"; rc=1; }
+
+	# Cleaning up after a merged task: branch t is held by origin/main and checked out only in the worktree removed first.
+	git -C "$repo" branch m HEAD && git -C "$repo" branch u "$(git -C "$repo" "${g[@]}" commit-tree 'HEAD^{tree}' -p HEAD -m unmerged)" ||
+		{ echo "anywhere: couldn't set up the cleanup branches"; return 1; }
+	for c in "cd app && git worktree remove .claude/worktrees/t && git branch -D t" "git -C app worktree remove --force $wt && git -C app branch -d t" \
+		"git -C app branch -d m"; do
+		out=$(bash_call "$c"); denied "$out" && { echo "anywhere: refused cleaning up a merged task: $c: $out"; rc=1; }
+	done
+	for c in "git -C app branch -D t" "git -C app branch -D u" "git -C app branch -D main" "git -C app worktree remove /tmp/elsewhere && git -C app branch -D t" \
+		"git -C app branch -D m u"; do
+		out=$(bash_call "$c"); denied "$out" && grep -q 'shared checkout' <<<"$out" || { echo "anywhere: allowed in the shared checkout: $c"; rc=1; }
+	done
+	return $rc
+}
+
+# wait-review.sh, against a fake gh: it returns only once the checks have finished and the PR review has set its
+# statuses on the head commit, and is red on a draft or a red result.
+check_wait() {
+	local rc=0 d=$tmp/wait script=$root/$kitdir/hooks/wait-review.sh out code
+	mkdir -p "$d/bin" "$d/fake" "$d/repo" && git -C "$d/repo" init -q && git -C "$d/repo" remote add origin https://github.com/o/r.git || return 1
+	cat > "$d/bin/gh" <<'EOF'
+#!/usr/bin/env bash
+[ "$1" = api ] || exit 1
+f=$FAKE/$(printf '%s' "$2" | tr '/?&=:' '_____').json
+[ -f "$f" ] || exit 1
+jq -r "$4" "$f"
+EOF
+	chmod +x "$d/bin/gh"
+	sha=abc123
+	set_pr() { jq -n --arg d "$1" --arg s "$sha" '{head: {sha: $s}, draft: ($d == "true"), state: "open"}' > "$d/fake/repos_o_r_pulls_7.json"; }
+	set_runs() { jq -n --arg s "$1" --arg c "$2" '{check_runs: [{name: "test", status: $s, conclusion: (if $c == "" then null else $c end)}]}' > "$d/fake/repos_o_r_commits_${sha}_check-runs_per_page_100.json"; }
+	set_status() { jq -n --arg r "$1" --arg s "$2" '{statuses: ([if $r != "" then {context: "cyberdeck/review", state: $r, description: "x"} else empty end,
+		if $s != "" then {context: "cyberdeck/security", state: $s, description: "y"} else empty end])}' > "$d/fake/repos_o_r_commits_${sha}_status.json"; }
+	run() { out=$(cd "$d/repo" && PATH="$d/bin:$PATH" FAKE="$d/fake" WAIT_REVIEW_SECONDS=0 WAIT_REVIEW_POLL=0 bash "$script" 7 2>&1); code=$?; }
+	set_pr false; set_runs completed success; set_status success success; run
+	[ $code = 0 ] && grep -q 'All green' <<<"$out" || { echo "wait: not green when everything passed (exit $code): $out"; rc=1; }
+	set_status "" ""; run
+	[ $code = 75 ] || { echo "wait: returned before the PR review set its statuses (exit $code): $out"; rc=1; }
+	set_status success success; set_runs in_progress ""; run
+	[ $code = 75 ] || { echo "wait: returned while a check was still running (exit $code): $out"; rc=1; }
+	set_runs completed success; set_status failure success; run
+	[ $code = 1 ] && grep -q 'cyberdeck/review: failure' <<<"$out" || { echo "wait: not red on a red review (exit $code): $out"; rc=1; }
+	set_status success success; set_runs completed failure; run
+	[ $code = 1 ] || { echo "wait: not red on a failed check (exit $code): $out"; rc=1; }
+	set_pr true; run
+	[ $code = 1 ] && grep -q 'draft' <<<"$out" || { echo "wait: didn't stop on a draft (exit $code): $out"; rc=1; }
 	return $rc
 }
 
