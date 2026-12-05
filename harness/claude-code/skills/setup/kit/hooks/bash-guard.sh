@@ -19,6 +19,8 @@
 # - gh pr merge, gh commands other than the ones a session needs (PRs, issues, runs and reads), gh options before the
 #   command name other than -R, gh api writes other than opening or editing a PR or its comments, gh api graphql
 #   mutations, and the owner-only tests-removed-ok label
+# - a PR opened as a draft (gh pr create --draft, a REST call with draft=true) or turned back into one: the PR review
+#   skips drafts, so a draft would come back with no review
 # settings.json runs this with onFailure "block", so if it can't run, the command is refused.
 set -euo pipefail
 
@@ -33,6 +35,7 @@ why=$(perl -e '
 	use strict; use warnings;
 	my ($pre_push, $installer) = @ENV{qw(GUARD_PRE_PUSH GUARD_INSTALLER)};
 	my $label = "tests-removed-ok";
+	my $draft = "Open the PR ready for review, never as a draft: the PR review skips drafts, so a draft comes back with no review.";
 	my $plain = "Rewrite it as a plain command, with the values written out. For a message or a PR body, use a quoted heredoc, such as git commit -F - <<\x27EOF\x27.";
 	my $own = "A Bash call that mentions git or gh may hold only git, gh, cd and commands that print or read (echo, cat, grep, head, jq). Run the rest in its own call, without the words git or gh, or ask the owner to run it.";
 	my $cc = "The pre-push hook reads CLAUDECODE to tell Claude Code from the owner, so a command can\x27t change it.";
@@ -424,6 +427,8 @@ why=$(perl -e '
 		unless ($gh_write{$sub} && $act =~ $gh_write{$sub}) {
 			refuse "gh $sub $act isn\x27t one a session runs: it can tag, delete or change the repo\x27s settings. Ask the owner."; return }
 		refuse "gh $sub $act with \$, backticks, \$(...), globs or {a,b} in its words can hide an option from the guard. $plain" if grep { $_ } @x;
+		if ($sub eq "pr" && $act eq "create" && grep { /^--draft(=(?!false$).*)?$/ || /^-[a-zA-Z]*d[a-zA-Z]*$/ } @t) { refuse $draft }
+		if ($sub eq "pr" && $act eq "ready" && grep { /^--undo/ } @t) { refuse $draft }
 	}
 
 	sub gh_api { my ($t, $x, $g, $u) = @_; my @t = @$t; my @x = @$x; my @g = @$g;
@@ -472,6 +477,7 @@ why=$(perl -e '
 		return if ($method eq "GET" || $method eq "HEAD") && !$input;
 		if ($flagged || grep { $_ } @x) { refuse "gh api writes take plain words: no \$, backticks or \$(...). $plain"; return }
 		my $repo = qr{repos/[\w.-]+/[\w.-]+};
+		if ($ep =~ m{^$repo/pulls(/\d+)?$} && grep { /^draft=(?!false$)/ } @fields) { refuse $draft; return }
 		return if $method eq "POST" && $ep =~ m{^$repo/(pulls|issues/\d+/comments)$};
 		return if $method eq "PATCH" && $ep =~ m{^$repo/(pulls/\d+|issues/comments/\d+)$};
 		refuse "gh api $method $endpoint changes GitHub beyond opening or editing a PR and its comments. Ask the owner.";

@@ -10,6 +10,7 @@
     { "src": "hooks/pre-push.sh", "dest": ".claude/hooks/pre-push.sh", "mode": "copy", "group": "core" },
     { "src": "hooks/push-guard.sh", "dest": ".claude/hooks/push-guard.sh", "mode": "copy", "group": "core" },
     { "src": "hooks/bash-guard.sh", "dest": ".claude/hooks/bash-guard.sh", "mode": "copy", "group": "core" },
+    { "src": "hooks/wait-review.sh", "dest": ".claude/hooks/wait-review.sh", "mode": "copy", "group": "core" },
     { "src": "pull_request_template.md", "dest": ".github/pull_request_template.md", "mode": "copy", "group": "core" },
     { "src": "escaped-bugs.md", "dest": "docs/escaped-bugs.md", "mode": "seed", "group": "core" },
     { "src": "settings.parallel.json", "dest": ".claude/settings.json", "mode": "merge", "group": "parallel" },

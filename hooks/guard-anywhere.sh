@@ -11,6 +11,8 @@
 #   commands that change the checkout. Claude works in its own worktree, made from the latest default branch. Two moves
 #   stay allowed while the checkout has no uncommitted changes, since they only bring it back: switching to the default
 #   branch, and git pull --ff-only on it. The first notice says when the checkout is off or behind the default branch.
+#   Cleaning up after a merged task stays allowed too: git worktree remove, then git branch -d/-D for a branch that
+#   origin/<default branch> already holds and no remaining worktree has checked out.
 # - A git or gh call that names a guarded GitHub repo (gh -R owner/name) with no local checkout gets the kit's Bash guard
 #   from the plugin. A git or gh call whose folder can't be read ($VAR, $(...)) is refused while any repo is guarded.
 # - Stop runs the Stop hooks of every guarded repo this session touched.
@@ -50,6 +52,21 @@ safe_move() {
 	*) return 1 ;;
 	esac
 }
+# Whether deleting a local branch only drops a merged task's leftover: not the default branch, already held by
+# origin/<default>, and checked out in no worktree but those this command removes first ($3, one folder per line).
+safe_branch() {
+	[ -n "$1" ] && [ -n "$2" ] || return 1
+	local def; def=$(default_branch "$1")
+	[ "$2" != "$def" ] && git -C "$1" rev-parse -q --verify "refs/heads/$2" > /dev/null &&
+		git -C "$1" merge-base --is-ancestor "refs/heads/$2" "refs/remotes/origin/$def" 2> /dev/null || return 1
+	local w
+	while IFS= read -r w; do
+		[ -n "$w" ] || continue
+		w=$(cd -P "$w" 2> /dev/null && pwd -P || echo "$w")
+		printf '%s\n' "$3" | grep -q -x -F "$w" || return 1
+	done < <(git -C "$1" worktree list --porcelain | awk -v b="branch refs/heads/$2" '/^worktree /{w=substr($0,10)} $0==b{print w}')
+	return 0
+}
 slug() { git -C "$1" remote get-url origin 2> /dev/null | sed -E 's#\.git$##; s#/$##; s#^.*[:/]([^/:]+/[^/]+)$#\1#' | tr '[:upper:]' '[:lower:]'; }
 session_root=$(top "${CLAUDE_PROJECT_DIR:-}")
 
@@ -61,7 +78,8 @@ deny() {
 # What a Bash command touches, one line each: "D <folder>" for its own folder and each cd/pushd and git -C, each
 # relative to the one before; "W <folder>" for a git command that changes the checkout in that folder; "S <folder>
 # switch|pull <ref>" for one that may only bring it back to a branch (git switch <ref>, git checkout <ref>, git pull
-# --ff-only [origin [<ref>]], with no -c and nothing else on the command); "?" for a folder the shell builds at run time.
+# --ff-only [origin [<ref>]], with no -c and nothing else on the command); "R <folder> <path>" for git worktree remove
+# <path>; "B <folder> <branch>" for git branch -d/-D <branch>; "?" for a folder the shell builds at run time.
 bash_dirs() {
 	CWD=$cwd perl -e '
 		my %write = map { $_ => 1 } qw(commit switch checkout reset stash merge rebase pull cherry-pick revert am restore clean push);
@@ -85,6 +103,12 @@ bash_dirs() {
 			my @a; for (my $k = $j + 1; $k < @w && $w[$k] !~ /^[;&|()\n]+$/; $k++) { my $v = $w[$k]; $v =~ s/^(["\x27])(.*)\1$/$2/; push @a, $v }
 			my $plain = !$opt && !grep { /[\$`\s<>]/ } @a;
 			if ($plain && ($sub eq "switch" || $sub eq "checkout") && @a == 1 && $a[0] !~ /^-/) { print "S\t$at\tswitch\t$a[0]\n"; next }
+			if ($plain && $sub eq "worktree" && @a >= 2 && $a[0] eq "remove") {
+				my @p = grep { !/^(-f|--force)$/ } @a[1 .. $#a];
+				if (@p == 1 && $p[0] !~ /^-/) { my $q = $p[0]; $q =~ s#^~(?=/|$)#$ENV{HOME}#; $q = "$at/$q" unless $q =~ m#^/#; print "R\t$at\t$q\n" }
+				next;
+			}
+			if ($plain && $sub eq "branch" && @a == 2 && $a[0] =~ /^(-d|-D|--delete)$/ && $a[1] !~ /^-/) { print "B\t$at\t$a[1]\n"; next }
 			if ($plain && $sub eq "pull" && @a && $a[0] eq "--ff-only" && (@a == 1 || (@a <= 3 && $a[1] eq "origin" && (@a == 2 || $a[2] !~ /^-/)))) { print "S\t$at\tpull\t" . ($a[2] // "") . "\n"; next }
 			print "W\t$at\n" if $write{$sub} || ($sub eq "branch" && $j < $#w && $w[$j + 1] =~ /^-[mMdDcCf]/);
 		}' "$1"
@@ -110,7 +134,7 @@ PreToolUse:Edit | PreToolUse:Write | PreToolUse:NotebookEdit | PostToolUse:Edit 
 	;;
 PreToolUse:Bash | PostToolUse:Bash)
 	command=$(jq -r '.tool_input.command // empty' <<<"$input")
-	unreadable=0 writes=() back=
+	unreadable=0 writes=() back= removed=
 	while IFS=$'\t' read -r kind d move ref; do
 		case $kind in
 		"?") unreadable=1 ;;
@@ -119,6 +143,14 @@ PreToolUse:Bash | PostToolUse:Bash)
 		S)
 			add_root "$d"; t=$(top "$d")
 			if safe_move "$t" "$move" "$ref" "$back"; then [ "$move" = switch ] && back=$t; else writes+=("$t"); fi
+			;;
+		R)
+			add_root "$d"
+			[ -d "$move" ] && removed+=$(cd -P "$move" 2> /dev/null && pwd -P)$'\n'
+			;;
+		B)
+			add_root "$d"; t=$(top "$d")
+			safe_branch "$t" "$move" "$removed" || writes+=("$t")
 			;;
 		esac
 	done < <(bash_dirs "$command")
@@ -175,7 +207,7 @@ for root in "${roots[@]}"; do
 				;;
 			Bash)
 				if printf '%s\n' "${writes[@]+"${writes[@]}"}" | grep -q -x -F "$root"; then
-					blocked+=("$name: $root is this repo's shared checkout, which other sessions use too, so this git command can't change it. Reading and git fetch are fine, and so is bringing it back while it has no uncommitted changes: git -C $root switch $(default_branch "$root"), then git -C $root pull --ff-only. Make your own worktree: $wt.")
+					blocked+=("$name: $root is this repo's shared checkout, which other sessions use too, so this git command can't change it. Reading and git fetch are fine, and so is bringing it back while it has no uncommitted changes: git -C $root switch $(default_branch "$root"), then git -C $root pull --ff-only. So is cleaning up a merged task: git -C $root worktree remove <its folder>, then git -C $root branch -D <its branch>, once origin/$(default_branch "$root") holds it (fetch first). Make your own worktree: $wt.")
 				fi
 				;;
 			esac

@@ -8,6 +8,8 @@
       "Bash(__ONE_TEST__ *)",
       "Bash(.claude/hooks/proof.sh *)",
       "Bash(.claude/hooks/push-guard.sh *)",
+      "Bash(.claude/hooks/wait-review.sh)",
+      "Bash(.claude/hooks/wait-review.sh *)",
       "Bash(.claude/skills/verify/scripts/*)",
       "Skill(verify)",
       "Bash(git status *)",

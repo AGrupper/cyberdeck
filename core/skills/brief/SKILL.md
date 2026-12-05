@@ -99,7 +99,7 @@ A stop gives the options, at least two, each with what it costs, and your recomm
 
 ## 6. Hand back
 
-Open the PR ready for review, never as a draft: the PR review skips drafts, so a draft is never reviewed. If a PR is a draft, mark it ready with `gh pr ready` first. Hand back only once the PR review's comment ends "Reviewed at `<head sha>`" for the PR's head commit, and `cyberdeck/review` and `cyberdeck/security` are set on that commit. Otherwise name what's missing under "Waiting for you".
+Open the PR ready for review, never as a draft: the PR review skips drafts, so a draft is never reviewed. If a PR is a draft, mark it ready with `gh pr ready` first. Then wait with `.claude/hooks/wait-review.sh <PR number>` (a 10-minute timeout; exit 75 means run it again): it returns once every check has finished and the PR review has set `cyberdeck/review` and `cyberdeck/security` on the head commit, whose review comment ends "Reviewed at `<head sha>`". Hand back only after that. If something is red, name it under "Waiting for you".
 
 When stacking, PR B's base is PR A's branch, and GitHub closes B instead of retargeting it when A's branch is deleted on merge. Before A merges, retarget B to the default branch (`gh pr edit <B> --base <default branch>`), or tell the owner under "Waiting for you".
 

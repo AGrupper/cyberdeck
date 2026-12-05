@@ -9,8 +9,8 @@
 #   counts. The owner reading the PR's test diff is the real check.
 # It runs as pull_request_target, so GitHub reads it from the default branch, and a PR can't rewrite the check that judges it.
 # A public repo must allow pull_request_target in Settings → Actions → Policies (blocked by default since 2026-12-02).
-# Mode: set the repository variable CYBERDECK_GUARDS to "enforce" to make a failure red. Until then it observes:
-# it reports what it would fail, as a warning, and stays green.
+# Mode: a failure is red. Set the repository variable CYBERDECK_GUARDS to "observe" to watch first instead: then it
+# reports what it would fail, as a warning, and stays green.
 # With no GitHub-side rule on the default branch, a red check warns but can't stop a merge.
 name: PR guards
 
@@ -40,7 +40,7 @@ jobs:
         run: |
           verdict() {
             if [ "$1" = pass ]; then echo "$2"; exit 0; fi
-            if [ "$MODE" = enforce ]; then echo "::error::$2"; exit 1; fi
+            if [ "$MODE" != observe ]; then echo "::error::$2"; exit 1; fi
             echo "::warning::Observe mode, so this stays green. It would fail: $2"; exit 0
           }
           pr=$(gh api "repos/$REPO/pulls/$PR")
@@ -81,7 +81,7 @@ jobs:
         run: |
           verdict() {
             if [ "$1" = pass ]; then echo "$2"; exit 0; fi
-            if [ "$MODE" = enforce ]; then echo "::error::$2"; exit 1; fi
+            if [ "$MODE" != observe ]; then echo "::error::$2"; exit 1; fi
             echo "::warning::Observe mode, so this stays green. It would fail: $2"; exit 0
           }
           pr=$(gh api "repos/$REPO/pulls/$PR")
