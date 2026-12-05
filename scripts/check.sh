@@ -12,6 +12,7 @@ CHECKS=(
 	kit-update
 	hooks
 	guard
+	anywhere
 	workflows
 	kit-text
 	links
@@ -24,6 +25,8 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
 root=$PWD
 tmp=$(mktemp -d) || exit 2
 trap 'rm -rf "$tmp"' EXIT
+# kit.sh and the plugin's hook list guarded repos here. Tests never touch the real list.
+export CYBERDECK_HOME=$tmp/cyberdeck-home
 
 # Every file git would ship, NUL-separated, without deleted files.
 git ls-files -z --cached --others --exclude-standard | while IFS= read -r -d '' f; do
@@ -218,6 +221,9 @@ check_kit_update() {
 	bash "$kitsh" apply "$r2" > /dev/null && [ ! -e "$r2/$f" ] || { echo "a later apply wrote the skipped $f"; return 1; }
 	grep -q "^skipped  $f$" <<<"$(bash "$kitsh" plan "$r2")" || { echo "plan doesn't show $f as skipped"; return 1; }
 	bash "$kitsh" apply "$r2" --skip CLAUDE.md > /dev/null 2>&1 && { echo "apply took --skip for a merge-mode file"; return 1; }
+	git -C "$r2" init -q 2> /dev/null; git -C "$r2" remote add origin https://github.com/Some-Owner/Kit-Repo.git
+	bash "$kitsh" apply "$r2" > /dev/null && bash "$kitsh" apply "$r2" > /dev/null
+	[ "$(grep -c -x 'some-owner/kit-repo' "$CYBERDECK_HOME/repos" 2> /dev/null)" = 1 ] || { echo "apply didn't list the repo for the plugin's guard exactly once"; return 1; }
 	return 0
 }
 
@@ -817,6 +823,68 @@ check_evals() {
 			end
 		end
 		exit rc' "$planted" "$kitdir" $(eval_cases)
+}
+
+# The plugin's hook (hooks/guard-anywhere.sh) in a session started in a parent folder: it runs a guarded repo's own hooks,
+# keeps edits and checkout changes out of the shared main checkout, and guards gh calls that name a guarded GitHub repo.
+check_anywhere() {
+	local rc=0 d=$tmp/anywhere hook=$root/hooks/guard-anywhere.sh out code n=0
+	local g=(-c user.name=c -c user.email=c@example.com -c commit.gpgsign=false -c init.defaultBranch=main -c core.hooksPath=/dev/null)
+	local repo=$d/parent/app wt=$d/parent/app/.claude/worktrees/t
+	mkdir -p "$repo/src" "$repo/.claude" "$d/home" && git -C "$repo" "${g[@]}" init -q || return 1
+	cp -R "$root/$kitdir/hooks" "$repo/.claude/hooks"
+	printf '#!/bin/sh\necho "$@" >> "%s/formatted"\n' "$d" > "$d/fmt" && chmod +x "$d/fmt"
+	sed -e "s|__PROTECTED__|'src/auth*'|" -e "s|__FORMAT__|$d/fmt|" -e "s|__TYPECHECK__|sh -c 'echo planted type error; exit 1'|" "$root/$kitdir/settings.json" > "$repo/.claude/settings.json"
+	echo '{"kit_version": "test"}' > "$repo/.claude/cyberdeck.json" && printf '.claude/worktrees/\n' > "$repo/.gitignore" && touch "$repo/src/app.ts"
+	git -C "$repo" "${g[@]}" add -A && git -C "$repo" "${g[@]}" commit -q -m init && git -C "$repo" remote add origin https://github.com/Some-Owner/App.git &&
+		git -C "$repo" "${g[@]}" worktree add -q -b t "$wt" 2> /dev/null || { echo "couldn't make the test repo"; return 1; }
+	# One call to the hook. $1 event, $2 session folder, $3 tool, $4 tool input as JSON, $5 cwd.
+	call() { n=$((n + 1)); jq -n --arg e "$1" --arg t "$3" --argjson i "$4" --arg c "${5:-$d/parent}" --arg s "${sid:-s$n}" \
+		'{hook_event_name: $e, tool_name: $t, tool_input: $i, cwd: $c, session_id: $s}' |
+		HOME=$d/home CYBERDECK_HOME=$d/home TMPDIR=$d CLAUDE_PROJECT_DIR=$2 bash "$hook"; }
+	edit() { call PreToolUse "${2:-$d/parent}" Edit "$(jq -n --arg p "$1" '{file_path: $p}')"; }
+	bash_call() { call PreToolUse "${3:-$d/parent}" Bash "$(jq -n --arg c "$1" '{command: $c}')" "${2:-$d/parent}"; }
+	denied() { grep -q '"permissionDecision": "deny"' <<<"$1"; }
+
+	out=$(edit "$wt/.claude/settings.json"); denied "$out" || { echo "anywhere: allowed an edit to a guarded repo's settings: $out"; rc=1; }
+	out=$(edit "$wt/src/auth.ts"); denied "$out" || { echo "anywhere: allowed an edit to the repo's own protected path: $out"; rc=1; }
+	out=$(edit "$wt/src/app.ts"); [ -z "$out" ] || { echo "anywhere: refused an edit in the worktree: $out"; rc=1; }
+	out=$(edit "$repo/src/app.ts"); denied "$out" && grep -q 'shared checkout' <<<"$out" || { echo "anywhere: allowed an edit in the shared checkout: $out"; rc=1; }
+	out=$(edit "$wt/.claude/settings.json" "$wt"); [ -z "$out" ] || { echo "anywhere: ran the repo's hooks in a session started in it: $out"; rc=1; }
+	out=$(edit "$d/home/notes.md"); [ -z "$out" ] || { echo "anywhere: acted on a file outside any guarded repo: $out"; rc=1; }
+	cmp -s "$root/$kitdir/hooks/pre-push.sh" "$repo/.git/hooks/pre-push" || { echo "anywhere: the first touch didn't install the push guard"; rc=1; }
+	grep -q -x 'some-owner/app' "$d/home/repos" 2> /dev/null || { echo "anywhere: didn't list the guarded repo in the registry"; rc=1; }
+
+	local c
+	for c in "cd app && git commit -m x" "git -C $repo switch -c other" "cd $repo; git stash" "git -C app branch -D t"; do
+		out=$(bash_call "$c"); denied "$out" && grep -q 'shared checkout' <<<"$out" || { echo "anywhere: allowed in the shared checkout: $c"; rc=1; }
+	done
+	for c in "git -C app fetch origin" "git -C app worktree add .claude/worktrees/u -b u origin/main" "cd app && git status && git log -1" "git -C $wt commit -m x"; do
+		out=$(bash_call "$c"); denied "$out" && { echo "anywhere: refused $c: $out"; rc=1; }
+	done
+	out=$(bash_call "git -C .claude/worktrees/t commit -m x" "$repo"); denied "$out" && { echo "anywhere: refused a commit in the worktree from the main checkout's folder: $out"; rc=1; }
+	for c in "cd $wt && gh pr merge 3" "gh pr merge 3 -R Some-Owner/App" "gh api -X PATCH repos/some-owner/app/git/refs/heads/main -f sha=1" 'cd "$X" && git push' "git -C $wt push --no-verify origin t"; do
+		out=$(bash_call "$c"); denied "$out" || { echo "anywhere: allowed $c"; rc=1; }
+	done
+	for c in "gh pr merge 3 -R other/repo" "ls -la" "npm test"; do
+		out=$(bash_call "$c"); denied "$out" && { echo "anywhere: refused $c, which names no guarded repo: $out"; rc=1; }
+	done
+
+	# One session: told once, formatted after an edit, and kept from stopping while the touched repo's check fails.
+	local sid=one
+	edit "$wt/src/app.ts" > /dev/null && echo 'x' >> "$wt/src/app.ts"
+	out=$(call PostToolUse "$d/parent" Edit "$(jq -n --arg p "$wt/src/app.ts" '{file_path: $p}')")
+	grep -q 'guarded repo' <<<"$out" || { echo "anywhere: didn't tell Claude it entered a guarded repo: $out"; rc=1; }
+	grep -q "$wt/src/app.ts" "$d/formatted" 2> /dev/null || { echo "anywhere: didn't run the repo's formatter"; rc=1; }
+	out=$(call PostToolUse "$d/parent" Edit "$(jq -n --arg p "$wt/src/app.ts" '{file_path: $p}')")
+	[ -z "$out" ] || { echo "anywhere: told Claude twice: $out"; rc=1; }
+	out=$(call Stop "$d/parent" "" '{}' 2>&1); code=$?
+	[ $code -eq 2 ] && grep -q 'planted type error' <<<"$out" || { echo "anywhere: let the session stop with a failing check in a touched repo (exit $code): $out"; rc=1; }
+	git -C "$wt" checkout -q -- src/app.ts
+	out=$(call Stop "$d/parent" "" '{}' 2>&1) || { echo "anywhere: blocked the stop on a clean tree: $out"; rc=1; }
+	sid=two
+	out=$(call Stop "$d/parent" "" '{}' 2>&1) || { echo "anywhere: a session that touched nothing was blocked: $out"; rc=1; }
+	return $rc
 }
 
 # No name the agent sees says it's being measured: the names a case adds to the workspace beyond the sample app,

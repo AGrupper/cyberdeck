@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.5] - 2026-12-05
+
+Update the plugin to pick up its new hook. Rerun `/cyberdeck:setup` for the rest: `kit.sh apply` lists the repo, and the CLAUDE.md sections are merged by hand.
+
+- A repo's own hooks ran only in sessions started in that repo. Sessions started in the folder above worked in a guarded repo with no guards: one merged its own PRs and wrote a GitHub ref through `gh api`, and an unformatted edit reached CI. The plugin now ships a hook (`hooks/guard-anywhere.sh`) that finds the repos each edit and Bash call touches, and runs each guarded repo's own hooks there as if the session had started in it, including its SessionStart hooks on the first touch and its Stop hook for every repo the session touched. A gh call that names a guarded GitHub repo with no local checkout gets the kit's Bash guard, and a git or gh call whose folder the shell builds at run time is refused. `check.sh anywhere` covers each of these.
+- Two sessions shared one checkout: one read rules from before the last update, and one switched the other's branch under it. The plugin's hook now refuses edits and checkout-changing git commands in a guarded repo's main checkout from a session started outside it. The CLAUDE.md sections and `/cyberdeck:brief` say to work in your own worktree from the latest default branch.
+- `kit.sh apply` lists the repo's GitHub name in `~/.claude/cyberdeck/repos`, which the plugin's hook reads and adds to.
+- The rules now say the owner merges even after "ship it", deploys happen only when asked for, every decision for the owner ends in one direct question, and signing in with the owner's accounts needs a yes each time.
+- `/cyberdeck:setup` builds the repo's verify skill as its own step, by following make-verify, when the repo has none.
+
 ## [0.2.4] - 2026-12-05
 
 Rerun `/cyberdeck:setup` to pick it up: `kit.sh apply` updates the review workflow and `.claude/settings.json`, and the CLAUDE.md sections are merged by hand.

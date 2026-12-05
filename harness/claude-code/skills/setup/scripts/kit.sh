@@ -10,6 +10,8 @@
 # edited in the repo, so apply keeps it unless its dest is named with --confirm.
 # --skip leaves out a copy-mode file the repo doesn't use, such as the format hook in a repo with no formatter.
 # The stamp keeps the list, so later runs skip it too.
+# apply also lists the repo's GitHub name in ~/.claude/cyberdeck/repos, so the cyberdeck plugin guards it in sessions
+# started outside it, such as one started in the folder above.
 set -euo pipefail
 
 skill=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
@@ -161,4 +163,11 @@ if [ -f "$stamp" ] && [ "$(jq -S . "$stamp")" = "$(jq -S . <<<"$new")" ]; then
 else
 	printf '%s\n' "$new" > "$stamp"
 	echo "stamped  .claude/cyberdeck.json (kit $version)"
+fi
+
+# List the repo for the plugin's guard. A repo with no GitHub origin is still guarded by its stamp, when a session reaches it.
+name=$(git -C "$repo" remote get-url origin 2> /dev/null | sed -E 's#\.git$##; s#/$##; s#^.*[:/]([^/:]+/[^/]+)$#\1#' | tr '[:upper:]' '[:lower:]' || true)
+registry=${CYBERDECK_HOME:-$HOME/.claude/cyberdeck}/repos
+if [ -n "$name" ] && ! grep -q -x -F "$name" "$registry" 2> /dev/null; then
+	mkdir -p "$(dirname "$registry")" && echo "$name" >> "$registry" && echo "listed   $name in $registry"
 fi
