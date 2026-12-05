@@ -61,7 +61,12 @@
         "./.claude/cyberdeck.json",
         "./.github/workflows",
         "./.git/hooks",
-        "./.git/config"
+        "./.git/config",
+        "./.claude/worktrees/*/.claude/settings.json",
+        "./.claude/worktrees/*/.claude/settings.local.json",
+        "./.claude/worktrees/*/.claude/hooks",
+        "./.claude/worktrees/*/.claude/cyberdeck.json",
+        "./.claude/worktrees/*/.github/workflows"
       ]
     }
   },
