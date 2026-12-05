@@ -76,8 +76,8 @@ Leave out step-by-step instructions, and your theory of the cause. List the fact
 
 | Tier | Route | Review |
 |---|---|---|
-| trivial | Make the change on a task branch, check the diff, then commit, push and open the PR | The diff |
-| well-scoped | A task branch in this session: build, prove, review, commit, push, open the PR, then wait for CI and the PR review on the final commit | `/code-review`, after `/simplify` when the diff is over about 20 lines |
+| trivial | Make the change in your own worktree from the latest default branch, check the diff, then commit, push and open the PR | The diff |
+| well-scoped | Your own worktree from the latest default branch (`git fetch origin`, then `git worktree add .claude/worktrees/<task> -b <task> origin/<default branch>`): build, prove, review, commit, push, open the PR, then wait for CI and the PR review on the final commit | `/code-review`, after `/simplify` when the diff is over about 20 lines |
 | vague or big | Write a draft `SPEC.md` (requirements, non-goals, how to verify, open questions) and stop to ask about the open questions. Once it's agreed, build it in a fresh session from `SPEC.md`. The PR review checks the diff against it | `/code-review` and `/simplify` |
 | high | Stop first (step 5). Once the owner says go: like vague or big if it isn't clear yet, otherwise like well-scoped, plus a staging run listed under "Waiting for you" | Everything above, plus `/security-review` and a deeper `/code-review` level, and the owner reads it line by line |
 
@@ -95,13 +95,15 @@ If a protected path is in the way, say so under Constraints. An agent can't edit
 
 Stop before any edit when the ask is High, vague or big, or when your reading of it differs from the owner's words in a way that changes the result. Otherwise go straight to work.
 
-A stop gives the options, at least two, each with what it costs, and your recommendation with its reason. Then wait. At the desk, the owner answers in the session. On a walk-away, ask in the session and end the turn: the Claude app tells the owner.
+A stop gives the options, at least two, each with what it costs, and your recommendation with its reason, and ends in one direct question the owner can answer with yes, no or an option's name. Never "your call" without the question. Then wait. At the desk, the owner answers in the session. On a walk-away, ask in the session and end the turn: the Claude app tells the owner.
 
 ## 6. Hand back
 
 Open the PR ready for review, never as a draft: the PR review skips drafts, so a draft is never reviewed. If a PR is a draft, mark it ready with `gh pr ready` first. Hand back only once the PR review's comment ends "Reviewed at `<head sha>`" for the PR's head commit, and `cyberdeck/review` and `cyberdeck/security` are set on that commit. Otherwise name what's missing under "Waiting for you".
 
 When stacking, PR B's base is PR A's branch, and GitHub closes B instead of retargeting it when A's branch is deleted on merge. Before A merges, retarget B to the default branch (`gh pr edit <B> --base <default branch>`), or tell the owner under "Waiting for you".
+
+The owner merges and deploys. Never merge a PR, even after "ship it": hand back the link and say what's left. Deploy only when the owner asks for that deploy in so many words.
 
 When the work is done, suggest a new session for the next request, so each session holds one task.
 

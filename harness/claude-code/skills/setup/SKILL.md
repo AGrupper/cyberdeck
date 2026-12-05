@@ -88,13 +88,18 @@ Run each check, and keep its real output for the report:
 
 New hooks and permission rules take effect in the next session. Don't try to prove them live in this one.
 
-## 6. Report
+## 6. Build the proof
+
+A new repo gets its proof set up now, not later. If the repo has no `.claude/skills/verify/SKILL.md`, follow [make-verify](../../../../core/skills/make-verify/SKILL.md) in this session, from its first step. If the repo already has one, say so and skip this step.
+
+## 7. Report
 
 Give the owner a table of claim → evidence → confidence, one row per step 5 check, then:
 
 - Files written, files kept, and any edited files still waiting for a yes.
 - The High paths and protected paths, so the owner can correct them.
-- Next steps: start a new session so the hooks load. Run `/cyberdeck:make-verify` to build the verify skill. After a week of real use, run `/fewer-permission-prompts` to pre-allow the safe commands the agent actually runs. Run `/sandbox` to look at the sandbox settings.
+- Where the repo is guarded: `kit.sh apply` listed its GitHub name in `~/.claude/cyberdeck/repos`, so with the cyberdeck plugin on, its hooks also run in sessions started outside it, such as in the folder above.
+- Next steps: start a new session so the hooks load. After a week of real use, run `/fewer-permission-prompts` to pre-allow the safe commands the agent actually runs. Run `/sandbox` to look at the sandbox settings.
 
 Commit the kit files on a branch and open a PR when the owner asks. The guard files are protected, so this is a cyberdeck session's job, with the owner's yes.
 
