@@ -302,6 +302,25 @@ check_hooks() {
 	touch -t 202001010000 "$marker.lock"
 	wstart "$wt" > /dev/null
 	[ "$(wc -l < "$r/installs")" -eq 4 ] && [ ! -e "$marker.lock" ] || { echo "session-start-cloud kept a stale lock"; rc=1; }
+
+	# A session started in the main checkout that works in a worktree inside it: the worktree's copy of a protected file
+	# is protected, and the Stop check covers the worktree the session edited, which the main checkout's status can't see.
+	wprotect() { jq -n --arg p "$1" --arg s "$2" '{tool_input: {file_path: $p}, cwd: "/", session_id: $s}' |
+		TMPDIR=$tmp CLAUDE_PROJECT_DIR=$r "$h/protect-paths.sh" '.claude/settings.json' 'src/auth*'; }
+	for p in "$wt/src/auth.ts" "$wt/.claude/settings.json" "$r/.claude/worktrees/WT/src/auth/x.ts"; do
+		wprotect "$p" wt-a | grep -q '"permissionDecision": "deny"' || { echo "protect-paths allowed $p in a worktree inside the project"; rc=1; }
+	done
+	[ -z "$(wprotect "$wt/src/app.ts" wt-a)" ] || { echo "protect-paths refused an ordinary file in a worktree"; rc=1; }
+	local gc=(-c user.name=c -c user.email=c@c -c commit.gpgsign=false -c core.hooksPath=/dev/null)
+	echo .claude/worktrees/ >> "$r/.git/info/exclude"
+	git -C "$r" "${gc[@]}" add -A > /dev/null 2>&1 && git -C "$r" "${gc[@]}" commit -q -m main-clean > /dev/null 2>&1
+	[ -z "$(git -C "$r" status --porcelain)" ] || { echo "couldn't clean the test project"; rc=1; }
+	echo a > "$wt/tracked.txt" && git -C "$wt" "${gc[@]}" add tracked.txt && git -C "$wt" "${gc[@]}" commit -q -m t && echo b > "$wt/tracked.txt"
+	wstop() { echo "{\"session_id\": \"$1\"}" | TMPDIR=$tmp CLAUDE_PROJECT_DIR=$r "$h/stop-check.sh" sh -c 'echo planted type error; exit 1' 2>&1; }
+	out=$(wstop wt-a); code=$?
+	[ $code -eq 2 ] && grep -q "planted type error" <<<"$out" && grep -q "in .*/.claude/worktrees/wt," <<<"$out" ||
+		{ echo "stop-check didn't block on a failing check in a worktree the session edited (exit $code): $out"; rc=1; }
+	out=$(wstop wt-b) || { echo "stop-check blocked on a worktree another session edited: $out"; rc=1; }
 	return $rc
 }
 

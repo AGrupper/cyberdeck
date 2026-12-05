@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.6] - 2026-12-05
+
+Rerun `/cyberdeck:setup` to pick it up: `kit.sh apply` updates two hooks.
+
+- Found by the PR review of the first private repo's 0.2.5 PR. 0.2.5 sends each request to its own worktree inside the repo (`.claude/worktrees/<task>`). A session started in the repo's main checkout keeps that checkout as its project, though, so in the worktree:
+  - protect-paths saw `.claude/worktrees/<task>/src/...`, which none of the protected patterns match
+  - stop-check read the main checkout's `git status`, which ignores the worktrees
+  protect-paths now also checks a path inside such a worktree as relative to the worktree, and records the worktree for the session. stop-check also runs the check in each worktree the session edited that has changes. `check.sh hooks` covers both, and fails on 0.2.5's hooks.
+
 ## [0.2.5] - 2026-12-05
 
 Update the plugin to pick up its new hook. Rerun `/cyberdeck:setup` for the rest: `kit.sh apply` lists the repo, and the CLAUDE.md sections are merged by hand.

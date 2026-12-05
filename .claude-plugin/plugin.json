@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "cyberdeck",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "description": "Make one coding agent trustworthy through verification, take the human out of the checking, and only then scale up.",
   "author": {
     "name": "AGrupper",
