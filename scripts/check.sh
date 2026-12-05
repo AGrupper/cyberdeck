@@ -433,7 +433,7 @@ check_guard() {
 		$'cat <<$\'EOF\'\nx\nEOF\ngit push --no-verify origin main'; do
 		bash_hook "$c" | grep -q '"permissionDecision": "deny"' || { echo "bash-guard allowed: $c"; rc=1; }
 	done
-	for c in "git push origin task" "git push origin HEAD" "git push -u origin task" "gh pr create --fill" "gh pr view 3" \
+	for c in "git push origin task" "git push origin HEAD" "git push -u origin task" "gh pr create --fill" "gh pr view 3" "gh pr ready 3" \
 		"gh api repos/o/r/pulls -f title=x -f head=task -f base=main" "gh api -X PATCH repos/o/r/pulls/3 -f body=x" "gh api repos/o/r/pulls/3" \
 		"gh api repos/o/r/issues/3/comments -f body=x" "gh api graphql -f query='{ viewer { login } }'" "git status" "npm test" \
 		$'git commit -m "$(cat <<\'EOF\'\nFix the push guard\n\nIt\'s done; no --force.\nEOF\n)"' "git push origin HEAD 2>&1 | tail -3" \
@@ -658,6 +658,10 @@ check_workflows() {
 		puts "an earlier review is read from any commenter" unless gather.include?("github-actions[bot]")
 		puts "the PR'\''s own CLAUDE.md or .claude/ files land where the model loads them" unless gather =~ /CLAUDE/ && gather.include?(".claude/")
 		puts "a submodule in the PR stops the gather step" unless gather.include?("blob")' "$w/code-review.yml" | sed 's/^/layer 2: /' | grep . && rc=1
+	# A "Reviewed at" line the model wrote into the report is dropped, so the comment carries the step's one line only.
+	echo '[]' > "$d/repos_o_r_issues_7_comments.json"
+	post "Nothing to fix." "" "Reviewed at \`abc\`" "VERDICT important=0" "VERDICT security=pass" || { echo "layer 2 post: red on a report with its own Reviewed at line: $(cat "$d/out")"; rc=1; }
+	[ "$(grep -c 'Reviewed at' "$d/calls")" = 1 ] || { echo "layer 2 post: the comment says Reviewed at $(grep -c 'Reviewed at' "$d/calls") times"; rc=1; }
 	for report in "" "Half a report, cut off by the timeout"; do
 		if [ -z "$report" ]; then post; else post "$report"; fi && { echo "layer 2 post: green with no verdict (${report:-no report})"; rc=1; }
 		grep -q 'Not reviewed' "$d/out" && grep -q 'context=cyberdeck/review' "$d/calls" || { echo "layer 2 post: a killed run didn't read 'not reviewed'"; rc=1; }
@@ -688,8 +692,16 @@ check_kit_text() {
 		jq -e '.files[] | select(.dest == ".github/pull_request_template.md" and .mode == "copy")' "$kitdir/manifest.json" > /dev/null ||
 		{ echo "the PR template isn't copy mode, so kit updates don't reach repos"; rc=1; }
 	grep -q '"Bash(git push \*)"' <(jq '.permissions.ask' "$kitdir/settings.json") && { echo "git push is still on ask"; rc=1; }
-	for want in 'git commit' 'git push' 'gh pr create' 'Skill(verify)'; do
+	for want in 'git commit' 'git push' 'gh pr create' 'gh pr ready' 'Skill(verify)'; do
 		jq -e --arg w "$want" '.permissions.allow | map(select(contains($w))) | length > 0' "$kitdir/settings.json" > /dev/null || { echo "settings.json doesn't allow $want"; rc=1; }
+	done
+	# Layer 2 skips drafts, so a PR opened as a draft is never reviewed: open it ready, and hand back only once
+	# layer 2 has reviewed the head. A stacked PR is closed, not retargeted, when its base branch is deleted on merge.
+	local f
+	for f in "$s" core/skills/brief/SKILL.md; do
+		for want in 'ready for review' 'gh pr ready' 'Reviewed at `<head sha>`' 'cyberdeck/review' 'cyberdeck/security' 'retarget'; do
+			grep -q -F "$want" "$f" || { echo "$f's hand-back rule doesn't say: $want"; rc=1; }
+		done
 	done
 	grep -q -E '/goal <|then `/ship`' core/skills/brief/SKILL.md && { echo "the brief still sends the writer to /ship or /goal, which Claude can't start"; rc=1; }
 	# The GitHub MCP server acts with the owner's token, so its label and repo writes are denied like gh's.
