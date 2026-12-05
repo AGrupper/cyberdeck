@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-05
+
+Rerun `/cyberdeck:setup` to pick it up: `kit.sh apply` updates the two workflows.
+
+- The PR review and the test guard failed on every PR of a private repo, with "could not read Username" at their first `git fetch`. They sent the job token to git as a bearer header, which GitHub's git endpoint refuses; they now send it as basic auth with the user `x-access-token`, as `actions/checkout` does, and mask the encoded token in the log. It went unseen because GitHub blocks `pull_request_target` on public repos, so these jobs had never run before the first private repo's PRs. `check.sh kit` now fails on a bearer header in a kit workflow. No eval case loads the workflows, so 0.2.1's release run stands for this release.
+
 ## [0.2.1] - 2026-12-05
 
 Fixes from the review of the first repo's 0.2.0 PR. Rerun `/cyberdeck:setup` to pick it up: `kit.sh apply` updates the hooks and workflows, and the Bash hook's command in `.claude/settings.json` is merged by hand.

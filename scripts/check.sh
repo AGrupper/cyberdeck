@@ -165,6 +165,8 @@ check_kit() {
 				puts "#{name}" unless (s["with"] || {})["persist-credentials"] == false } }' "$f" |
 			while read -r job; do echo "kit/workflows/${f##*/}: job $job can write, and its checkout keeps persist-credentials"; done | grep . && rc=1
 	done
+	# GitHub's git endpoint refuses a bearer header ("could not read Username"); the job token goes as basic auth.
+	grep -n -i 'AUTHORIZATION: bearer' "$kitdir"/workflows/*.yml | sed 's/^/a kit workflow sends git a bearer token, which GitHub refuses: /' | grep . && rc=1
 	for f in $(jq -r '.files[] | select(.dest | startswith(".claude/hooks/")) | .src' "$m"); do
 		[ -x "$kitdir/$f" ] || { echo "kit/$f isn't executable"; rc=1; }
 	done

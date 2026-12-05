@@ -86,7 +86,10 @@ jobs:
           }
           pr=$(gh api "repos/$REPO/pulls/$PR")
           head=$(jq -r .head.sha <<<"$pr")
-          git -c "http.extraheader=AUTHORIZATION: bearer $GH_TOKEN" fetch -q --no-tags origin "+refs/pull/$PR/head:refs/remotes/pr/head"
+          # GitHub's git endpoint takes the job token only as basic auth (user x-access-token), as actions/checkout sends it.
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+          echo "::add-mask::$auth"
+          git -c "http.extraheader=AUTHORIZATION: basic $auth" fetch -q --no-tags origin "+refs/pull/$PR/head:refs/remotes/pr/head"
           base=$(git merge-base "$(jq -r .base.sha <<<"$pr")" "$head")
           read -ra files <<<"$TEST_FILES"
           count() { git grep -h -E "$1" "$2" -- "${files[@]}" 2> /dev/null | wc -l | tr -d ' '; }
