@@ -24,6 +24,7 @@
       "Bash(gh pr checks *)",
       "Bash(gh pr comment *)",
       "Bash(gh pr edit *)",
+      "Bash(gh pr ready *)",
       "Bash(gh api repos/*/pulls *)"
     ],
     "ask": [

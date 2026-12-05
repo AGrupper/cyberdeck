@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.4] - 2026-12-05
+
+Rerun `/cyberdeck:setup` to pick it up: `kit.sh apply` updates the review workflow and `.claude/settings.json`, and the CLAUDE.md sections are merged by hand.
+
+- A session opened its PRs as drafts, so the PR review, which skips drafts, never ran on the head, and the session handed back anyway. The CLAUDE.md sections and `/cyberdeck:brief` now say to open the PR ready for review, mark a draft ready with `gh pr ready` first, and hand back only once the PR review's comment ends "Reviewed at `<head sha>`" and `cyberdeck/review` and `cyberdeck/security` are set on the head commit. The kit's settings allow `gh pr ready`, which the Bash guard already let through. `check.sh kit_text` fails when either file drops that rule, or the settings drop `gh pr ready`.
+- Stacked PRs: when PR B's base is PR A's branch, GitHub closes B instead of retargeting it once A's branch is deleted on merge. The same rules now say to retarget B to the default branch before A merges, or tell the owner under "Waiting for you".
+- The review comment could say "Reviewed at" twice, when the model wrote that line into its report too. The posting step now drops any `Reviewed at` line from the report before adding its own. `check.sh workflows` fails when the comment carries more than one.
+
 ## [0.2.3] - 2026-12-05
 
 Rerun `/cyberdeck:setup` to pick it up: `kit.sh apply` updates the review workflow.

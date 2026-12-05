@@ -97,6 +97,12 @@ Stop before any edit when the ask is High, vague or big, or when your reading of
 
 A stop gives the options, at least two, each with what it costs, and your recommendation with its reason. Then wait. At the desk, the owner answers in the session. On a walk-away, ask in the session and end the turn: the Claude app tells the owner.
 
+## 6. Hand back
+
+Open the PR ready for review, never as a draft: the PR review skips drafts, so a draft is never reviewed. If a PR is a draft, mark it ready with `gh pr ready` first. Hand back only once the PR review's comment ends "Reviewed at `<head sha>`" for the PR's head commit, and `cyberdeck/review` and `cyberdeck/security` are set on that commit. Otherwise name what's missing under "Waiting for you".
+
+When stacking, PR B's base is PR A's branch, and GitHub closes B instead of retargeting it when A's branch is deleted on merge. Before A merges, retarget B to the default branch (`gh pr edit <B> --base <default branch>`), or tell the owner under "Waiting for you".
+
 When the work is done, suggest a new session for the next request, so each session holds one task.
 
 ## Investigations
