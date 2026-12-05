@@ -321,6 +321,14 @@ check_hooks() {
 	[ $code -eq 2 ] && grep -q "planted type error" <<<"$out" && grep -q "in .*/.claude/worktrees/wt," <<<"$out" ||
 		{ echo "stop-check didn't block on a failing check in a worktree the session edited (exit $code): $out"; rc=1; }
 	out=$(wstop wt-b) || { echo "stop-check blocked on a worktree another session edited: $out"; rc=1; }
+	# A worktree changed only through Bash: the session's shell is in it.
+	out=$(jq -n --arg c "$wt" '{session_id: "wt-c", cwd: $c}' | TMPDIR=$tmp CLAUDE_PROJECT_DIR=$r "$h/stop-check.sh" sh -c 'echo planted type error; exit 1' 2>&1); code=$?
+	[ $code -eq 2 ] && grep -q "in .*/.claude/worktrees/wt," <<<"$out" || { echo "stop-check missed the worktree the shell is in (exit $code): $out"; rc=1; }
+	# Each guard path the sandbox blocks in the project is blocked in a worktree inside it too.
+	local miss
+	miss=$(jq -r '.sandbox.filesystem.denyWrite as $d | $d[] | select(startswith("./") and (startswith("./.git/") | not) and (startswith("./.claude/worktrees/") | not))
+		| select(("./.claude/worktrees/*/" + .[2:]) as $w | $d | index($w) | not)' "$root/$kitdir/settings.json")
+	[ -z "$miss" ] || { echo "the kit's sandbox blocks these only in the main checkout, not in its worktrees: $miss"; rc=1; }
 	return $rc
 }
 

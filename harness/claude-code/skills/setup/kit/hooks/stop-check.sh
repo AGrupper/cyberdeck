@@ -6,9 +6,14 @@ set -uo pipefail
 
 # It also checks each worktree inside the project (.claude/worktrees/<name>) that this session edited, as
 # protect-paths.sh recorded: the project's own git status doesn't see those edits.
-sid=$(jq -r '.session_id // "none"' 2> /dev/null | tr -c 'A-Za-z0-9_-' _)
+# The worktree the session's shell is in counts too, for changes made only through Bash.
+input=$(cat)
+sid=$(jq -r '.session_id // "none"' <<<"$input" 2> /dev/null | tr -c 'A-Za-z0-9_-' _)
 cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
 dirs=("$PWD")
+here=$(jq -r '.cwd // empty' <<<"$input" 2> /dev/null)
+[ -n "$here" ] && [ -d "$here" ] && here=$(cd "$here" && git rev-parse --show-toplevel 2> /dev/null) || here=
+case $here in "$(pwd -P)"/.claude/worktrees/* | "$PWD"/.claude/worktrees/*) dirs+=("$here") ;; esac
 while IFS= read -r d; do [ -d "$d" ] && dirs+=("$d"); done < <(sort -u "${TMPDIR:-/tmp}/cyberdeck-worktrees-$sid" 2> /dev/null)
 
 for d in "${dirs[@]}"; do

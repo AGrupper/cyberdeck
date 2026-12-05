@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.7] - 2026-12-05
+
+Rerun `/cyberdeck:setup` to pick it up: `kit.sh apply` updates stop-check, and the sandbox list in `.claude/settings.json` is merged by hand.
+
+- The PR review of the first private repo's 0.2.6 PR found that a Bash write could still reach a protected file in a worktree inside the repo. The sandbox's `denyWrite` entries start with `./`, so they cover only the main checkout. The kit's settings now also block each guard path's worktree copy (`./.claude/worktrees/*/...`). The setup skill says to do the same for each protected path. A live sandboxed session on macOS confirmed that such an entry refuses the write. On Linux, the sandbox takes only a trailing `/**`. `check.sh hooks` fails when a guard path in the kit's list has no worktree copy.
+- stop-check also checks the worktree the session's shell is in, so a worktree changed only through Bash is checked too. `check.sh hooks` covers it.
+
 ## [0.2.6] - 2026-12-05
 
 Rerun `/cyberdeck:setup` to pick it up: `kit.sh apply` updates two hooks.
