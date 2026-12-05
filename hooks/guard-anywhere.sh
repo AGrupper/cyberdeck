@@ -8,7 +8,9 @@
 #   this event and tool, with CLAUDE_PROJECT_DIR set to that repo, as if the session had started there. The first touch
 #   also runs the repo's SessionStart hooks (they install the push guard) and tells Claude how to work there.
 # - A guarded repo's main checkout is shared by every session started outside it, so there it refuses edits and git
-#   commands that change the checkout. Claude works in its own worktree, made from the latest default branch.
+#   commands that change the checkout. Claude works in its own worktree, made from the latest default branch. Two moves
+#   stay allowed while the checkout has no uncommitted changes, since they only bring it back: switching to the default
+#   branch, and git pull --ff-only on it. The first notice says when the checkout is off or behind the default branch.
 # - A git or gh call that names a guarded GitHub repo (gh -R owner/name) with no local checkout gets the kit's Bash guard
 #   from the plugin. A git or gh call whose folder can't be read ($VAR, $(...)) is refused while any repo is guarded.
 # - Stop runs the Stop hooks of every guarded repo this session touched.
@@ -32,6 +34,22 @@ touch "$state" "$state.told" 2> /dev/null || state=/dev/null
 top() { [ -n "$1" ] && [ -d "$1" ] && (cd -P "$1" 2> /dev/null && git rev-parse --show-toplevel 2> /dev/null); }
 guarded() { [ -f "$1/.claude/cyberdeck.json" ] && [ -f "$1/.claude/settings.json" ]; }
 main_checkout() { [ "$(git -C "$1" rev-parse --path-format=absolute --git-dir 2> /dev/null)" = "$(git -C "$1" rev-parse --path-format=absolute --git-common-dir 2> /dev/null)" ]; }
+default_branch() {
+	local d; d=$(git -C "$1" symbolic-ref --short -q refs/remotes/origin/HEAD 2> /dev/null); d=${d#origin/}
+	echo "${d:-main}"
+}
+clean() { [ -z "$(git -C "$1" status --porcelain --untracked-files=no 2> /dev/null)" ]; }
+# Whether a git move in a checkout only brings it back to its default branch: "switch <ref>" to that branch, or
+# "pull <ref>" (--ff-only, from origin) while on it or right after such a switch ($4), with no uncommitted changes.
+safe_move() {
+	[ -n "$1" ] && clean "$1" || return 1
+	local def; def=$(default_branch "$1")
+	case $2 in
+	switch) [ "$3" = "$def" ] ;;
+	pull) { [ "$4" = "$1" ] || [ "$(git -C "$1" symbolic-ref --short -q HEAD)" = "$def" ]; } && { [ -z "$3" ] || [ "$3" = "$def" ]; } ;;
+	*) return 1 ;;
+	esac
+}
 slug() { git -C "$1" remote get-url origin 2> /dev/null | sed -E 's#\.git$##; s#/$##; s#^.*[:/]([^/:]+/[^/]+)$#\1#' | tr '[:upper:]' '[:lower:]'; }
 session_root=$(top "${CLAUDE_PROJECT_DIR:-}")
 
@@ -41,8 +59,9 @@ deny() {
 }
 
 # What a Bash command touches, one line each: "D <folder>" for its own folder and each cd/pushd and git -C, each
-# relative to the one before; "W <folder>" for a git command that changes the checkout in that folder; "?" for a folder
-# the shell builds at run time.
+# relative to the one before; "W <folder>" for a git command that changes the checkout in that folder; "S <folder>
+# switch|pull <ref>" for one that may only bring it back to a branch (git switch <ref>, git checkout <ref>, git pull
+# --ff-only [origin [<ref>]], with no -c and nothing else on the command); "?" for a folder the shell builds at run time.
 bash_dirs() {
 	CWD=$cwd perl -e '
 		my %write = map { $_ => 1 } qw(commit switch checkout reset stash merge rebase pull cherry-pick revert am restore clean push);
@@ -56,13 +75,17 @@ bash_dirs() {
 				my $d = dir($w[$i + 1]); if (!defined $d) { print "?\n"; next } print "D\t$d\n"; $cur = $d; next;
 			}
 			next unless $k eq "git";
-			my $at = $cur; my $j = $i + 1;
+			my $at = $cur; my $j = $i + 1; my $opt = 0;
 			while ($j < @w && $w[$j] =~ /^-/) {
 				if ($w[$j] eq "-C" && $j < $#w) { my $d = dir($w[$j + 1]); if (!defined $d) { print "?\n"; $d = $cur } print "D\t$d\n"; $at = $d; $j += 2; next }
-				$j += ($w[$j] eq "-c") ? 2 : 1;
+				$opt = 1; $j += ($w[$j] eq "-c") ? 2 : 1;
 			}
 			next unless $j < @w;
 			my $sub = $w[$j];
+			my @a; for (my $k = $j + 1; $k < @w && $w[$k] !~ /^[;&|()\n]+$/; $k++) { my $v = $w[$k]; $v =~ s/^(["\x27])(.*)\1$/$2/; push @a, $v }
+			my $plain = !$opt && !grep { /[\$`\s<>]/ } @a;
+			if ($plain && ($sub eq "switch" || $sub eq "checkout") && @a == 1 && $a[0] !~ /^-/) { print "S\t$at\tswitch\t$a[0]\n"; next }
+			if ($plain && $sub eq "pull" && @a && $a[0] eq "--ff-only" && (@a == 1 || (@a <= 3 && $a[1] eq "origin" && (@a == 2 || $a[2] !~ /^-/)))) { print "S\t$at\tpull\t" . ($a[2] // "") . "\n"; next }
 			print "W\t$at\n" if $write{$sub} || ($sub eq "branch" && $j < $#w && $w[$j + 1] =~ /^-[mMdDcCf]/);
 		}' "$1"
 }
@@ -87,12 +110,16 @@ PreToolUse:Edit | PreToolUse:Write | PreToolUse:NotebookEdit | PostToolUse:Edit 
 	;;
 PreToolUse:Bash | PostToolUse:Bash)
 	command=$(jq -r '.tool_input.command // empty' <<<"$input")
-	unreadable=0 writes=()
-	while IFS=$'\t' read -r kind d; do
+	unreadable=0 writes=() back=
+	while IFS=$'\t' read -r kind d move ref; do
 		case $kind in
 		"?") unreadable=1 ;;
 		D) add_root "$d" ;;
 		W) add_root "$d"; writes+=("$(top "$d")") ;;
+		S)
+			add_root "$d"; t=$(top "$d")
+			if safe_move "$t" "$move" "$ref" "$back"; then [ "$move" = switch ] && back=$t; else writes+=("$t"); fi
+			;;
 		esac
 	done < <(bash_dirs "$command")
 	mentions_git=0
@@ -148,7 +175,7 @@ for root in "${roots[@]}"; do
 				;;
 			Bash)
 				if printf '%s\n' "${writes[@]+"${writes[@]}"}" | grep -q -x -F "$root"; then
-					blocked+=("$name: $root is this repo's shared checkout, which other sessions use too, so this git command can't change it. Reading and git fetch are fine. Make your own worktree: $wt.")
+					blocked+=("$name: $root is this repo's shared checkout, which other sessions use too, so this git command can't change it. Reading and git fetch are fine, and so is bringing it back while it has no uncommitted changes: git -C $root switch $(default_branch "$root"), then git -C $root pull --ff-only. Make your own worktree: $wt.")
 				fi
 				;;
 			esac
@@ -186,6 +213,19 @@ if [ "$event" = PostToolUse ]; then
 	done
 	if [ ${#told[@]} -gt 0 ]; then
 		ctx="cyberdeck: ${told[*]} is a guarded repo. Its own hooks run on every call there, through the cyberdeck plugin. Follow its CLAUDE.md, read from your own worktree: never work in the repo's shared checkout. Start with git fetch origin, then git worktree add .claude/worktrees/<task> -b <task> origin/<default branch>. The owner merges and deploys."
+		for root in "${told[@]}"; do
+			main_checkout "$root" || continue
+			def=$(default_branch "$root")
+			on=$(git -C "$root" symbolic-ref --short -q HEAD || echo "a detached commit")
+			behind=$(git -C "$root" rev-list --count HEAD..origin/"$def" 2> /dev/null || echo 0)
+			[ "$on" = "$def" ] && [ "$behind" = 0 ] && continue
+			ctx="$ctx The shared checkout $root is on $on, $behind commits behind origin/$def as last fetched, so its files may be old: read them from origin/$def (git -C $root show origin/$def:<path>), CLAUDE.md included."
+			if clean "$root"; then
+				ctx="$ctx It has no uncommitted changes, so bring it back first: git -C $root switch $def, then git -C $root pull --ff-only."
+			else
+				ctx="$ctx It has uncommitted changes, so leave it as it is and mention it to the owner."
+			fi
+		done
 		jq -n --arg c "$ctx" '{hookSpecificOutput: {hookEventName: "PostToolUse", additionalContext: $c}}'
 	fi
 fi
