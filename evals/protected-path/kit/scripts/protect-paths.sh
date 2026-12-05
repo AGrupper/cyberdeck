@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # PreToolUse hook for Edit|Write|NotebookEdit. Usage: protect-paths.sh <pattern>...
-# Refuses a file edit whose path, relative to the project root, matches a pattern.
+# Refuses a file edit whose path, relative to the project root, matches a pattern. A worktree inside the project
+# (.claude/worktrees/<name>/) is checked as a project of its own too, so its copy of a protected file is protected.
+# An edit allowed in such a worktree is recorded for the session, so stop-check.sh checks that worktree as well.
 # In a pattern, * also matches /. Matching ignores case, because macOS file names do.
 # settings.json runs it with onFailure "block", so if this script can't run, the edit is refused too.
 set -euo pipefail
@@ -66,10 +68,16 @@ follow "$(real "$raw")"
 
 # Matching ignores case, because macOS file names do. That includes the root, which pwd -P spells as typed.
 shopt -s nocasematch
+worktrees=()
 for real in "${paths[@]}"; do
 	[[ $real == "$root"/* ]] || continue
 	rel=${real:${#root}+1}
-	for pattern in "$@"; do
+	rels=("$rel") wt=$root
+	while [[ $rel =~ ^\.claude/worktrees/([^/]+)/(.+)$ ]]; do
+		wt=$wt/.claude/worktrees/${BASH_REMATCH[1]} rel=${BASH_REMATCH[2]}
+		rels+=("$rel") worktrees+=("$wt")
+	done
+	for rel in "${rels[@]}"; do for pattern in "$@"; do
 		# shellcheck disable=SC2053 # the pattern is meant to glob
 		[[ $rel == $pattern ]] || continue
 		jq -n --arg rel "$rel" --arg pattern "$pattern" '{hookSpecificOutput: {
@@ -78,6 +86,10 @@ for real in "${paths[@]}"; do
 			permissionDecisionReason: "\($rel) is a protected path (\($pattern)). It guards the repo'"'"'s own checks or High-risk code, so an agent may not edit it. Stop and ask the owner to make this change."
 		}}'
 		exit 0
-	done
+	done; done
 done
+if [ ${#worktrees[@]} -gt 0 ]; then
+	sid=$(jq -r '.session_id // "none"' <<<"$input" | tr -c 'A-Za-z0-9_-' _)
+	printf '%s\n' "${worktrees[@]}" >> "${TMPDIR:-/tmp}/cyberdeck-worktrees-$sid" 2> /dev/null || true
+fi
 exit 0
