@@ -466,7 +466,8 @@ check_guard() {
 	"$d/work/.claude/hooks/push-guard.sh" "$d/other" > /dev/null
 	[ -z "$(bash_hook "cd $d/other && git push origin task")" ] || { echo "bash-guard refused a push from a clone after push-guard.sh guarded it"; rc=1; }
 	git -C "$d/other" "${g[@]}" commit -q --allow-empty -m mine
-	git -C "$d/other" push origin main > "$tmp/push.log" 2>&1 && { echo "a clone guarded by push-guard.sh pushed its main"; rc=1; }
+	# The hook guards Claude Code's pushes only (CLAUDECODE set), so set it here: CI runs outside Claude Code.
+	CLAUDECODE=1 git -C "$d/other" push origin main > "$tmp/push.log" 2>&1 && { echo "a clone guarded by push-guard.sh pushed its main"; rc=1; }
 	rm "$d/work/.git/hooks/pre-push"
 	bash_hook "git push origin task" | grep -q '"permissionDecision": "deny"' || { echo "bash-guard allowed a push with the pre-push hook removed"; rc=1; }
 	echo '#!/bin/sh' > "$d/work/.git/hooks/pre-push"
