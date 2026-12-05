@@ -50,7 +50,10 @@ jobs:
           mkdir -p .cyberdeck-review/head
           # Keep the review's own files out of git, so the tree stays clean.
           echo .cyberdeck-review/ >> .git/info/exclude
-          git -c "http.extraheader=AUTHORIZATION: bearer $GH_TOKEN" fetch -q --no-tags origin "+refs/pull/$PR/head:refs/remotes/pr/head"
+          # GitHub's git endpoint takes the job token only as basic auth (user x-access-token), as actions/checkout sends it.
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+          echo "::add-mask::$auth"
+          git -c "http.extraheader=AUTHORIZATION: basic $auth" fetch -q --no-tags origin "+refs/pull/$PR/head:refs/remotes/pr/head"
           [ "$(git rev-parse pr/head)" = "$HEAD" ] || { echo "The PR moved on; a newer run reviews it."; exit 1; }
           gh api "repos/$REPO/pulls/$PR" --jq '"# " + .title + "\n\n" + (.body // "")' > .cyberdeck-review/pr.md
           base=$(git merge-base HEAD pr/head)
