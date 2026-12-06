@@ -38,7 +38,7 @@ why=$(perl -e '
 	my $draft = "Open the PR ready for review, never as a draft: the PR review skips drafts, so a draft comes back with no review.";
 	my $plain = "Rewrite it as a plain command, with the values written out. For a message or a PR body, use a quoted heredoc, such as git commit -F - <<\x27EOF\x27.";
 	my $own = "A Bash call that mentions git or gh may hold only git, gh, cd and commands that print or read (echo, cat, grep, head, jq). Run the rest in its own call, without the words git or gh, or ask the owner to run it.";
-	my $cc = "The pre-push hook reads CLAUDECODE to tell Claude Code from the owner, so a command can\x27t change it.";
+	my $cc = "The pre-push hook reads CLAUDECODE to tell Claude Code from the owner, so a command can\x27t change it. To read a value, use echo \"\$NAME\" or printenv NAME, on its own or next to git and gh.";
 	my @why;
 	our ($collect, $strict, $cc_call, @seen) = (1, 0, 0);
 	sub refuse { push @why, @_ unless $collect }
@@ -62,7 +62,7 @@ why=$(perl -e '
 		noglob nocorrect script setsid chroot flock caffeinate unbuffer nsenter runuser chrt taskset stdbuf ionice);
 	# Allowed next to git or gh: commands that only print, read or test.
 	my %reader = map { $_ => 1 } qw(echo cat head tail wc sort uniq cut tr grep egrep fgrep rg ls pwd true false test [ jq diff
-		cmp column nl basename dirname sleep);
+		cmp column nl basename dirname sleep printenv);
 	# Variables only the shell may set around git.
 	my %env_ok = map { $_ => 1 } qw(GIT_PAGER GH_PAGER PAGER NO_COLOR GIT_TERMINAL_PROMPT GH_PROMPT_DISABLED LC_ALL LANG TZ);
 	# Reads a script the way the shell does, from position $i up to the character $stop (or the end). Each word

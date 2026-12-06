@@ -475,7 +475,7 @@ check_guard() {
 		$'git commit -m "$(cat <<\'EOF\'\nFix the push guard\n\nIt\'s done; no --force.\nEOF\n)"' "git push origin HEAD 2>&1 | tail -3" \
 		"(cd sub && npm test)" "echo push it" "gh pr edit 3 --add-label bug" 'gh pr create --title x --body "Only the owner adds tests-removed-ok"' \
 		"git commit -m 'Say --no-verify in a message'" "gh api -XGET repos/o/r/pulls/3" "gh api -fbody=x repos/o/r/issues/3/comments" \
-		"grep -rn CLAUDECODE ." 'echo "$CLAUDECODE"' "git commit -m 'pre-push reads CLAUDECODE'" "git push --dry-run origin task" \
+		"grep -rn CLAUDECODE ." 'echo "$CLAUDECODE"' "printenv CLAUDE_CODE_REMOTE_SESSION_ID" 'test -n "$CLAUDE_CODE_REMOTE_SESSION_ID" && echo yes' "git commit -m 'pre-push reads CLAUDECODE'" "git push --dry-run origin task" \
 		$'cat <<\'EOF\' > notes.md\n$(git push --force origin task)\nEOF' $'gh pr create --title x --body-file - <<\'EOF\'\nNo git push --force here.\nEOF' \
 		"echo a | xargs grep -l foo" "bash -O extglob -c 'npm test'" "gh run view 5 --log-failed" "gh pr checks 3 --watch" \
 		"gh issue view 3" "gh repo view" "gh auth status" "gh pr diff 3" "gh pr comment 3 --body x" "gh pr list --state open" \
@@ -928,6 +928,14 @@ check_anywhere() {
 	grep -q 'guarded repo' <<<"$out" && ! grep -q 'commits behind' <<<"$out" || { echo "anywhere: warned about the old checkout twice: $out"; rc=1; }
 	sid=stale2
 	out=$(bash_call "git -C $wt status"); denied "$out" && { echo "anywhere: refused a call in a worktree because the shared checkout is old: $out"; rc=1; }
+	# A cloud session's checkout is its own: no shared-checkout rules there, but the repo's own hooks still run.
+	sid=cloud
+	out=$(CLAUDE_CODE_REMOTE=true bash_call "cd app && cat CLAUDE.md"); denied "$out" && { echo "anywhere: refused a cloud session's first read in its own checkout: $out"; rc=1; }
+	out=$(CLAUDE_CODE_REMOTE=true edit "$repo/src/app.ts"); denied "$out" && { echo "anywhere: refused a cloud session's edit in its own checkout: $out"; rc=1; }
+	out=$(CLAUDE_CODE_REMOTE=true bash_call "cd app && git commit -m x"); denied "$out" && { echo "anywhere: refused a cloud session's commit in its own checkout: $out"; rc=1; }
+	out=$(CLAUDE_CODE_REMOTE=true bash_call "git -C app push --no-verify origin old"); denied "$out" || { echo "anywhere: skipped the repo's own hooks in a cloud session"; rc=1; }
+	out=$(CLAUDE_CODE_REMOTE=true call PostToolUse "$d/parent" Bash '{"command": "git -C app status"}')
+	grep -q 'its own' <<<"$out" && ! grep -q -e 'commits behind' -e 'worktree add' <<<"$out" || { echo "anywhere: told a cloud session to leave its own checkout: $out"; rc=1; }
 	sid=three
 	out=$(call PostToolUse "$d/parent" Bash '{"command": "git -C app status"}')
 	grep -q 'is on old, 1 commits behind origin/main' <<<"$out" && grep -q 'bring it back first' <<<"$out" || { echo "anywhere: didn't say the shared checkout is old: $out"; rc=1; }
