@@ -14,6 +14,8 @@
 #   there is refused once with that warning, unless the call brings it back, so Claude sees it before reading old files.
 #   Cleaning up after a merged task stays allowed too: git worktree remove, then git branch -d/-D for a branch that
 #   origin/<default branch> already holds and no remaining worktree has checked out.
+#   None of this applies in a cloud session (CLAUDE_CODE_REMOTE=true): its checkout is its own, on its own branch, and
+#   no other session uses it. The repo's own hooks still run there.
 # - A git or gh call that names a guarded GitHub repo (gh -R owner/name) with no local checkout gets the kit's Bash guard
 #   from the plugin. A git or gh call whose folder can't be read ($VAR, $(...)) is refused while any repo is guarded.
 # - Stop runs the Stop hooks of every guarded repo this session touched.
@@ -85,6 +87,8 @@ safe_branch() {
 }
 slug() { git -C "$1" remote get-url origin 2> /dev/null | sed -E 's#\.git$##; s#/$##; s#^.*[:/]([^/:]+/[^/]+)$#\1#' | tr '[:upper:]' '[:lower:]'; }
 session_root=$(top "${CLAUDE_PROJECT_DIR:-}")
+# A cloud session's checkout is its own, so the shared-checkout rules don't apply there.
+shared() { [ "${CLAUDE_CODE_REMOTE:-}" != true ] && main_checkout "$1"; }
 
 deny() {
 	jq -n --arg why "$1" '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $why}}'
@@ -215,7 +219,7 @@ for root in "${roots[@]}"; do
 					CLAUDE_PROJECT_DIR=$root bash -c "$(jq -r .command <<<"$h")" > /dev/null 2>&1)
 			done < <(hooks_for "$root" SessionStart "")
 		fi
-		if main_checkout "$root"; then
+		if shared "$root"; then
 			wt="git -C $root fetch origin, then git -C $root worktree add .claude/worktrees/<task> -b <task> origin/<default branch>, and work there"
 			# The first call this session makes in an old shared checkout is refused once, unless it brings the checkout
 			# back, so the warning arrives before Claude reads old files there (a notice after the call comes too late).
@@ -269,9 +273,13 @@ if [ "$event" = PostToolUse ]; then
 		told+=("$root")
 	done
 	if [ ${#told[@]} -gt 0 ]; then
-		ctx="cyberdeck: ${told[*]} is a guarded repo. Its own hooks run on every call there, through the cyberdeck plugin. Follow its CLAUDE.md, read from your own worktree: never work in the repo's shared checkout. Start with git fetch origin, then git worktree add .claude/worktrees/<task> -b <task> origin/<default branch>. The owner merges and deploys."
+		if [ "${CLAUDE_CODE_REMOTE:-}" = true ]; then
+			ctx="cyberdeck: ${told[*]} is a guarded repo. Its own hooks run on every call there, through the cyberdeck plugin. Follow its CLAUDE.md. This cloud session's checkout is its own: work in it, on its own branch. The owner merges and deploys."
+		else
+			ctx="cyberdeck: ${told[*]} is a guarded repo. Its own hooks run on every call there, through the cyberdeck plugin. Follow its CLAUDE.md, read from your own worktree: never work in the repo's shared checkout. Start with git fetch origin, then git worktree add .claude/worktrees/<task> -b <task> origin/<default branch>. The owner merges and deploys."
+		fi
 		for root in "${told[@]}"; do
-			main_checkout "$root" && ! grep -q -x -F "$root" "$state.stale" || continue
+			shared "$root" && ! grep -q -x -F "$root" "$state.stale" || continue
 			note=$(stale_note "$root")
 			[ -z "$note" ] || ctx="$ctx $note"
 		done
