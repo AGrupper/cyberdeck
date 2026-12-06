@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.11] - 2026-12-06
+
+The plugin change reaches every session once it updates. Rerun `/cyberdeck:setup` to pick up the Bash guard change: `kit.sh apply` updates it.
+
+From the first cloud session on the first private repo:
+- The plugin took the cloud session's own checkout for a shared one. Its first call was refused with the 0.2.10 warning, which told it to switch to the default branch and leave its own work branch. Every edit and commit there would have been refused too. In a cloud session (`CLAUDE_CODE_REMOTE=true`) the checkout belongs to that session alone, so the plugin now skips the shared-checkout rules there and tells it to work on its own branch. The repo's own hooks still run, push guard included.
+- The Bash guard refused `printenv` next to a Claude variable, so the session couldn't read `CLAUDE_CODE_REMOTE_SESSION_ID`, which the PR body needs for the session link. `printenv` now counts as a read, and the refusal names `echo "$NAME"` and `printenv NAME` as ways to read a value.
+- `check.sh` covers both: a cloud case in `anywhere` (read, edit and commit go through, `--no-verify` is still refused, and nothing tells it to leave its checkout), and two reads in `guard`. Each fails on 0.2.10.
+
 ## [0.2.10] - 2026-12-06
 
 Plugin only: nothing to apply to a repo.
