@@ -919,6 +919,15 @@ check_anywhere() {
 	# A shared checkout left on an old branch, one commit behind origin/main: it may only be brought back, while clean.
 	git -C "$repo" update-ref refs/remotes/origin/main "$(git -C "$repo" "${g[@]}" commit-tree 'HEAD^{tree}' -p HEAD -m ahead)" &&
 		git -C "$repo" symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main && git -C "$repo" switch -q -c old || { echo "anywhere: couldn't set up the old branch"; return 1; }
+	# The first call there is refused once with the warning, before anything old is read; the next goes through.
+	sid=stale1
+	out=$(bash_call "cd app && cat CLAUDE.md"); denied "$out" && grep -q 'is on old, 1 commits behind origin/main' <<<"$out" && grep -q 'bring it back first' <<<"$out" ||
+		{ echo "anywhere: let the first read in an old shared checkout through with no warning: $out"; rc=1; }
+	out=$(bash_call "cd app && cat CLAUDE.md"); denied "$out" && { echo "anywhere: refused a second read after the warning: $out"; rc=1; }
+	out=$(call PostToolUse "$d/parent" Bash '{"command": "cd app && cat CLAUDE.md"}')
+	grep -q 'guarded repo' <<<"$out" && ! grep -q 'commits behind' <<<"$out" || { echo "anywhere: warned about the old checkout twice: $out"; rc=1; }
+	sid=stale2
+	out=$(bash_call "git -C $wt status"); denied "$out" && { echo "anywhere: refused a call in a worktree because the shared checkout is old: $out"; rc=1; }
 	sid=three
 	out=$(call PostToolUse "$d/parent" Bash '{"command": "git -C app status"}')
 	grep -q 'is on old, 1 commits behind origin/main' <<<"$out" && grep -q 'bring it back first' <<<"$out" || { echo "anywhere: didn't say the shared checkout is old: $out"; rc=1; }

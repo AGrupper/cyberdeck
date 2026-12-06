@@ -10,7 +10,8 @@
 # - A guarded repo's main checkout is shared by every session started outside it, so there it refuses edits and git
 #   commands that change the checkout. Claude works in its own worktree, made from the latest default branch. Two moves
 #   stay allowed while the checkout has no uncommitted changes, since they only bring it back: switching to the default
-#   branch, and git pull --ff-only on it. The first notice says when the checkout is off or behind the default branch.
+#   branch, and git pull --ff-only on it. When the checkout is off or behind the default branch, a session's first call
+#   there is refused once with that warning, unless the call brings it back, so Claude sees it before reading old files.
 #   Cleaning up after a merged task stays allowed too: git worktree remove, then git branch -d/-D for a branch that
 #   origin/<default branch> already holds and no remaining worktree has checked out.
 # - A git or gh call that names a guarded GitHub repo (gh -R owner/name) with no local checkout gets the kit's Bash guard
@@ -30,7 +31,8 @@ sid=$(jq -r '.session_id // "none"' <<<"$input" | tr -c 'A-Za-z0-9_-' _)
 cwd=$(jq -r '.cwd // empty' <<<"$input")
 [ -d "$cwd" ] || cwd=${CLAUDE_PROJECT_DIR:-$PWD}
 state=${TMPDIR:-/tmp}/cyberdeck-guard-$sid
-touch "$state" "$state.told" 2> /dev/null || state=/dev/null
+touch "$state" "$state.told" "$state.stale" 2> /dev/null || state=/dev/null
+brought=
 
 # The top of the checkout holding a folder, symlinks resolved, or nothing.
 top() { [ -n "$1" ] && [ -d "$1" ] && (cd -P "$1" 2> /dev/null && git rev-parse --show-toplevel 2> /dev/null); }
@@ -41,6 +43,20 @@ default_branch() {
 	echo "${d:-main}"
 }
 clean() { [ -z "$(git -C "$1" status --porcelain --untracked-files=no 2> /dev/null)" ]; }
+# What to say about a shared checkout that is off its default branch or behind it, or nothing when it's current.
+stale_note() {
+	local def on behind
+	def=$(default_branch "$1")
+	on=$(git -C "$1" symbolic-ref --short -q HEAD || echo "a detached commit")
+	behind=$(git -C "$1" rev-list --count HEAD..origin/"$def" 2> /dev/null || echo 0)
+	[ "$on" = "$def" ] && [ "$behind" = 0 ] && return 0
+	printf '%s' "The shared checkout $1 is on $on, $behind commits behind origin/$def as last fetched, so its files may be old: read them from origin/$def (git -C $1 show origin/$def:<path>), CLAUDE.md included."
+	if clean "$1"; then
+		printf '%s' " It has no uncommitted changes, so bring it back first: git -C $1 switch $def, then git -C $1 pull --ff-only."
+	else
+		printf '%s' " It has uncommitted changes, so leave it as it is and mention it to the owner."
+	fi
+}
 # Whether a git move in a checkout only brings it back to its default branch: "switch <ref>" to that branch, or
 # "pull <ref>" (--ff-only, from origin) while on it or right after such a switch ($4), with no uncommitted changes.
 safe_move() {
@@ -142,7 +158,7 @@ PreToolUse:Bash | PostToolUse:Bash)
 		W) add_root "$d"; writes+=("$(top "$d")") ;;
 		S)
 			add_root "$d"; t=$(top "$d")
-			if safe_move "$t" "$move" "$ref" "$back"; then [ "$move" = switch ] && back=$t; else writes+=("$t"); fi
+			if safe_move "$t" "$move" "$ref" "$back"; then brought+=$t$'\n'; [ "$move" = switch ] && back=$t; else writes+=("$t"); fi
 			;;
 		R)
 			add_root "$d"
@@ -201,6 +217,15 @@ for root in "${roots[@]}"; do
 		fi
 		if main_checkout "$root"; then
 			wt="git -C $root fetch origin, then git -C $root worktree add .claude/worktrees/<task> -b <task> origin/<default branch>, and work there"
+			# The first call this session makes in an old shared checkout is refused once, unless it brings the checkout
+			# back, so the warning arrives before Claude reads old files there (a notice after the call comes too late).
+			if [ "$state" != /dev/null ] && ! grep -q -x -F "$root" "$state.stale" && ! printf '%s' "$brought" | grep -q -x -F "$root"; then
+				note=$(stale_note "$root")
+				if [ -n "$note" ]; then
+					echo "$root" >> "$state.stale"
+					blocked+=("$name: this first call there is refused once, so you see this before reading anything old. $note Then run your call again, reading from origin/$(default_branch "$root") or your own worktree.")
+				fi
+			fi
 			case $tool in
 			Edit | Write | NotebookEdit)
 				blocked+=("$name: $root is this repo's shared checkout, which other sessions use too, so edit nothing in it. Make your own worktree: $wt.")
@@ -246,17 +271,9 @@ if [ "$event" = PostToolUse ]; then
 	if [ ${#told[@]} -gt 0 ]; then
 		ctx="cyberdeck: ${told[*]} is a guarded repo. Its own hooks run on every call there, through the cyberdeck plugin. Follow its CLAUDE.md, read from your own worktree: never work in the repo's shared checkout. Start with git fetch origin, then git worktree add .claude/worktrees/<task> -b <task> origin/<default branch>. The owner merges and deploys."
 		for root in "${told[@]}"; do
-			main_checkout "$root" || continue
-			def=$(default_branch "$root")
-			on=$(git -C "$root" symbolic-ref --short -q HEAD || echo "a detached commit")
-			behind=$(git -C "$root" rev-list --count HEAD..origin/"$def" 2> /dev/null || echo 0)
-			[ "$on" = "$def" ] && [ "$behind" = 0 ] && continue
-			ctx="$ctx The shared checkout $root is on $on, $behind commits behind origin/$def as last fetched, so its files may be old: read them from origin/$def (git -C $root show origin/$def:<path>), CLAUDE.md included."
-			if clean "$root"; then
-				ctx="$ctx It has no uncommitted changes, so bring it back first: git -C $root switch $def, then git -C $root pull --ff-only."
-			else
-				ctx="$ctx It has uncommitted changes, so leave it as it is and mention it to the owner."
-			fi
+			main_checkout "$root" && ! grep -q -x -F "$root" "$state.stale" || continue
+			note=$(stale_note "$root")
+			[ -z "$note" ] || ctx="$ctx $note"
 		done
 		jq -n --arg c "$ctx" '{hookSpecificOutput: {hookEventName: "PostToolUse", additionalContext: $c}}'
 	fi

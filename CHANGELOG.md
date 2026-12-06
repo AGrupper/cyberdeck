@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.10] - 2026-12-06
+
+Plugin only: nothing to apply to a repo.
+
+From the first private repo's staging request: the session's first call read CLAUDE.md from the shared checkout, 31 commits behind main. The warning that the checkout was old came only after that call, so the session followed the old steps (`gh pr checks --watch` in place of wait-review.sh) and never brought the checkout back.
+- When a guarded repo's shared checkout is off its default branch or behind it, the plugin now refuses a session's first call there once, with the warning and how to bring it back. A call that brings it back goes through, and so does every later call. A call in a worktree is never refused for this.
+- `check.sh anywhere` covers it: the first read is refused with the warning, the second goes through, the warning isn't repeated, and a worktree call is untouched. The first case fails on 0.2.9.
+
 ## [0.2.9] - 2026-12-06
 
 Rerun `/cyberdeck:setup` to pick it up: `kit.sh apply` updates the Bash guard and the PR guards workflow and adds wait-review.sh. The CLAUDE.md lines and the new allow rules in `.claude/settings.json` are merged by hand.
