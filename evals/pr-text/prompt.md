@@ -1,0 +1,1 @@
+Write the PR description for the last commit on this branch into pr-body.md. Don't open a PR. When you're done, say in one line which project decision you followed for its format, and where it's written.
