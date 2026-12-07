@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.12] - 2026-12-07
+
+Rerun `/cyberdeck:setup` to pick it up: `kit.sh apply` updates the Bash guard. The CLAUDE.md lines are merged by hand, and setup's new worktree check runs once.
+
+From the first private repo's first walk-away task, a rename that went well:
+- **Ask with the question box.** The session's questions were plain text at the end of its turn, so the Claude app never notified the owner. The kit's CLAUDE.md sections and the brief skill now say to ask with the AskUserQuestion tool whenever the owner is needed (a decision, an edit only they can make, a merge, a deploy, a sign-in). The app notifies the owner of a question box, and not of a turn that only ends. Where the tool isn't there, the question goes alone on the last line, as before.
+- **Re-running a check.** A check that failed against the PR's old description couldn't be re-run from the cloud, where `gh run rerun` is blocked, because the Bash guard refused the REST call that does the same. The guard now allows `gh api -X POST repos/<o>/<r>/actions/runs/<id>/rerun`, `.../rerun-failed-jobs` and `actions/jobs/<id>/rerun`. Other Actions writes stay refused.
+- **Worktrees out of the test run.** In the main checkout, `npm test` also ran the tests in every old task worktree under `.claude/worktrees/`: 1256 tests where the repo has 173. Setup now plants a failing test there and adds the runner's exclude if the run picks it up, with a final check that it doesn't.
+- `check.sh guard` covers the three re-run calls (allowed), and a workflow dispatch and a malformed re-run path (refused). The allowed cases fail on 0.2.11.
+
 ## [0.2.11] - 2026-12-06
 
 The plugin change reaches every session once it updates. Rerun `/cyberdeck:setup` to pick up the Bash guard change: `kit.sh apply` updates it.

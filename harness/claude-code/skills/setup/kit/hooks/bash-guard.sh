@@ -17,7 +17,7 @@
 #   push with --force (any kind), --delete, --mirror, --all, --tags or a +/: refspec, git's shortened long options
 #   (--no-verif), and a push from a repo whose pre-push hook isn't the kit's push guard (pre-push.sh)
 # - gh pr merge, gh commands other than the ones a session needs (PRs, issues, runs and reads), gh options before the
-#   command name other than -R, gh api writes other than opening or editing a PR or its comments, gh api graphql
+#   command name other than -R, gh api writes other than opening or editing a PR or its comments or re-running a check, gh api graphql
 #   mutations, and the owner-only tests-removed-ok label
 # - a PR opened as a draft (gh pr create --draft, a REST call with draft=true) or turned back into one: the PR review
 #   skips drafts, so a draft would come back with no review
@@ -480,7 +480,9 @@ why=$(perl -e '
 		if ($ep =~ m{^$repo/pulls(/\d+)?$} && grep { /^draft=(?!false$)/ } @fields) { refuse $draft; return }
 		return if $method eq "POST" && $ep =~ m{^$repo/(pulls|issues/\d+/comments)$};
 		return if $method eq "PATCH" && $ep =~ m{^$repo/(pulls/\d+|issues/comments/\d+)$};
-		refuse "gh api $method $endpoint changes GitHub beyond opening or editing a PR and its comments. Ask the owner.";
+		# Re-running a check, as gh run rerun does where gh\x27s own API calls are blocked (cloud sessions).
+		return if $method eq "POST" && $ep =~ m{^$repo/actions/(runs/\d+/(rerun|rerun-failed-jobs)|jobs/\d+/rerun)$};
+		refuse "gh api $method $endpoint changes GitHub beyond opening or editing a PR and its comments, or re-running a check. Ask the owner.";
 	}
 
 	# Two passes: the first finds every word (decoded) and heredoc, to decide whether the call touches git or gh.

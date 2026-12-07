@@ -2,7 +2,7 @@
 
 My own workflow kit for building software with coding agents: a lot of output, at very high quality.
 
-**Status:** 0.2.11. A request typed in plain words comes back as a PR: Claude sizes it, proves it, reviews it in two layers and opens the PR, while the owner keeps merge and deploy. `PLAN.md` §7 is v0.2's scope, and the release history is in [`CHANGELOG.md`](CHANGELOG.md).
+**Status:** 0.2.12. A request typed in plain words comes back as a PR: Claude sizes it, proves it, reviews it in two layers and opens the PR, while the owner keeps merge and deploy. `PLAN.md` §7 is v0.2's scope, and the release history is in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Use it
 
