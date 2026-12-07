@@ -30,13 +30,14 @@ A request in plain words runs this whole loop. Run each step yourself, without a
 7. **Wait for CI and the PR review on the final commit** with `.claude/hooks/wait-review.sh <PR number>`, in a Bash call with a 10-minute timeout. It returns only once every check has finished and the PR review has set `cyberdeck/review` and `cyberdeck/security` on the head commit, whose review comment ends "Reviewed at `<head sha>`", then prints each result. Exit 75 means it's still waiting: run it again. `gh pr checks --watch` can return before the PR review starts, so it isn't enough. Fix only the PR's own failures, within the round cap. A failure outside the PR's changes gets one rerun: a test that fails and then passes is named as flaky under "Waiting for you". A failure already on the base branch gets one line. Hand back only once wait-review.sh has finished. Never call the review skipped or missing while it may still be running. If the PR is a draft, mark it ready for review with `gh pr ready` first. Then hand back the PR link, or name what's red under "Waiting for you". Suggest a new session for the next request.
 
 - **The owner merges and deploys.** Never merge a PR, even after "ship it" or "go ahead": hand back the link and say what's left. Deploy only when the owner asks for that deploy in so many words.
-- **Every decision for the owner ends in one direct question** they can answer with yes, no or an option's name, alone on the last line. Never "your call" or "a decision for you" without it.
+- **Every decision for the owner ends in one direct question** they can answer with yes, no or an option's name. Never "your call" or "a decision for you" without it.
+- **Ask with the question box.** Whenever you need something from the owner (a decision, an edit only they can make, a merge, a deploy, a sign-in), ask it with the AskUserQuestion tool, after your text. The Claude app notifies the owner of a question box, and not of a turn that only ends. Where the tool isn't there, put the question alone on the last line.
 - **Ask before signing in** with any of the owner's accounts, in a browser or elsewhere, each time.
 - **Stacked PRs:** when PR B's base is PR A's branch, GitHub closes B instead of retargeting it once A's branch is deleted on merge. Before A merges, retarget B to the default branch (`gh pr edit <B> --base <default branch>`), or say so under "Waiting for you".
 
 - **A question** ("is X true?", "does it do Y?") is an investigation. Run the commands that settle it and make no edit. End with the outcome, "agrees", "mismatch" or "couldn't establish", and the evidence.
 - **A change in another repo** (a clone outside this one): make a task branch there, run `.claude/hooks/push-guard.sh <clone folder>` once, then push that branch and open a PR in that repo. Never push its default branch.
-- **On a walk-away task in the cloud,** stopping means asking in the session: the Claude app tells the owner. `gh pr` is blocked there, so open the PR with `gh api repos/<owner>/<repo>/pulls`.
+- **On a walk-away task in the cloud,** stopping means asking in the session with the question box, so the Claude app tells the owner. `gh pr` is blocked there, so open the PR with `gh api repos/<owner>/<repo>/pulls`.
 
 ## Verifying a change
 

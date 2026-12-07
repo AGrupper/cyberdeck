@@ -378,7 +378,7 @@ check_guard() {
 	git_w config alias.ci commit && git_w config alias.pf 'push --force'
 	for c in "git push --force origin task" "git push -f origin task" "git push --force-with-lease origin task" "git push --no-verify origin task" \
 		"git -c core.hooksPath=/dev/null push origin task" "git push origin --delete task" "git push origin :task" "git push origin +task" \
-		"git push --tags" "git push --mirror" "git commit --no-verify -m x" "gh pr merge 3 --squash" "cd /tmp && gh pr merge 3" \
+		"git push --tags" "git push --mirror" "git commit --no-verify -m x" "gh pr merge 3 --squash" "gh api -X POST repos/o/r/actions/workflows/ci.yml/dispatches -f ref=main" "gh api -X POST repos/o/r/actions/runs/5/rerun/x" "cd /tmp && gh pr merge 3" \
 		"gh api -X PATCH repos/o/r/git/refs/heads/main -f sha=abc" "gh api repos/o/r/git/refs -f ref=refs/heads/main -f sha=abc" \
 		"gh api --method PUT repos/o/r/pulls/3/merge" "gh api graphql -f query='mutation { mergePullRequest(input: {}) { clientMutationId } }'" \
 		"echo hi; git push --force" "bash -c 'git push --force origin task'" "env git push --no-verify origin task" \
@@ -474,7 +474,7 @@ check_guard() {
 		"gh api repos/o/r/issues/3/comments -f body=x" "gh pr create --fill --draft=false" ".claude/hooks/wait-review.sh 3" "gh api graphql -f query='{ viewer { login } }'" "git status" "npm test" \
 		$'git commit -m "$(cat <<\'EOF\'\nFix the push guard\n\nIt\'s done; no --force.\nEOF\n)"' "git push origin HEAD 2>&1 | tail -3" \
 		"(cd sub && npm test)" "echo push it" "gh pr edit 3 --add-label bug" 'gh pr create --title x --body "Only the owner adds tests-removed-ok"' \
-		"git commit -m 'Say --no-verify in a message'" "gh api -XGET repos/o/r/pulls/3" "gh api -fbody=x repos/o/r/issues/3/comments" \
+		"git commit -m 'Say --no-verify in a message'" "gh api -XGET repos/o/r/pulls/3" "gh api -X POST repos/o/r/actions/runs/5/rerun" "gh api --method POST repos/o/r/actions/runs/5/rerun-failed-jobs" "gh api -X POST repos/o/r/actions/jobs/7/rerun" "gh api -fbody=x repos/o/r/issues/3/comments" \
 		"grep -rn CLAUDECODE ." 'echo "$CLAUDECODE"' "printenv CLAUDE_CODE_REMOTE_SESSION_ID" 'test -n "$CLAUDE_CODE_REMOTE_SESSION_ID" && echo yes' "git commit -m 'pre-push reads CLAUDECODE'" "git push --dry-run origin task" \
 		$'cat <<\'EOF\' > notes.md\n$(git push --force origin task)\nEOF' $'gh pr create --title x --body-file - <<\'EOF\'\nNo git push --force here.\nEOF' \
 		"echo a | xargs grep -l foo" "bash -O extglob -c 'npm test'" "gh run view 5 --log-failed" "gh pr checks 3 --watch" \

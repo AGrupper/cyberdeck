@@ -17,7 +17,7 @@ Your first output, before any edit, is the brief. That holds for a trivial ask t
 - `CLAUDE.md`: the commands, the High paths, the protected paths, and the verifying rules. If it has no risk tiers, use the ones in the workflow, and say that the repo has none.
 - `.claude/cyberdeck.json`: whether `trust_gate.passed` is `true`. If the file is missing, the gate hasn't passed.
 - Whether `.claude/skills/verify/` exists. If it does, the proof can use `/verify`.
-- **The mode.** A local session is at the desk. A cloud session (`CLAUDE_CODE_REMOTE=true`) is a walk-away: the owner isn't watching, and the Claude app tells them when you ask a question or finish.
+- **The mode.** A local session is at the desk. A cloud session (`CLAUDE_CODE_REMOTE=true`) is a walk-away: the owner isn't watching, and the Claude app tells them when you ask with the question box (the AskUserQuestion tool).
 - **Whether it's a question.** "Is X true?", "does it do Y?", "why does Z happen?" asks for an answer, not a change. That's an [investigation](#investigations).
 
 ## 2. Size it
@@ -95,7 +95,7 @@ If a protected path is in the way, say so under Constraints. An agent can't edit
 
 Stop before any edit when the ask is High, vague or big, or when your reading of it differs from the owner's words in a way that changes the result. Otherwise go straight to work.
 
-A stop gives the options, at least two, each with what it costs, and your recommendation with its reason, and ends in one direct question the owner can answer with yes, no or an option's name. Never "your call" without the question. Then wait. At the desk, the owner answers in the session. On a walk-away, ask in the session and end the turn: the Claude app tells the owner.
+A stop gives the options, at least two, each with what it costs, and your recommendation with its reason, and ends in one direct question the owner can answer with yes, no or an option's name. Never "your call" without the question. Ask it with the AskUserQuestion tool, after your text, at the desk and on a walk-away alike: the Claude app notifies the owner of a question box, and not of a turn that only ends. Where the tool isn't there, put the question alone on the last line. Then wait.
 
 ## 6. Hand back
 
