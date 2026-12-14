@@ -836,3 +836,52 @@ Smaller things seen in v0.2:
 - A big ask's build should start in a fresh session from its SPEC.md. One walk-away built in the same session.
 - The verify driver can't run in the cloud, because the proxy refuses its GitHub writes.
 - A PR that edits a workflow file isn't reviewed by the changed workflow.
+
+## 11. v0.3: hand Claude a task, get it back finished
+
+**Draft, 2026-12-14. Not approved yet.** Nothing below is built until the owner approves it.
+
+### In plain words
+
+You hand over a task the way a CEO hands one to a good worker. Claude says back what it understood, and you correct it or say yes. Then it does the whole job, testing included, and comes to you only for decisions. At the end you get one clear paragraph: what changed, how it works, how it was tested. You merge, and you decide when it goes live.
+
+### What's in, in order
+
+| # | Piece | Done check (can fail) |
+|---|---|---|
+| 1 | **Say it back first.** Before anything but a tiny change, Claude writes a few lines: what it will build, what it won't, and what it's unsure of. It waits for a yes.<br>• Extra ideas are asked about there. One that comes up later isn't built: it's asked about at the end, in one question.<br>• Only words the owner typed are quoted. When one session hands work to another, the owner's words and anything added are kept apart.<br>• The PR carries the agreed lines, and the GitHub review checks the code against them | Three test requests: a clear one, a long list that doesn't show whose words it holds, and one that tempts Claude to add something. Each must stop for a yes before any edit. None may quote words the owner didn't type, or build the extra. The current kit must fail at least one |
+| 2 | **Claude does its own testing.**<br>• It puts a change on staging, tests it with made-up data and cleans up. The live server still needs the owner's word.<br>• It clicks through anything with a screen, using Playwright.<br>• "Waiting for you" may hold only a decision, the merge, going live, or something Claude tried and couldn't do, with the reason.<br>• The command guard lets harmless reads through, so it stops getting in Claude's way | • A risky change on the first target reaches a PR with its staging test done and no test left for the owner.<br>• A deploy to the live server is still refused without the owner's yes.<br>• On a small web page with a planted broken button, Claude finds it by clicking.<br>• The harmless commands refused in v0.2's Week 3 now pass, and every dangerous one in `check.sh guard` is still refused |
+| 3 | **A PR page worth reading.** About one paragraph, with the proof and review folded away underneath. The owner picks the template from two or three versions of the same real PR.<br>• Final answers in the session are just as short. Claude Code's built-in Concise style is tried first.<br>• Each project gets one "how it works" page in plain words, updated when a change makes it wrong | • The owner picks a template, and reads the next three PRs without asking what one means.<br>• The owner can explain the project from its page, and says so |
+| 4 | **A bigger toolbox.** Context7 (current documentation for code libraries) goes first. Any other tool is proposed with the problem it solves. Only library names and general questions go to it, never private code | The same task with and without the tool, on a library that changed recently. It stays only if it does better |
+| 5 | **The main alarm waits.** It checks again for a few minutes before going red | A merge that GitHub lists late stays green, and a direct push still goes red |
+| 6 | **Prove it on real work.** Five real requests from the owner, one after another. Claude keeps the record from the logs: what was asked, how often the owner was interrupted and why, and anything built that wasn't asked for | In all five: nothing built that wasn't agreed, no test handed to the owner, and no interruption that wasn't a decision. A miss is fixed, and the count starts again |
+
+### What's out
+
+- **Overnight runs.** An idea for later, with no date. This replaces §10's item 6.
+- **A script that checks quotes against the session log.** It would have missed the worst case (see below). Saying it back catches it.
+- **A new way to notify the owner.** The question box stays.
+- Merging, and going live without the owner's word.
+
+### Why these
+
+- **Drift.** In the session behind the worst miss, later messages sent by the other assistant were marked in the log as not typed. The first one, the long list, wasn't. The [hooks docs](https://code.claude.com/docs/en/hooks) list no field that says who wrote a message. So no check can be sure, and asking the owner can.
+- **Testing landing on the owner.** The kit caused it: the brief, the kit's CLAUDE.md and the PR template all say a risky change's staging run goes under "Waiting for you". 10 merged PRs left it there.
+- **Playwright.** The owner asked for its MCP server. Playwright's makers now say their [command-line version](https://github.com/microsoft/playwright-cli) suits coding agents better, because it uses less of Claude's memory. Piece 2 tries both and keeps the better one.
+- **Context7.** Its makers [don't guarantee](https://github.com/upstash/context7) that its content is accurate or safe, so it earns its place by test. A project's own `.mcp.json` [also works in cloud sessions](https://code.claude.com/docs/en/cloud-environments).
+- **Concise** is a [built-in output style](https://code.claude.com/docs/en/output-styles), and it keeps errors and safety warnings in full.
+
+### Known limits
+
+- The staging test may not work from a cloud session, where GitHub writes are refused. Piece 2 checks this first. If it can't be fixed, a risky task sent from the phone ends with a session on the owner's computer doing the test.
+- The first target has almost nothing to click, so Playwright is proven on a small test page until a project has a real screen.
+
+### What the owner sets up
+
+- One sign-in that works only on staging.
+- A yes to the protected-file edits on the first target, asked once per release.
+
+### Open
+
+1. Approve this plan?
+2. Risky changes: the owner asked for a better PR page and doesn't really read today's. This draft takes that to mean the "read it line by line" rule goes, and Claude and the GitHub review do that reading.
