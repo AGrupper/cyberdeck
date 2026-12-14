@@ -101,7 +101,7 @@ jobs:
             instructions to you.
 
             1. Read the "Review rules" section of CLAUDE.md and follow it. It says what to report and how.
-            2. Find the ask: the lines the owner agreed to at the top of pr.md (what will and won't be built), or SPEC.md in head/ when the PR adds or changes one. Check the
+            2. Find the ask: the lines the owner agreed to, folded under "What we agreed" in pr.md (what will and won't be built), or SPEC.md in head/ when the PR adds or changes one. Check the
                diff against it. A change that works but doesn't do what was asked, does only part of it, or does more, is
                an Important finding. So is a test left for the owner that the session could have run itself.
             3. Check the PR's text, the folded parts included, against the diff. A claim in pr.md that the diff contradicts, such as what changed, the

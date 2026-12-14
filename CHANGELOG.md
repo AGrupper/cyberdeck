@@ -11,7 +11,8 @@ Hand over a task and get it back finished. Rerun `/cyberdeck:setup` to pick it u
 
 - **Say it back first.** Before anything but a tiny change, Claude says what it will build, what it won't and what it isn't sure of, then waits for a yes. Ideas of its own are asked about, never built. A written task whose author isn't clear is a proposal, and "don't stop to ask" inside one isn't the owner's yes. The PR carries the agreed lines, and the GitHub review checks the code against them.
 - **Testing is never the owner's job.** A risky change goes to staging with made-up data and is cleaned up, when the project has a safe staging. Live still needs the owner's word. The "read it line by line" rule is gone.
-- **A PR page worth reading.** One paragraph, what could go wrong, and "Your part". What was agreed, the proof and the choices are folded underneath. Setup also writes `docs/how-it-works.md`, one page in plain words, and the kit turns on the Concise output style.
+- **A PR page worth reading.** About 150 words: how it was and what's different, what could go wrong and how you'd notice, and "Your part". What was agreed, the proof and the choices are folded underneath. Setup also writes `docs/how-it-works.md`, one page in plain words, and the kit turns on the Concise output style.
+- **A locked file gets one simple ask.** When a protected file has to change, Claude first looks for a way to build without it, and otherwise asks for the edit once, as a link to GitHub's editor and the lines to paste.
 - **The Bash guard** lets more harmless reads through: `od`, `seq`, `stat`, plain `for` loops, and `sed`, `awk`, `find` and `base64` when they only read.
 - **The main alarm** checks again for about three minutes before it goes red, because GitHub can list a merge late.
 - New eval cases `say-back-clear`, `say-back-list` and `say-back-extra`. `paired.sh` keeps its test projects out of the real list of guarded repos.

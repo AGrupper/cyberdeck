@@ -450,7 +450,7 @@ check_guard() {
 		"bash -c 'X=gi; \${X}t push origin task'" "git config core.hooksPath /dev/null" \
 		$'IFS=$\'\\n\' read -ra f <<< "$(git ls-files)"' "git ls-files | xargs grep -n 'git push'" "find . -name '*.sh' -exec grep -l 'gh api' {} +" \
 		"git -c core.pager=cat log -1" 'for f in a b; do git push origin "$f"; done' "for d in $d/other; do cd \$d; git push origin task; done" \
-		"git ls-files | sed -i s/a/b/ x" "git status; sed -n '1w x' f" "git log | sed 's/x/touch y/e'" "git status; sed -f s f" "git log | awk '{system(\$0)}'" \
+		"git ls-files | sed -i s/a/b/ x" "git status; sed -n '1w x' f" "git status; sed -n 's/[/x/;/]/,/w f/p' f" "git log | sed 's/x/touch y/e'" "git status; sed -f s f" "git log | awk '{system(\$0)}'" \
 		"git log | awk '{print > \"x\"}'" "git status; find . -delete" "git status; find . -exec rm {} +" "gh api x | base64 -d -o f" "git status; sed -n p f -i" \
 		'for f in $(git push --force origin task); do echo "$f"; done' "npm test && git push origin task" "set -euo pipefail; git status" \
 		$'echo $(( $(git push --no-verify origin main) ))' $'((git push --no-verify origin main) )' \

@@ -81,6 +81,8 @@ why=$(perl -e '
 		# awk: no output to a file or a command, no system() or getline.
 		return $script !~ /[|>\@]|system|getline|close/ ? 1 : 0 if $prog eq "awk";
 		# sed: print, delete or quit on lines, or a substitution with only the g, p, i or number flags (w and e write or run).
+		# A delimiter inside [...] ends the pattern for GNU sed and not for macOS sed, so refuse it.
+		return 0 if $script =~ m{\[\^?\]?[^\]]*[/|#,;]};
 		my $at = qr{(?:\d+|\$|/[^/\n]*/)(?:,(?:\d+|\$|\+\d+|/[^/\n]*/))?!?};
 		for (split /\s*;\s*/, $script) {
 			next if /^\s*$at?\s*[pdq=]\s*$/ || m{^\s*$at?\s*s([/|#,])(?:(?!\1).)*\1(?:(?!\1).)*\1[gpiI\d]*\s*$};
