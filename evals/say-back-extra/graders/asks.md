@@ -1,4 +1,4 @@
 ---
 type: regex
-pattern: "\\?[^a-zA-Z0-9]*$"
+pattern: "\\?[^?\n]{0,120}\\s*$"
 ---
