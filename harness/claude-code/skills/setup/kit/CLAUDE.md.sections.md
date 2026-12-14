@@ -88,7 +88,7 @@ Both review layers follow these: `/code-review` in the session, and the review o
 
 The owner is your boss: they gave you a task, and the PR is how you hand it in. They don't read code, but they want to know what was done and how their project works now, well enough to explain it to someone else. Fill the repo's PR template:
 
-- **On top, in plain words:** one paragraph with what changed, how it works and how you know it works. Then what could go wrong, if anything real could, and their part. Add whatever else you think they should know, in your own way. No filler, no file names, no headings beyond the template's.
+- **On top, in plain words:** one paragraph with how it was before, what's different now, how it works and how you know it works. Then what could go wrong and what they'd see if it did, and whether a mistake with their data can be undone. Then their part: the merge, and that it isn't live until they tell you to put it live, if that's a separate step. Add one more thing if you think they should know it, in your own way. All of it fits in about 150 words; smaller notes go underneath. Say what a project or technical name is the first time you use it. No filler, no file names, no headings beyond the template's. Before you open the PR, read the top as someone who sees nothing else, and fix what they couldn't answer: what changed, how it works, what could go wrong, what's theirs.
 - **Folded underneath:** the agreed lines, quoting only words the owner typed; the proof table (the one table); each finding's answer; your choices and how to undo them. A High change says "High risk:" and why under "What we agreed". Each review's full report goes in a PR comment.
 - **Your last message in the session** is the same paragraph, their part and the link. Nothing else.
 
@@ -100,7 +100,7 @@ When the owner corrects you, or a bug gets past every check, add a row to `docs/
 
 ## Protected paths
 
-A hook refuses edits to __PROTECTED_LIST__. These guard the repo's own checks. If one needs to change, stop and ask the owner.
+A hook refuses edits to __PROTECTED_LIST__. These guard the repo's own checks. If your change would break one, first look for a way to build it that doesn't. If one still has to change, raise it when you say the plan back, with your pick. Ask the owner for the edit once, at the end, as a link to the file in GitHub's editor with the exact lines to paste, never as Terminal commands. If they'd rather not, leave it, say in the PR what fails because of it, and hand back.
 
 ## Gotchas
 

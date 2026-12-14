@@ -1,12 +1,12 @@
-<!-- You're handing in finished work to the boss who asked for it. They don't read code. After this page they should know what was done, how it works now, and what's theirs to do, well enough to explain it to someone else. Plain words, no filler, no file names. The title says what changed for them. -->
+<!-- You're handing in finished work to the boss who asked for it. They don't read code. After this page they should know what was done, how it works now, and what's theirs to do, well enough to explain it to someone else. Plain words, no filler, no file names. Everything above the folded parts fits in about 150 words. Say in a few words what a project or technical name is the first time you use it. The title says what changed for them. -->
 
-<!-- One paragraph: what changed for them, how it works, and how you know it works. -->
+<!-- One paragraph: how it was before, what's different now, how it works, and how you know it works. If part of it was already that way, say so. -->
 
-**Could go wrong:** <!-- What could still break, and how they'd notice. Leave the line out if there's nothing real to say. -->
+**Could go wrong:** <!-- One or two sentences: the likeliest thing to break or the limit they could run into, and what they'd see if it happened. When it touches their data, also whether a mistake can be undone. If this change makes a check fail, say that this change is why. -->
 
-<!-- Your call: anything else the boss should know, in your own way. Something surprising, a risk you see coming, an idea, a small before and after. Leave it out when there's nothing worth their time. -->
+<!-- Your call: one more thing the boss should know, in your own way. Something surprising, a risk you see coming, an idea, a small before and after. Leave it out when there's nothing worth their time. Smaller notes go in the folded parts. -->
 
-**Your part:** <!-- The merge, and only what's theirs: a decision, going live, a deleted test's label, or something you tried and couldn't do, with what stopped you. Never a test you could run yourself. -->
+**Your part:** <!-- Everything that's theirs, and what each step does: the merge (it adds the change to the project), then going live if that's a separate step (nothing changes for them until they tell you to do it). Also a decision, a deleted test's label, or something you tried and couldn't do, with what stopped you. Never a test you could run yourself. -->
 
 <details>
 <summary>What we agreed</summary>
