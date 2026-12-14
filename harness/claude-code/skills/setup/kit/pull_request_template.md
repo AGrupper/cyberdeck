@@ -2,7 +2,7 @@
 
 ## What you asked for
 
-<!-- The ask in the owner's words, then the brief: tier and why, and the done check. -->
+<!-- The lines the owner agreed to (I'll build, I won't), then the tier and the done check. Quote only words the owner typed. -->
 
 ## Proof
 
@@ -14,7 +14,7 @@
 
 ## Risk
 
-<!-- What could break, and the tier. A High PR starts this section with "High: read line by line", then a short explainer of the touched module as it was before. -->
+<!-- What could break, and the tier. A High PR starts this section with "High risk:", then in plain words how the touched part works, what could go wrong and how you tested it. -->
 
 ## How to undo
 
@@ -30,6 +30,6 @@
 
 ## Waiting for you
 
-<!-- What only the owner can do: a staging run, a flaky test, a deleted test's label, a failure on the base branch. "Nothing" if so. -->
+<!-- Only a decision, the merge, going live, a deleted test's label, or something you tried and couldn't do, with what stopped you. Never a test you could run yourself. "Nothing" if so. -->
 
 Session: <!-- the session link, if there is one -->

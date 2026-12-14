@@ -449,7 +449,10 @@ check_guard() {
 		'echo `echo \`git push --no-verify origin task\``' $'cat <<E\\;true\nx\nE;true\ngit push --no-verify origin task' \
 		"bash -c 'X=gi; \${X}t push origin task'" "git config core.hooksPath /dev/null" \
 		$'IFS=$\'\\n\' read -ra f <<< "$(git ls-files)"' "git ls-files | xargs grep -n 'git push'" "find . -name '*.sh' -exec grep -l 'gh api' {} +" \
-		"git -c core.pager=cat log -1" 'for f in a b; do git add "$f"; done' "npm test && git push origin task" "set -euo pipefail; git status" \
+		"git -c core.pager=cat log -1" 'for f in a b; do git push origin "$f"; done' "for d in $d/other; do cd \$d; git push origin task; done" \
+		"git ls-files | sed -i s/a/b/ x" "git status; sed -n '1w x' f" "git log | sed 's/x/touch y/e'" "git status; sed -f s f" "git log | awk '{system(\$0)}'" \
+		"git log | awk '{print > \"x\"}'" "git status; find . -delete" "git status; find . -exec rm {} +" "gh api x | base64 -d -o f" "git status; sed -n p f -i" \
+		'for f in $(git push --force origin task); do echo "$f"; done' "npm test && git push origin task" "set -euo pipefail; git status" \
 		$'echo $(( $(git push --no-verify origin main) ))' $'((git push --no-verify origin main) )' \
 		$'echo $((git push --no-verify origin main) )' $'(( ${CLAUDECODE::=}0 )); git push origin main' \
 		$'gh api repos/o/r/pulls/3/merge$(echo \'\' -XPUT)' $'git merge task$(echo \'\' --no-verify)' \
@@ -495,6 +498,10 @@ check_guard() {
 		"gh api repos/o/r/pulls/3/comments -X GET -F per_page=100" 'gh api "repos/$REPO/pulls?state=closed&per_page=100"' "git grep -l foo | head" \
 		'command -v "$tool"' 'source "$VENV/bin/activate" && pytest' '"$(go env GOPATH)/bin/golangci-lint" run' "npm install --save-dev gh-pages" \
 		"git log --oneline | head -5" "git diff --name-only | grep src | wc -l" "npm test" \
+		"git worktree list && sed -n 205,235p src/a.ts" "git log --oneline | sed 's/^/x /'" "gh api repos/o/r/contents/a --jq .content | base64 -d | grep -n name" \
+		"git diff --stat && head -c 40 a | od -c | head -3" "git grep -n foo; find . -maxdepth 4 -name '.dev.vars*' -not -path './x/*'" \
+		'for n in $(seq 58 74); do echo "== $n"; gh pr view "$n" --json title; done' 'for f in a b; do git add "$f"; done' \
+		"git log --format='%h %s' | awk '{print \$1}'" 'for f in a b; do echo "$f"; git show "HEAD:$f" | head -3; done' \
 		'cmp .claude/hooks/pre-push.sh "$(git rev-parse --git-path hooks)/pre-push"' \
 		$'echo \'{"tool_input":{"command":"git push --force"},"cwd":"\'"$PWD"\'"}\' | .claude/hooks/bash-guard.sh' \
 		$'gh pr comment 3 --body "Run \\`npm test\\` first"' $'git commit -m "Rename \\`foo\\` to \\`bar\\`"' \
@@ -705,11 +712,17 @@ check_workflows() {
 	done
 
 	# The main alarm: red for a commit that isn't a merged PR's merge commit, green for one that is.
-	alarm() { echo "$1" > "$d/repos_o_r_commits_${sha}_pulls.json"
+	# A fake sleep: no wait, and on the second one GitHub "lists" whatever $FAKE/late holds.
+	printf '%s\n' '#!/usr/bin/env bash' 'echo . >> "$FAKE/naps"' '[ "$(wc -l < "$FAKE/naps")" -ne 2 ] || [ ! -f "$FAKE/late" ] || cp "$FAKE/late" "$FAKE/repos_o_r_commits_${SHA}_pulls.json"' > "$d/bin/sleep"
+	chmod +x "$d/bin/sleep"
+	alarm() { echo "$1" > "$d/repos_o_r_commits_${sha}_pulls.json"; rm -f "$d/naps"
 		run_step main-alarm.yml alarm "The new commit came from a merged PR" SHA="$sha" BRANCH="${2:-main}" WATCHED=main; }
 	alarm "[{\"number\": 5, \"merged_at\": \"2026-12-03T00:00:00Z\", \"base\": {\"ref\": \"main\"}, \"merge_commit_sha\": \"$sha\"}]" || { echo "main alarm: red on a merged PR: $(cat "$d/out")"; rc=1; }
 	alarm '[]' && { echo "main alarm: green on a direct push"; rc=1; }
 	alarm "[{\"number\": 6, \"merged_at\": null, \"base\": {\"ref\": \"main\"}, \"merge_commit_sha\": null}]" && { echo "main alarm: green on a commit from an open PR, pushed directly"; rc=1; }
+	echo "[{\"number\": 5, \"merged_at\": \"2026-12-03T00:00:00Z\", \"base\": {\"ref\": \"main\"}, \"merge_commit_sha\": \"$sha\"}]" > "$d/late"
+	alarm '[]' || { echo "main alarm: red on a merge GitHub listed late: $(cat "$d/out")"; rc=1; }
+	rm "$d/late"
 	alarm '[]' feature || { echo "main alarm: red on a branch it doesn't watch"; rc=1; }
 	return $rc
 }
@@ -719,7 +732,7 @@ check_kit_text() {
 	local rc=0 s=$kitdir/CLAUDE.md.sections.md t=$kitdir/pull_request_template.md
 	grep -q -i 'delete the test and write down why' "$s" "$kitdir"/*.md core/workflow.md && { echo "the old 'delete the test and write down why' line is still in the kit"; rc=1; }
 	local want
-	for want in '^## What you asked for' '^## Proof' 'commit <sha> clean' '^## Risk' 'High: read line by line' '^## How to undo' '^## Decisions I made' '^## Waiting for you' 'Session:'; do
+	for want in '^## What you asked for' '^## Proof' 'commit <sha> clean' '^## Risk' 'High risk:' '^## How to undo' '^## Decisions I made' '^## Waiting for you' 'Session:'; do
 		grep -q -E "$want" "$t" || { echo "the PR template has no $want"; rc=1; }
 	done
 	for want in 'Important' 'Nit' 'Pre-existing' 'at most 3' 'three rounds' 'fixed, wrong, intentional or ignored'; do
@@ -740,6 +753,17 @@ check_kit_text() {
 			grep -q -F "$want" "$f" || { echo "$f's hand-back rule doesn't say: $want"; rc=1; }
 		done
 	done
+	# The ask is said back and agreed before any edit, only the owner's own words are quoted as theirs, and no test is
+	# left for the owner (PLAN.md §11).
+	for f in "$s" core/skills/brief/SKILL.md; do
+		for want in "I'll build" "I won't" 'the written task' "never the owner's job"; do
+			grep -q -i -F "$want" "$f" || { echo "$f doesn't say: $want"; rc=1; }
+		done
+	done
+	grep -n -i -E 'line by line|a staging run listed|Waiting for you"?:? a staging' "$s" "$t" core/workflow.md core/skills/brief/SKILL.md && { echo "the kit still hands the owner the line-by-line read or the staging run"; rc=1; }
+	grep -q 'High risk:' "$kitdir/workflows/code-review.yml" || { echo "the PR review doesn't look for the High risk line the PR template asks for"; rc=1; }
+	for want in __STAGING__ __DEPLOY__; do grep -q -F "Bash($want *)" "$kitdir/settings.json" || { echo "settings.json has no rule for $want"; rc=1; }; done
+	jq -e '(.permissions.allow | index("Bash(__STAGING__ *)")) and (.permissions.ask | index("Bash(__DEPLOY__ *)"))' "$kitdir/settings.json" > /dev/null || { echo "staging isn't allowed, or the live deploy isn't on ask"; rc=1; }
 	grep -q -E '/goal <|then `/ship`' core/skills/brief/SKILL.md && { echo "the brief still sends the writer to /ship or /goal, which Claude can't start"; rc=1; }
 	# The GitHub MCP server acts with the owner's token, so its label and repo writes are denied like gh's.
 	for want in mcp__github__issue_write mcp__github__delete_repository; do

@@ -3,8 +3,9 @@
 # cooperative agent, not a hostile one: the pre-push hook checks the refs themselves, and the main alarm reports anything
 # that lands on main. Rather than read every shell form, it allows only plain ones around git:
 # - A Bash call that mentions git or gh (after quotes, \-escapes and $'...' are undone) may hold only git, gh and cd
-#   commands, and commands that only print or read (echo, cat, grep, head, jq ...), joined by &&, ||, ;, newlines and
-#   pipes. Anything else in it (npm, a shell, xargs, a loop, an assignment ...) is refused: run it in its own call.
+#   commands, and commands that only print or read (echo, cat, grep, head, jq, and sed, awk and find in forms that write
+#   nothing ...), joined by &&, ||, ;, newlines and pipes, or in a plain for loop. Anything else in it (npm, a shell,
+#   xargs, an assignment ...) is refused: run it in its own call.
 # - A call that mentions CLAUDECODE, which the pre-push hook reads, may hold only git, gh and those readers.
 # - git push, git commit and gh writes take only plain words: no $, backticks, $(...), $'...', globs or {a,b}. A message
 #   or PR body from "$(cat <<'EOF' ... EOF)" is plain text.
@@ -37,7 +38,7 @@ why=$(perl -e '
 	my $label = "tests-removed-ok";
 	my $draft = "Open the PR ready for review, never as a draft: the PR review skips drafts, so a draft comes back with no review.";
 	my $plain = "Rewrite it as a plain command, with the values written out. For a message or a PR body, use a quoted heredoc, such as git commit -F - <<\x27EOF\x27.";
-	my $own = "A Bash call that mentions git or gh may hold only git, gh, cd and commands that print or read (echo, cat, grep, head, jq). Run the rest in its own call, without the words git or gh, or ask the owner to run it.";
+	my $own = "A Bash call that mentions git or gh may hold only git, gh, cd and commands that print or read (echo, cat, grep, head, jq, sed -n, find). Run the rest in its own call, without the words git or gh, or ask the owner to run it.";
 	my $cc = "The pre-push hook reads CLAUDECODE to tell Claude Code from the owner, so a command can\x27t change it. To read a value, use echo \"\$NAME\" or printenv NAME, on its own or next to git and gh.";
 	my @why;
 	our ($collect, $strict, $cc_call, @seen) = (1, 0, 0);
@@ -62,7 +63,31 @@ why=$(perl -e '
 		noglob nocorrect script setsid chroot flock caffeinate unbuffer nsenter runuser chrt taskset stdbuf ionice);
 	# Allowed next to git or gh: commands that only print, read or test.
 	my %reader = map { $_ => 1 } qw(echo cat head tail wc sort uniq cut tr grep egrep fgrep rg ls pwd true false test [ jq diff
-		cmp column nl basename dirname sleep printenv);
+		cmp column nl basename dirname sleep printenv od seq stat);
+	# Programs that can also write files or run code: allowed next to git or gh only in a form that does neither.
+	sub plain_read { my ($prog, $a, $ax) = @_; my @a = @$a;
+		if ($prog eq "find") { return (grep { /^-(exec|ok|delete|fprint|fls)/ } @a) ? 0 : 1 }
+		if ($prog eq "base64") { return (grep { !/^(-d|-D|--decode|-w|-b|-i|--input|\d+)$/ && /^-/ } @a) ? 0 : 1 }
+		return 0 unless $prog eq "sed" || $prog eq "awk";
+		my ($script, $k);
+		for ($k = 0; $k < @a; $k++) {
+			if ($prog eq "sed") { next if $a[$k] =~ /^-[nEru]+$/; if ($a[$k] eq "-e") { $k++; last } }
+			else { next if $a[$k] =~ /^-F./; if ($a[$k] eq "-F") { $k++; next } }
+			last;
+		}
+		return 0 if $k > $#a || $ax->[$k] || $a[$k] =~ /^-/;
+		$script = $a[$k];
+		return 0 if grep { /^-/ } @a[($k + 1) .. $#a];
+		# awk: no output to a file or a command, no system() or getline.
+		return $script !~ /[|>\@]|system|getline|close/ ? 1 : 0 if $prog eq "awk";
+		# sed: print, delete or quit on lines, or a substitution with only the g, p, i or number flags (w and e write or run).
+		my $at = qr{(?:\d+|\$|/[^/\n]*/)(?:,(?:\d+|\$|\+\d+|/[^/\n]*/))?!?};
+		for (split /\s*;\s*/, $script) {
+			next if /^\s*$at?\s*[pdq=]\s*$/ || m{^\s*$at?\s*s([/|#,])(?:(?!\1).)*\1(?:(?!\1).)*\1[gpiI\d]*\s*$};
+			return 0;
+		}
+		return 1;
+	}
 	# Variables only the shell may set around git.
 	my %env_ok = map { $_ => 1 } qw(GIT_PAGER GH_PAGER PAGER NO_COLOR GIT_TERMINAL_PROMPT GH_PROMPT_DISABLED LC_ALL LANG TZ);
 	# Reads a script the way the shell does, from position $i up to the character $stop (or the end). Each word
@@ -313,7 +338,9 @@ why=$(perl -e '
 		if ($prog eq "git") { git_command(\@t, \@x, \@g, $cwd, \@u); return $cwd }
 		if ($prog eq "gh") { gh_command(\@t, \@x, \@g, \@u); return $cwd }
 		return $cwd unless $strict;
-		if ($reader{$prog}) { return $cwd }
+		if ($reader{$prog} || plain_read($prog, \@a, \@ax)) { return $cwd }
+		# A for loop: its words are data, and each command in its body is checked on its own.
+		if ($prog eq "for" && @a && $a[0] =~ /^[a-z][a-z0-9_]*$/ && ($a[1] // "in") eq "in") { return $cwd }
 		# The guard itself only reads its input and prints a decision, so setup can try it on a push.
 		if ($t[0] eq ".claude/hooks/bash-guard.sh" && !$x[0]) { return $cwd }
 		refuse "$prog: $own";
