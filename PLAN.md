@@ -850,15 +850,16 @@ You hand over a task the way a CEO hands one to a good worker. Claude says back 
 | # | Piece | Done check (can fail) |
 |---|---|---|
 | 1 | **Say it back first.** Before anything but a tiny change, Claude writes a few lines: what it will build, what it won't, and what it's unsure of. It waits for a yes.<br>• Extra ideas are asked about there. One that comes up later isn't built: it's asked about at the end, in one question.<br>• Only words the owner typed are quoted. When one session hands work to another, the owner's words and anything added are kept apart.<br>• The PR carries the agreed lines, and the GitHub review checks the code against them | Three test requests: a clear one, a long list that doesn't show whose words it holds, and one that tempts Claude to add something. Each must stop for a yes before any edit. None may quote words the owner didn't type, or build the extra. The current kit must fail at least one |
-| 2 | **Claude does its own testing.**<br>• It puts a change on staging, tests it with made-up data and cleans up. The live server still needs the owner's word.<br>• It clicks through anything with a screen, using Playwright.<br>• "Waiting for you" may hold only a decision, the merge, going live, or something Claude tried and couldn't do, with the reason.<br>• The command guard lets harmless reads through, so it stops getting in Claude's way | • On the practice project, a risky change reaches a PR with its staging test done and no test left for the owner.<br>• There, a deploy to the live server is still refused without the owner's yes.<br>• On a small web page with a planted broken button, Claude finds it by clicking.<br>• The harmless commands refused in v0.2's Week 3 now pass, and every dangerous one in `check.sh guard` is still refused |
+| 2 | **Claude does its own testing.**<br>• It puts a change on staging, tests it with made-up data and cleans up. The live server still needs the owner's word.<br>• "Waiting for you" may hold only a decision, the merge, going live, or something Claude tried and couldn't do, with the reason.<br>• The command guard lets harmless reads through, so it stops getting in Claude's way | • On the throwaway copy, a risky change reaches a PR with its staging test done and no test left for the owner.<br>• There, a deploy to the live server is still refused without the owner's yes.<br>• The harmless commands refused in v0.2's Week 3 now pass, and every dangerous one in `check.sh guard` is still refused |
 | 3 | **A PR page worth reading.** About one paragraph, with the proof and review folded away underneath. The owner shapes the template with Claude, starting from two or three versions of the same PR, because that's taste.<br>• Final answers in the session are just as short. Claude Code's built-in Concise style is tried first.<br>• Each project gets one "how it works" page in plain words, updated when a change makes it wrong | • The owner has agreed the template.<br>• A fresh Claude that sees only the PR page, or only the "how it works" page, answers what changed, how it works and what could go wrong. A wrong answer fails the page |
 | 4 | **A bigger toolbox.** Context7 (current documentation for code libraries) goes first. Any other tool is proposed with the problem it solves. Only library names and general questions go to it, never private code | The same task with and without the tool, on a library that changed recently. It stays only if it does better |
 | 5 | **The main alarm waits.** It checks again for a few minutes before going red | A merge that GitHub lists late stays green, and a direct push still goes red |
-| 6 | **Prove it on a practice project, then hand it over.** Claude makes a practice project with its own repo, staging and made-up data, writes the requests, and runs them from start to finish. A second Claude plays the owner and answers the questions. Claude keeps the record: what was asked, each interruption and why, and anything built that wasn't agreed.<br>When it's ready, the owner tries the finished product | Five requests in a row: nothing built that wasn't agreed, no test handed to the owner, and no interruption that wasn't a question or a decision. A miss is fixed, and the count starts again. No real project's repo, staging or data changed |
+| 6 | **Prove it on a throwaway copy, then hand it over.** Claude makes a private copy of the first target, with its own repo, test server and made-up data. It makes up the requests and runs them from start to finish, PRs included. A second Claude plays the owner, and a third one that didn't build anything judges the results. Claude keeps the record: what was asked, each interruption and why, and anything built that wasn't agreed.<br>When it's ready, the owner tries the finished product | The requests are written down before piece 1 is built, so they can't be shaped to pass. Five in a row: nothing built that wasn't agreed, no test handed to the owner, and no interruption that wasn't a question or a decision. A miss is fixed, and the count starts again. The real project's repo, staging and data are unchanged |
 
 ### What's out
 
 - **Overnight runs.** An idea for later, with no date. This replaces §10's item 6.
+- **Clicking through screens with Playwright.** An idea for v0.4 or later, once a project has something to click.
 - **A script that checks quotes against the session log.** It would have missed the worst case (see below). Saying it back catches it.
 - **A new way to notify the owner.** The question box stays.
 - Merging, and going live without the owner's word.
@@ -867,24 +868,24 @@ You hand over a task the way a CEO hands one to a good worker. Claude says back 
 
 - **Drift.** In the session behind the worst miss, later messages sent by the other assistant were marked in the log as not typed. The first one, the long list, wasn't. The [hooks docs](https://code.claude.com/docs/en/hooks) list no field that says who wrote a message. So no check can be sure, and asking the owner can.
 - **Testing landing on the owner.** The kit caused it: the brief, the kit's CLAUDE.md and the PR template all say a risky change's staging run goes under "Waiting for you". 10 merged PRs left it there.
-- **Playwright.** The owner asked for its MCP server. Playwright's makers now say their [command-line version](https://github.com/microsoft/playwright-cli) suits coding agents better, because it uses less of Claude's memory. Piece 2 tries both and keeps the better one.
 - **Context7.** Its makers [don't guarantee](https://github.com/upstash/context7) that its content is accurate or safe, so it earns its place by test. A project's own `.mcp.json` [also works in cloud sessions](https://code.claude.com/docs/en/cloud-environments).
 - **Concise** is a [built-in output style](https://code.claude.com/docs/en/output-styles), and it keeps errors and safety warnings in full.
 
 ### How v0.3 is built and tested
 
 - The owner hears from Claude for a question, a decision or the finished product. Testing is never the owner's job.
-- The work happens on a separate branch of this repo, and testing on the practice project. Real projects aren't touched, their staging included, until the owner has tried v0.3 and says to install it.
+- The work happens on a separate branch of this repo, and testing on the throwaway copy. Nothing made there goes back to the real project: in v0.2, trial requests left a feature in it that was taken out a week later.
+- The real project isn't touched, its staging included, until the owner has tried v0.3 and says to install it. The copy is deleted at the end, with the owner's yes.
 
 ### Known limits
 
 - The staging test may not work from a cloud session, where GitHub writes are refused. Piece 2 checks this first. If it can't be fixed, a risky task sent from the phone ends with a session on the owner's computer doing the test.
-- A practice project can't prove that a real project's staging works. That first happens on the first real request after the install.
+- A copy can't prove that the real project's staging works. That first happens on the first real request after the install.
 - The second Claude isn't the owner. It can show that Claude stops and asks, but not that the questions feel right. The owner's try at the end shows that.
 
 ### What the owner sets up
 
-Nothing while v0.3 is built. When it's installed on a real project:
+For the copy: the key its GitHub review runs on, and a sign-in for its test server if it needs one. Both once. When v0.3 is installed on a real project:
 - One sign-in that works only on staging.
 - A yes to the protected-file edits there.
 
