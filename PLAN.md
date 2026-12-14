@@ -839,7 +839,7 @@ Smaller things seen in v0.2:
 
 ## 11. v0.3: hand Claude a task, get it back finished
 
-**Draft, 2026-12-14. Not approved yet.** Nothing below is built until the owner approves it.
+The owner approved this plan on 2026-12-14.
 
 ### In plain words
 
@@ -889,7 +889,6 @@ For the copy: the key its GitHub review runs on, and a sign-in for its test serv
 - One sign-in that works only on staging.
 - A yes to the protected-file edits there.
 
-### Open
+### Decided with the approval
 
-1. Approve this plan?
-2. Risky changes: the owner asked for a better PR page and doesn't really read today's. This draft takes that to mean the "read it line by line" rule goes, and Claude and the GitHub review do that reading.
+The "read it line by line" rule for risky changes goes. Claude and the GitHub review read the code. The owner gets a plain explanation of what could go wrong and how it was tested, and still merges.
