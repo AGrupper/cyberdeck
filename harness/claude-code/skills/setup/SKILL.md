@@ -98,6 +98,8 @@ New hooks and permission rules take effect in the next session. Don't try to pro
 
 A new repo gets its proof set up now, not later. If the repo has no `.claude/skills/verify/SKILL.md`, follow [make-verify](../../../../core/skills/make-verify/SKILL.md) in this session, from its first step. If the repo already has one, say so and skip this step.
 
+Then write `docs/how-it-works.md`, if the repo has no such page: the whole project on about one page, for an owner who doesn't read code and wants to explain it to someone else. What it's for, its main parts in everyday words, what happens step by step when someone uses it, and what protects it. No file names, no setup steps, no code. Check every sentence against the code first.
+
 ## 7. Report
 
 Give the owner a table of claim → evidence → confidence, one row per step 5 check, then:

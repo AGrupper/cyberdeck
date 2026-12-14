@@ -732,7 +732,7 @@ check_kit_text() {
 	local rc=0 s=$kitdir/CLAUDE.md.sections.md t=$kitdir/pull_request_template.md
 	grep -q -i 'delete the test and write down why' "$s" "$kitdir"/*.md core/workflow.md && { echo "the old 'delete the test and write down why' line is still in the kit"; rc=1; }
 	local want
-	for want in '^## What you asked for' '^## Proof' 'commit <sha> clean' '^## Risk' 'High risk:' '^## How to undo' '^## Decisions I made' '^## Waiting for you' 'Session:'; do
+	for want in 'the boss who asked' 'Could go wrong:' 'Your call:' 'Your part:' 'What we agreed' 'Proof and review' 'commit <sha> clean' 'High risk:' 'how to undo' 'Session:'; do
 		grep -q -E "$want" "$t" || { echo "the PR template has no $want"; rc=1; }
 	done
 	for want in 'Important' 'Nit' 'Pre-existing' 'at most 3' 'three rounds' 'fixed, wrong, intentional or ignored'; do
@@ -760,7 +760,7 @@ check_kit_text() {
 			grep -q -i -F "$want" "$f" || { echo "$f doesn't say: $want"; rc=1; }
 		done
 	done
-	grep -n -i -E 'line by line|a staging run listed|Waiting for you"?:? a staging' "$s" "$t" core/workflow.md core/skills/brief/SKILL.md && { echo "the kit still hands the owner the line-by-line read or the staging run"; rc=1; }
+	grep -n -i -E 'line by line|a staging run listed|Waiting for you' "$s" "$t" core/workflow.md core/skills/brief/SKILL.md && { echo "the kit still hands the owner the line-by-line read or the staging run"; rc=1; }
 	grep -q 'High risk:' "$kitdir/workflows/code-review.yml" || { echo "the PR review doesn't look for the High risk line the PR template asks for"; rc=1; }
 	for want in __STAGING__ __DEPLOY__; do grep -q -F "Bash($want *)" "$kitdir/settings.json" || { echo "settings.json has no rule for $want"; rc=1; }; done
 	jq -e '(.permissions.allow | index("Bash(__STAGING__ *)")) and (.permissions.ask | index("Bash(__DEPLOY__ *)"))' "$kitdir/settings.json" > /dev/null || { echo "staging isn't allowed, or the live deploy isn't on ask"; rc=1; }
