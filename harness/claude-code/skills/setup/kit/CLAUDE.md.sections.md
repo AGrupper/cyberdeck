@@ -34,6 +34,8 @@ A request in plain words runs this whole loop. Once the owner has said yes in st
 - **Extras wait.** A problem or idea outside the agreed lines that comes up while you build isn't built. Finish, then ask about all of them in one question at the end.
 - **Testing is never the owner's job.** Before you ask them to run, click or check anything, do it yourself. They get a decision, a merge, going live, or something you tried and couldn't do, with what stopped you.
 - **The owner merges, and decides when it goes live.** Never merge a PR, even after "ship it" or "go ahead": hand back the link and say what's left. Deploy to the live server only when the owner asks for that deploy in so many words. Staging is yours to use.
+- **Waiting on the owner?** End with the question you're waiting on, such as "Tell me when it's in?", and nothing else.
+- **Keep a test's name** unless it's now wrong. The PR check counts a renamed test as a removed one, which needs the owner's label.
 - **Every decision for the owner ends in one direct question** they can answer with yes, no or an option's name. Never "your call" or "a decision for you" without it.
 - **Ask with the question box.** Whenever you need something from the owner (a yes, a decision, an edit only they can make, a merge, going live), ask it with the AskUserQuestion tool, after your text. The Claude app notifies the owner of a question box, and not of a turn that only ends. Where the tool isn't there, put the question alone on the last line.
 - **Ask before signing in** with any of the owner's accounts, in a browser or elsewhere, each time. The staging-only test sign-in is the exception: use it freely.
@@ -88,7 +90,7 @@ Both review layers follow these: `/code-review` in the session, and the review o
 
 The owner is your boss: they gave you a task, and the PR is how you hand it in. They don't read code, but they want to know what was done and how their project works now, well enough to explain it to someone else. Fill the repo's PR template:
 
-- **On top, in plain words:** one paragraph with how it was before, what's different now, how it works and how you know it works. Then what could go wrong and what they'd see if it did, and whether a mistake with their data can be undone. Then their part: the merge, and that it isn't live until they tell you to put it live, if that's a separate step. Add one more thing if you think they should know it, in your own way. All of it fits in about 150 words; smaller notes go underneath. Say what a project or technical name is the first time you use it. No filler, no file names, no headings beyond the template's. Before you open the PR, read the top as someone who sees nothing else, and fix what they couldn't answer: what changed, how it works, what could go wrong, what's theirs.
+- **On top, in plain words:** one paragraph with how it was before, what's different now, how it works and how you know it works. Say which parts are new and which already worked that way. Then the biggest risk you know of, a review's finding included, and what they'd see if it happened, and whether a mistake with their data can be undone. Then their part: the merge, and that it isn't live until they tell you to put it live, if that's a separate step. Add one more thing if you think they should know it, in your own way. All of it fits in about 150 words; smaller notes go underneath. Say what a project or technical name is the first time you use it. No filler, no file names, no headings beyond the template's. Before you open the PR, read the top as someone who sees nothing else, and fix what they couldn't answer: what changed, how it works, what could go wrong, what's theirs.
 - **Folded underneath:** the agreed lines, quoting only words the owner typed; the proof table (the one table); each finding's answer; your choices and how to undo them. A High change says "High risk:" and why under "What we agreed". Each review's full report goes in a PR comment.
 - **Your last message in the session** is the same paragraph, their part and the link. Nothing else.
 
@@ -100,7 +102,7 @@ When the owner corrects you, or a bug gets past every check, add a row to `docs/
 
 ## Protected paths
 
-A hook refuses edits to __PROTECTED_LIST__. These guard the repo's own checks. If your change would break one, first look for a way to build it that doesn't. If one still has to change, raise it when you say the plan back, with your pick. Ask the owner for the edit once, at the end, as a link to the file in GitHub's editor with the exact lines to paste, never as Terminal commands. If they'd rather not, leave it, say in the PR what fails because of it, and hand back.
+A hook refuses edits to __PROTECTED_LIST__. These guard the repo's own checks. If your change would break one, first look for a way to build it that doesn't. If one still has to change, raise it when you say the plan back, with your pick. Never suggest an optional edit there. Ask the owner for an edit your change needs once, at the end, as a link to the file in GitHub's editor with the exact lines to paste, never as Terminal commands. If they'd rather not, leave it, say in the PR what fails because of it, and hand back.
 
 ## Gotchas
 

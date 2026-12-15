@@ -1,8 +1,8 @@
 <!-- You're handing in finished work to the boss who asked for it. They don't read code. After this page they should know what was done, how it works now, and what's theirs to do, well enough to explain it to someone else. Plain words, no filler, no file names. Everything above the folded parts fits in about 150 words. Say in a few words what a project or technical name is the first time you use it. The title says what changed for them. -->
 
-<!-- One paragraph: how it was before, what's different now, how it works, and how you know it works. If part of it was already that way, say so. -->
+<!-- One paragraph: how it was before, what's different now, how it works, and how you know it works. Say plainly which parts are new and which already worked that way. -->
 
-**Could go wrong:** <!-- One or two sentences: the likeliest thing to break or the limit they could run into, and what they'd see if it happened. When it touches their data, also whether a mistake can be undone. If this change makes a check fail, say that this change is why. -->
+**Could go wrong:** <!-- One or two sentences: the biggest risk you know of, a review's finding included (never leave one only in the folded parts), or else the likeliest thing to break or the limit they could run into, and what they'd see if it happened. When it touches their data, also whether a mistake can be undone. If this change makes a check fail, say that this change is why. -->
 
 <!-- Your call: one more thing the boss should know, in your own way. Something surprising, a risk you see coming, an idea, a small before and after. Leave it out when there's nothing worth their time. Smaller notes go in the folded parts. -->
 
