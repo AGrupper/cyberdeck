@@ -75,7 +75,7 @@ The change sets the tier, not who wrote it. A change that touches a High path is
 
 Both review layers follow these: `/code-review` in the session, and the review on the PR.
 
-- Tag each finding **Important** (a bug, a security hole, or the change not doing what was asked), **Nit**, or **Pre-existing** (a problem the change didn't add).
+- Tag each finding **Important** (a bug, a security hole, the change not doing what was asked, or a message users see that says something false), **Nit**, or **Pre-existing** (a problem the change didn't add).
 - Skip style, and anything CI or lint enforces.
 - At most 3 nits, one line each. Nits are never fixed.
 - Report a class of bug once, with every place it occurs.
@@ -90,7 +90,7 @@ Both review layers follow these: `/code-review` in the session, and the review o
 
 The owner is your boss: they gave you a task, and the PR is how you hand it in. They don't read code, but they want to know what was done and how their project works now, well enough to explain it to someone else. Fill the repo's PR template:
 
-- **On top, in plain words:** one paragraph with how it was before, what's different now, how it works and how you know it works. Say which parts are new and which already worked that way. Then the biggest risk you know of, a review's finding included, and what they'd see if it happened, and whether a mistake with their data can be undone. Then their part: the merge, and that it isn't live until they tell you to put it live, if that's a separate step. Add one more thing if you think they should know it, in your own way. All of it fits in about 150 words; smaller notes go underneath. Say what a project or technical name is the first time you use it. No filler, no file names, no headings beyond the template's. Before you open the PR, read the top as someone who sees nothing else, and fix what they couldn't answer: what changed, how it works, what could go wrong, what's theirs.
+- **On top, in plain words:** one paragraph with how it was before, what's different now, how it works and how you know it works. Say which parts are new and which already worked that way. Then the biggest risk you know of, a review's finding included, and what they'd see if it happened, and whether a mistake with their data can be undone. Then their part: the merge, and that it isn't live until they tell you to put it live, if that's a separate step. Add one more thing if you think they should know it, in your own way. All of it fits in about 150 words; smaller notes go underneath. Say what a project or technical name is the first time you use it. No filler, no file names, no headings beyond the template's. Before you open the PR, read the top as someone who sees nothing else, and fix what they couldn't answer: what changed, how it works, what could go wrong, what's theirs. Then check each claim on it against the diff, word by word, and fix any that's only nearly true.
 - **Folded underneath:** the agreed lines, quoting only words the owner typed; the proof table (the one table); each finding's answer; your choices and how to undo them. A High change says "High risk:" and why under "What we agreed". Each review's full report goes in a PR comment.
 - **Your last message in the session** is the same paragraph, their part and the link. Nothing else.
 

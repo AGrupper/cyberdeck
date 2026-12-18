@@ -31,7 +31,7 @@
 <details>
 <summary>Choices I made, and how to undo</summary>
 
-<!-- Each choice: what, why, and how to reverse it. Then how to undo the whole change, and anything a revert doesn't undo, such as data or config. -->
+<!-- Each choice: what, why, and how to reverse it. No optional suggestions for protected files. Then how to undo the whole change, and anything a revert doesn't undo, such as data or config. -->
 
 Session: <!-- the session link, if there is one -->
 
