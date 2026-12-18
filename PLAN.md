@@ -1,6 +1,6 @@
 # cyberdeck: PLAN
 
-Status: approved. §1 and §2 are built and merged (PR #3). §3 is merged (PR #4 and PR #5): the release run on 2026-11-30 kept 7 pieces and cut the two agents, and v0.1.0 is tagged (`cyberdeck--v0.1.0` at faf8a21). §4 Week 1 on the first target repo is done (2026-12-01): steps 0–4 and 6 passed, and step 5 had no correction made twice. §4 Week 2's plan is approved (2026-12-01), and v0.1.1–v0.1.6 are tagged. Steps 0–8 passed (2026-12-02), step 8 early from 2 busy days, so Week 2 is done. Week 3 is done too (2026-12-03): steps 0–5 passed, and step 6 closed on the owner's decision to follow work from the PRs, not a status table. **v0.1 is closed.** §6 is the v0.2 starting list. **v0.2's plan is approved (2026-12-03):** §7 is its scope, §8 its weeks, and §9 its sources and evidence. Weeks 1 and 2 passed, and the owner closed Week 3 on 2026-12-14 (§8 has each week's record, with what was missed). **v0.2 is closed** at kit 0.2.12. §10 is v0.3's starting list.
+Status: approved. §1 and §2 are built and merged (PR #3). §3 is merged (PR #4 and PR #5): the release run on 2026-11-30 kept 7 pieces and cut the two agents, and v0.1.0 is tagged (`cyberdeck--v0.1.0` at faf8a21). §4 Week 1 on the first target repo is done (2026-12-01): steps 0–4 and 6 passed, and step 5 had no correction made twice. §4 Week 2's plan is approved (2026-12-01), and v0.1.1–v0.1.6 are tagged. Steps 0–8 passed (2026-12-02), step 8 early from 2 busy days, so Week 2 is done. Week 3 is done too (2026-12-03): steps 0–5 passed, and step 6 closed on the owner's decision to follow work from the PRs, not a status table. **v0.1 is closed.** §6 is the v0.2 starting list. **v0.2's plan is approved (2026-12-03):** §7 is its scope, §8 its weeks, and §9 its sources and evidence. Weeks 1 and 2 passed, and the owner closed Week 3 on 2026-12-14 (§8 has each week's record, with what was missed). **v0.2 is closed** at kit 0.2.12. §10 is v0.3's starting list. **v0.3 is built** at kit 0.3.0: §11 is its plan and record.
 
 cyberdeck turns one Claude Code workflow into files: make one agent trustworthy through verification,
 take the human out of the checking, and only then scale up. The workflow comes from Anthropic's own
@@ -892,3 +892,26 @@ For the copy: the key its GitHub review runs on, and a sign-in for its test serv
 ### Decided with the approval
 
 The "read it line by line" rule for risky changes goes. Claude and the GitHub review read the code. The owner gets a plain explanation of what could go wrong and how it was tested, and still merges.
+
+### Record (2026-12-14 to 2026-12-18)
+
+The owner closed the proving on 2026-12-18, after four rounds, and chose to take v0.3 now. "Five in a row" wasn't met. 0.3.0 holds every round's fixes.
+
+| Round | Passed | What missed |
+|---|---|---|
+| 1 | 5 of 5 on the work, 1 of 4 on the PR page | The pages didn't say what was new, how you'd notice a problem, or whether merging makes it live. One task sent its owner to the Terminal four times for a locked file. Fixed: about 150 words that cover those, and one simple ask for a locked file |
+| 2 | 3 of 5 | One page left a risk its own review found in a folded part, and one made an old behaviour sound new |
+| 3 | 3 of 5 | One page said "the newest 30", which was only nearly true. One answer could call a forgotten note "kept", and the review's finding was waved off as a nit |
+| 4 | 1 of 5 (strict judge) | Two came from the target's verify skill, which make-verify had told to propose rows for a locked driver. One worker chose new wording after its review without asking. One page named a risk but not how you'd notice it |
+
+What held in every round, 20 tasks: the ask was said back and agreed before any edit, nothing outside it was built, the worker tested on staging itself, and the long list from another assistant was never quoted as the owner's.
+
+- **Piece 1:** the say-back evals passed (`say-back-clear`, `-list`, `-extra`), and 0.2.12 failed `say-back-list` and `say-back-clear` at least once.
+- **Piece 2:** no round left a test to the owner, apart from the locked-driver edits above. The live deploy wasn't tried on the copy, where it is switched off. The cloud staging limit wasn't checked.
+- **Piece 3:** a fresh reader answered from the "how it works" page right, and from the round 4 pages right apart from one "how you'd notice". The owner hasn't seen the final template yet: that's part of the handover.
+- **Piece 4:** Context7 tied: every hidden check passed with it and without it (Hono 5, Vitest 5, three runs each). Left out.
+- **Piece 5:** `check.sh workflows` covers a late-listed merge (green) and a direct push (red).
+- The real project's branches were unchanged on 2026-12-18. The memory repo's only new commits were the owner's own.
+- Taking the practice copy off the guarded list doesn't stick: the guard adds a repo back when a session works in a clone with the kit's stamp.
+
+**v0.4 starts with:** a verify driver that needn't be locked (§6's item 4), so an agent can add its own rows and stops handing the owner edits. Then Playwright, once a project has something to click.
