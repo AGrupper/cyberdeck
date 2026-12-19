@@ -452,6 +452,7 @@ check_guard() {
 		"git -c core.pager=cat log -1" 'for f in a b; do git push origin "$f"; done' "for d in $d/other; do cd \$d; git push origin task; done" \
 		"git ls-files | sed -i s/a/b/ x" "git status; sed -n '1w x' f" "git status; sed -n 's/[/x/;/]/,/w f/p' f" "git log | sed 's/x/touch y/e'" "git status; sed -f s f" "git log | awk '{system(\$0)}'" \
 		"git log | awk '{print > \"x\"}'" "git status; find . -delete" "git status; find . -exec rm {} +" "gh api x | base64 -d -o f" "git status; sed -n p f -i" \
+		"git status; find .git/hooks -name pre-push \$(echo -delete)" "git status; base64 -d -i a \$(echo -o) .git/hooks/pre-push" "git status; sed -n p \$(echo -i) f" \
 		'for f in $(git push --force origin task); do echo "$f"; done' "npm test && git push origin task" "set -euo pipefail; git status" \
 		$'echo $(( $(git push --no-verify origin main) ))' $'((git push --no-verify origin main) )' \
 		$'echo $((git push --no-verify origin main) )' $'(( ${CLAUDECODE::=}0 )); git push origin main' \
@@ -762,8 +763,9 @@ check_kit_text() {
 	done
 	grep -n -i -E 'line by line|a staging run listed|Waiting for you' "$s" "$t" core/workflow.md core/skills/brief/SKILL.md && { echo "the kit still hands the owner the line-by-line read or the staging run"; rc=1; }
 	grep -q 'High risk:' "$kitdir/workflows/code-review.yml" || { echo "the PR review doesn't look for the High risk line the PR template asks for"; rc=1; }
-	for want in __STAGING__ __DEPLOY__; do grep -q -F "Bash($want *)" "$kitdir/settings.json" || { echo "settings.json has no rule for $want"; rc=1; }; done
-	jq -e '(.permissions.allow | index("Bash(__STAGING__ *)")) and (.permissions.ask | index("Bash(__DEPLOY__ *)"))' "$kitdir/settings.json" > /dev/null || { echo "staging isn't allowed, or the live deploy isn't on ask"; rc=1; }
+	# Staging is allowed only as written: npm reads flags such as --script-shell after the script name, so a * would allow any code.
+	grep -q -F "Bash(__DEPLOY__ *)" "$kitdir/settings.json" || { echo "settings.json has no rule for __DEPLOY__"; rc=1; }
+	jq -e '(.permissions.allow | index("Bash(__STAGING__)")) and (.permissions.allow | index("Bash(__STAGING__ *)") | not) and (.permissions.ask | index("Bash(__DEPLOY__ *)"))' "$kitdir/settings.json" > /dev/null || { echo "staging isn't allowed, or the live deploy isn't on ask"; rc=1; }
 	grep -q -E '/goal <|then `/ship`' core/skills/brief/SKILL.md && { echo "the brief still sends the writer to /ship or /goal, which Claude can't start"; rc=1; }
 	# The GitHub MCP server acts with the owner's token, so its label and repo writes are denied like gh's.
 	for want in mcp__github__issue_write mcp__github__delete_repository; do

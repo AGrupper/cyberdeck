@@ -66,6 +66,8 @@ why=$(perl -e '
 		cmp column nl basename dirname sleep printenv od seq stat);
 	# Programs that can also write files or run code: allowed next to git or gh only in a form that does neither.
 	sub plain_read { my ($prog, $a, $ax) = @_; my @a = @$a;
+		# A word the shell fills in, such as $(echo -delete), can become an option, so only written words count.
+		return 0 if grep { $_ } @$ax;
 		if ($prog eq "find") { return (grep { /^-(exec|ok|delete|fprint|fls)/ } @a) ? 0 : 1 }
 		if ($prog eq "base64") { return (grep { !/^(-d|-D|--decode|-w|-b|-i|--input|\d+)$/ && /^-/ } @a) ? 0 : 1 }
 		return 0 unless $prog eq "sed" || $prog eq "awk";

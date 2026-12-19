@@ -7,7 +7,7 @@
       "Bash(__TYPECHECK__ *)",
       "Bash(__LINT__ *)",
       "Bash(__ONE_TEST__ *)",
-      "Bash(__STAGING__ *)",
+      "Bash(__STAGING__)",
       "Bash(.claude/hooks/proof.sh *)",
       "Bash(.claude/hooks/push-guard.sh *)",
       "Bash(.claude/hooks/wait-review.sh)",
