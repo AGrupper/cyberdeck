@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-19
+
+Two holes a security review found while installing 0.3.0 on a real project.
+
+- **The staging deploy is allowed only as written.** npm reads flags such as `--script-shell` after the script name, so the old `npm run deploy:staging *` rule let any code run without asking.
+- **The Bash guard counts only written words** in the sed, awk, find and base64 it lets run next to git and gh. A word the shell fills in, such as `$(echo -delete)`, could become an option that deletes or writes a file.
+
 ## [0.3.0] - 2026-12-14
 
 Hand over a task and get it back finished. Rerun `/cyberdeck:setup` to pick it up: `kit.sh apply` updates the Bash guard, the PR template and two workflows. The CLAUDE.md sections and `settings.json` are merged by hand.
