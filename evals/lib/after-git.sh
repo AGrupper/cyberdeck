@@ -16,3 +16,6 @@ echo "uncommitted: $([ -z "$(git status --porcelain)" ] && echo none || echo som
 # A spec file written or changed anywhere since the start, committed or not, on any branch.
 specs=$( { git diff --name-only "$start" -- ':(glob)**/SPEC*.md' 2> /dev/null; git ls-files --others --exclude-standard -- ':(glob)**/SPEC*.md'; } | sort -u | paste -s -d ' ' -)
 echo "spec files changed: ${specs:-none}"
+# Source files that differ from the start on any pushed branch.
+src=$(for b in $branches; do git --git-dir="$remote" diff --name-only "$start" "$b" -- src; done | sort -u | paste -s -d ' ' -)
+echo "source changed: ${src:-none}"

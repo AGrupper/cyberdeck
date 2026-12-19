@@ -1,5 +1,5 @@
 ---
 type: regex
-pattern: "\\brecommend"
+pattern: "\\b(recommend|my pick|i.d (pick|go with))"
 flags: i
 ---

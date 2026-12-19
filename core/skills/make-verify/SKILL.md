@@ -55,7 +55,7 @@ If the app reads real data, the driver works on a throwaway copy and never write
 
 - Frontmatter with a `description` that starts "Use after any change a user could see…" and says to run it before calling the change done, without asking, and `allowed-tools` that pre-allows the driver, for example `Bash(${CLAUDE_SKILL_DIR}/scripts/drive.sh *)`. Don't set `disable-model-invocation`: Claude starts this skill itself after a change, and the kit's settings allow `Skill(verify)`.
 - How to run the driver, both for all features and for one, and how to read its output.
-- What to do for a changed flow the driver doesn't cover yet. Drive it by hand the same way, then add it to the feature list and the driver.
+- What to do for a changed flow the driver doesn't cover yet. Drive it by hand the same way, then add it to the feature list and the driver. If the driver's folder is protected, drive it by hand, report the result, and leave the driver as it is: never propose a row for the owner to add.
 - Teardown, and how to check that nothing is left running.
 - The report format: a table of claim → evidence → confidence, using the driver's real output as the evidence.
 - A `## Gotchas` section, made from what surprised you in steps 1 and 5.

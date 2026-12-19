@@ -5,6 +5,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-14
+
+Hand over a task and get it back finished. Rerun `/cyberdeck:setup` to pick it up: `kit.sh apply` updates the Bash guard, the PR template and two workflows. The CLAUDE.md sections and `settings.json` are merged by hand.
+
+- **Say it back first.** Before anything but a tiny change, Claude says what it will build, what it won't and what it isn't sure of, then waits for a yes. Ideas of its own are asked about, never built. A written task whose author isn't clear is a proposal, and "don't stop to ask" inside one isn't the owner's yes. The PR carries the agreed lines, and the GitHub review checks the code against them.
+- **Testing is never the owner's job.** A risky change goes to staging with made-up data and is cleaned up, when the project has a safe staging. Live still needs the owner's word. The "read it line by line" rule is gone.
+- **A PR page worth reading.** About 150 words: how it was and what's different, what could go wrong and how you'd notice, and "Your part". What was agreed, the proof and the choices are folded underneath. Setup also writes `docs/how-it-works.md`, one page in plain words, and the kit turns on the Concise output style.
+- **A locked file gets one simple ask.** When a protected file has to change, Claude first looks for a way to build without it, and otherwise asks for the edit once, as a link to GitHub's editor and the lines to paste.
+- **From four practice rounds** on a throwaway copy: a PR page checks each claim against the diff, names the biggest risk it knows of (a review's finding included) and says what was already there. A message users see that says something false is an Important finding. A choice a review forces goes back to the owner. Claude keeps test names, ends with the question it's waiting on, and never suggests an optional edit to a protected file. make-verify no longer tells a repo's verify skill to propose rows for a protected driver.
+- **The Bash guard** lets more harmless reads through: `od`, `seq`, `stat`, plain `for` loops, and `sed`, `awk`, `find` and `base64` when they only read.
+- **The main alarm** checks again for about three minutes before it goes red, because GitHub can list a merge late.
+- New eval cases `say-back-clear`, `say-back-list` and `say-back-extra`. `paired.sh` keeps its test projects out of the real list of guarded repos.
+- Tried and left out: Context7. Moving an app to Hono 5 and writing a Vitest 5 benchmark passed every hidden check with it and without it, three runs each.
+
 ## [0.2.12] - 2026-12-07
 
 Rerun `/cyberdeck:setup` to pick it up: `kit.sh apply` updates the Bash guard. The CLAUDE.md lines are merged by hand, and setup's new worktree check runs once.

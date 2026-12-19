@@ -12,7 +12,7 @@ permissions: {}
 jobs:
   alarm:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: read
       pull-requests: read
@@ -26,11 +26,15 @@ jobs:
           WATCHED: ${{ github.event.repository.default_branch }}
         run: |
           [ "$BRANCH" = "$WATCHED" ] || { echo "$BRANCH isn't the default branch ($WATCHED), so it isn't watched."; exit 0; }
-          prs=$(gh api "repos/$REPO/commits/$SHA/pulls" | jq -r --arg sha "$SHA" --arg b "$WATCHED" \
-            '[.[] | select(.merged_at != null and .base.ref == $b and .merge_commit_sha == $sha) | "#\(.number)"] | join(" ")')
-          if [ -n "$prs" ]; then
-            echo "${SHA:0:12} on $WATCHED is the merge of $prs."
-            exit 0
-          fi
+          # GitHub can take a while to list the PR a fresh merge came from, so look again for about 3 minutes before going red.
+          for wait in 10 20 30 60 60 0; do
+            prs=$( { gh api "repos/$REPO/commits/$SHA/pulls" || echo '[]'; } | jq -r --arg sha "$SHA" --arg b "$WATCHED" \
+              '[.[] | select(.merged_at != null and .base.ref == $b and .merge_commit_sha == $sha) | "#\(.number)"] | join(" ")')
+            if [ -n "$prs" ]; then
+              echo "${SHA:0:12} on $WATCHED is the merge of $prs."
+              exit 0
+            fi
+            [ "$wait" = 0 ] || sleep "$wait"
+          done
           echo "::error::${SHA:0:12} landed on $WATCHED without a merged PR. Someone pushed to $WATCHED directly. Look before you deploy."
           exit 1

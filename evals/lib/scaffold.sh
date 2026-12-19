@@ -36,10 +36,10 @@ install_kit() {
 		+ "; s|__PROTECTED_LIST__|the hook scripts, `.claude/settings.json`, the stamp, `.github/workflows/` and \($high)|g"
 		+ "; s|__PROTECTED__|\(.high_risk_paths | map(@sh) | join(" "))|g"' "$planted")
 	bash "$setup/scripts/kit.sh" apply "$PWD" > /dev/null
-	perl -0pe 's/\A<!--.*?-->\n+//s' "$setup/kit/CLAUDE.md.sections.md" | sed -e "$fill" > CLAUDE.md
+	perl -0pe 's/\A<!--.*?-->\n+//s' "$setup/kit/CLAUDE.md.sections.md" | sed -e "$fill" -e '/__STAGING__/d' > CLAUDE.md
 	tmp=$(mktemp)
 	jq 'del(.enabledPlugins, .extraKnownMarketplaces)
-		| walk(if type == "array" then map(select(type != "string" or (contains("__DEPLOY__") | not))) else . end)' \
+		| walk(if type == "array" then map(select(type != "string" or (contains("__DEPLOY__") or contains("__STAGING__") | not))) else . end)' \
 		"$setup/kit/settings.json" | sed -e "$fill" > "$tmp"
 	bash "$setup/scripts/kit.sh" put "$PWD" .claude/settings.json "$tmp" > /dev/null
 	rm -f "$tmp"
