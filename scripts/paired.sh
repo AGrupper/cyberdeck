@@ -10,6 +10,7 @@
 # - Its case.yaml names its own kit/ plugin (kit files the plugin can carry: agents, hooks). The without arm has none.
 # - Its scaffold.sh adds kit files when given `with`. The without arm gets `without`.
 # - None of these: the without arm runs without the cyberdeck plugin.
+# - Its case.yaml sets `without_prompt:`. The without arm types that prompt instead, such as a built-in command.
 # - Its case.yaml names a `baseline:` release tag. Then the without arm gets that release instead of this checkout:
 #   its plugin (with `plugin: true`, or a /cyberdeck: prompt, which keeps its prefix) and its kit, through
 #   CYBERDECK_SETUP for scaffold.sh. That measures what this version adds over the last one.
@@ -265,6 +266,8 @@ local_case() {
 			else
 				if [ $arm = with ] && { [ -n "$prefix" ] || [ "$plugin" = true ]; }; then args+=(--plugin-dir "$snap"); fi
 				[ $arm = without ] && [ -n "$prefix" ] && prompt=$prefix
+				# A case can give its without arm a prompt of its own, such as a built-in command in place of a cyberdeck skill.
+				[ $arm = without ] && [ -n "$(jq -r '.without_prompt // ""' <<<"$spec")" ] && prompt=$(jq -r .without_prompt <<<"$spec")
 			fi
 			[ -n "$model" ] && args+=(--model "$model")
 			(cd "$ws" && perl -e 'alarm shift; exec @ARGV' "$timeout" claude -p "$prompt" "${args[@]}" > "$dir/trace.jsonl" 2> "$dir/stderr.log")

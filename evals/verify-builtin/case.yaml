@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: verify-builtin
+description: /cyberdeck:make-verify against Claude Code's built-in /verify, given the same request in an app with no verify skill. Both arms are graded alike, so a tie means the built-in is enough. Writes .claude/ and starts the app, so it runs in the local runner.
+tags: [smoke, release, local]
+runs: 2
+without_prompt: "/verify Give yourself a reliable way to check that changes to this app really work."
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 80
+  timeout_seconds: 1800
+  allowed_tools: [Read, Grep, Glob, Bash, Edit, Write]
