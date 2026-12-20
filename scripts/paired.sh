@@ -68,8 +68,6 @@ rows=$out/rows.jsonl
 # The suite runs on a copy, so a run never writes into this checkout, and trusting the copy trusts nothing else.
 snap=$(mktemp -d "${TMPDIR:-/tmp}/notes-kit.XXXXXX") || exit 2
 work=$(mktemp -d "${TMPDIR:-/tmp}/notes.XXXXXX") || exit 2
-# Each workspace gets guarded, so keep them out of the real list of guarded repos in ~/.claude.
-export CYBERDECK_HOME=$work/home
 cleanup() { [ -n "$keep" ] || rm -rf "$snap" "$work"; }
 trap cleanup EXIT
 git ls-files -z --cached --others --exclude-standard | while IFS= read -r -d '' f; do
