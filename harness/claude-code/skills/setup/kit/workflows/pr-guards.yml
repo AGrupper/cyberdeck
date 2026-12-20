@@ -3,7 +3,7 @@
 #   driver), and that sha is the PR's latest commit. A stale, dirty, failed or missing line fails.
 # - tests: the PR removes no test that its merge base has (by name) and adds no skip (by line), unless the repo's
 #   owner adds the tests-removed-ok label. It counts only from a repo admin, so a bot or a cloud session can't add it.
-#   A local session acts with the owner's own token, so there the Bash guard refuses the label instead.
+#   A local session acts with the owner's own token, so there the kit's deny rules refuse the label instead.
 #   Tests are read from the files with git grep, so the PR's code never runs. It's a heuristic: it reads a test where
 #   it starts a line (it, test, Deno.test, await t.test, def test_, func Test), so a test inside a block comment still
 #   counts. The owner reading the PR's test diff is the real check.

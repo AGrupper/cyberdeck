@@ -113,7 +113,7 @@ Commit the kit files on a branch and open a PR when the owner asks. The guard fi
 With the github group, tell the owner that the PR guards fail red from the start. Setting the repository variable `CYBERDECK_GUARDS` to `observe` makes them only warn and stay green, for an owner who wants to watch them on real PRs first. With no GitHub rule on the default branch, a red check warns but can't stop a merge, so the owner looks before merging. The main alarm emails about any commit that lands on the default branch without a merged PR.
 
 **The hard stop on GitHub, where it's free.** GitHub Free gives a public repo the full feature set, rulesets included. A private repo needs a paid plan for them ([GitHub's plans](https://docs.github.com/en/get-started/learning-about-github/githubs-plans)).
-- **Public repo:** offer the owner two rulesets with nobody on their bypass list. One is on the default branch: a PR is required, and force-pushes and deletion are blocked. The other is on all tags: updates, force-pushes and deletion are blocked. The Bash guard refuses `gh api` ruleset writes, so the owner runs these, with their OK:
+- **Public repo:** offer the owner two rulesets with nobody on their bypass list. One is on the default branch: a PR is required, and force-pushes and deletion are blocked. The other is on all tags: updates, force-pushes and deletion are blocked. The kit's deny rules refuse `gh api` writes to refs and merges, and a ruleset is the owner's to set, so the owner runs these, with their OK:
 
   ```bash
   gh api repos/<owner>/<repo>/rulesets --input - <<'EOF'
@@ -134,7 +134,7 @@ With the github group, tell the owner that the PR guards fail red from the start
   ```
 
   Then `gh api repos/<owner>/<repo>/rules/branches/<default branch>` lists the rules in force.
-- **Private repo on GitHub Free:** there is no GitHub-side stop. The hard stop is the Bash guard, the pre-push hook and the main alarm. The first two refuse a slip before it leaves the machine, and the alarm reports anything that lands. Say so in the report, so the owner knows a push from outside Claude Code isn't checked.
+- **Private repo on GitHub Free:** there is no GitHub-side stop. The hard stop is the kit's deny rules, the pre-push hook and the main alarm. The first two refuse a slip before it leaves the machine, and the alarm reports anything that lands. Say so in the report, so the owner knows a push from outside Claude Code isn't checked.
 
 ## Gotchas
 
