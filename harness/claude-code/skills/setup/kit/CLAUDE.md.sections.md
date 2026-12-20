@@ -27,6 +27,8 @@ Claude Code strips HTML comments like this one before Claude reads the file, so 
 5. **Open the PR ready for review** (`git push origin HEAD`, then `gh pr create`), filling the PR template, which is the report to the owner. If it's a draft, `gh pr ready` first: the PR review skips drafts. Post the review report as a PR comment. When the change makes a line of `docs/how-it-works.md` wrong, fix it in the same PR, so the owner's one-page picture stays true.
 6. **Wait for the PR review** with `.claude/hooks/wait-review.sh <PR number>` (a 10-minute timeout; exit 75 means run it again), because `gh pr checks --watch` returns before the review starts. Fix only the PR's own failures. Then hand back the PR's top paragraph, the owner's part and the link.
 
+A change in another repo (a clone outside this one) goes the same way: a task branch there, `.claude/hooks/push-guard.sh <clone folder>` once before the first push, then a PR in that repo. Never push its default branch.
+
 A question ("is X true?") gets the commands that settle it, no edits, and one of agrees, mismatch or couldn't establish, with the evidence.
 
 ## The owner's part

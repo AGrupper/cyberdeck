@@ -198,6 +198,16 @@ check_kit_update() {
 	[ ! -e "$r/$old" ] && grep -q "^retired  $old" <<<"$out" || { echo "apply didn't delete an unedited retired kit file: $out"; return 1; }
 	[ -e "$r/$kept" ] && grep -q "^kept     $kept" <<<"$out" || { echo "apply deleted, or didn't name, an edited retired kit file: $out"; return 1; }
 	jq -e --arg a "$old" --arg b "$kept" '.files | has($a) or has($b) | not' "$r/.claude/cyberdeck.json" > /dev/null || { echo "the stamp still lists retired files"; return 1; }
+	# An unedited retired hook the repo's settings still run is kept, so the upgrade can't break those settings.
+	echo old > "$r/$old" && cp "$r/.claude/settings.json" "$tmp/settings.keep" 2> /dev/null
+	echo '{"hooks":{"PreToolUse":[{"hooks":[{"command":"$CLAUDE_PROJECT_DIR/'"$old"'"}]}]}}' > "$r/.claude/settings.json"
+	tmpstamp=$(jq --arg a "$old" --arg ha "$({ { command -v sha256sum > /dev/null && sha256sum "$r/$old"; } || shasum -a 256 "$r/$old"; } | cut -d' ' -f1)" '.files += {($a): $ha}' "$r/.claude/cyberdeck.json")
+	echo "$tmpstamp" > "$r/.claude/cyberdeck.json"
+	out=$(bash "$kitsh" apply "$r")
+	[ -e "$r/$old" ] && grep -q "^kept     $old" <<<"$out" || { echo "apply retired a hook the repo's settings still run: $out"; return 1; }
+	rm -f "$r/.claude/settings.json"; [ -f "$tmp/settings.keep" ] && mv "$tmp/settings.keep" "$r/.claude/settings.json"
+	out=$(bash "$kitsh" apply "$r")
+	[ ! -e "$r/$old" ] && grep -q "^retired  $old" <<<"$out" || { echo "once the settings no longer named it, apply didn't retire it: $out"; return 1; }
 	rm "$r/$kept"
 	out=$(bash "$kitsh" plan "$r")
 	grep -qE "^(edited|update|removed) " <<<"$out" && { echo "a fresh install already shows changes:"; echo "$out"; return 1; }

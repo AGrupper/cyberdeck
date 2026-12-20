@@ -5,7 +5,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-Less to read, less to maintain, same things kept safe. Rerun `/cyberdeck:setup` to pick it up: `kit.sh apply` adds `REVIEW.md` and retires the Bash guard, and the CLAUDE.md sections and `settings.json` are merged by hand.
+Less to read, less to maintain, same things kept safe. Rerun `/cyberdeck:setup` to pick it up: `kit.sh apply` adds `REVIEW.md`, setup drops the old Bash hook from `settings.json` and replaces the earlier kit's CLAUDE.md sections, and a second apply retires `bash-guard.sh`. Apply never deletes a hook the settings still run.
 
 - **The kit's CLAUDE.md sections: 114 lines down to 45.** They keep what an agent can't learn from the repo, each rule with its reason. The review rules move to a new `REVIEW.md`, which `/code-review` and the PR review read. The PR page rules were already in the PR template. Lines a hook or a check already enforces go.
 - **The Bash guard is gone.** Deny rules now refuse the slips that can't be undone: merges, force and delete pushes, `--no-verify`, `reset --hard`, `clean`, the owner-only label, and gh release, secret, variable and workflow writes. The pre-push hook still refuses a push to the default branch however it's typed, and the main alarm still reports anything that lands. Harmless commands are no longer refused. `kit.sh apply` deletes the old guard file unless the repo edited it.

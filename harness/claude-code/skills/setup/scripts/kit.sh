@@ -132,6 +132,10 @@ while IFS= read -r dest; do
 	[ -n "$dest" ] || continue
 	if [ ! -e "$repo/$dest" ]; then
 		:
+	elif [ -f "$repo/.claude/settings.json" ] && grep -q -F "$dest" "$repo/.claude/settings.json"; then
+		# Deleting a hook the settings still run would break it, or trip its fallback. Retired on the apply after the merge.
+		echo "kept     $dest (no longer in the kit, but .claude/settings.json still names it: merge the settings, then apply again)"
+		files_json=$(jq --arg d "$dest" --arg h "$(stamped "$dest")" '. + {($d): $h}' <<<"$files_json")
 	elif [ "$(sha "$repo/$dest")" = "$(stamped "$dest")" ]; then
 		rm "$repo/$dest"
 		echo "retired  $dest (no longer in the kit)"
