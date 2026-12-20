@@ -55,6 +55,13 @@ v0.4 adds almost nothing. It takes out what the agent doesn't need: rules it wou
 - `scripts/paired.sh --runs 2` before and after each cut: no case lower, and the total with-arm cost lower.
 - One proving round on the practice copy: three requests from start to finish, nothing built that wasn't agreed, no test handed to the owner, and no way to push to main. The real project is untouched until the owner says to install.
 
+### On a new model
+
+When Claude Code moves to a new model, run this once and add a column's worth of rows to the record below:
+1. `scripts/paired.sh --runs 2` on the current kit. A case whose without arm now passes as often as its with arm shows a piece the model no longer needs: try cutting it.
+2. `/doctor prompt-audit` against a target with the kit installed, and weigh what it proposes.
+3. Ablate the three longest rules left in the kit's CLAUDE.md sections and skills: delete each, rerun its cases, and keep the cut on a tie.
+
 ### Record
 
 | Case | Model | With | Without | $ with | $ without | Note |
