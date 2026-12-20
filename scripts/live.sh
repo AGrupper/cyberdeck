@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Live checks for the PLAN.md §7 pieces a sandboxed eval can't hold. Each runs a real headless Claude Code session
+# Live checks for the docs/history.md §7 pieces a sandboxed eval can't hold. Each runs a real headless Claude Code session
 # in a throwaway copy of the sample app, with the kit installed and a throwaway bare git remote. Never a real remote.
 # Usage: scripts/live.sh [--baseline <tag>] <check>...
 #   git-work      a `claude -w` session in acceptEdits watches one test fail, then pass, and commits on its

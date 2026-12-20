@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the PLAN.md §3 eval cases, each with and without the piece it measures, and prints both scores and Δ.
+# Runs the docs/history.md §3 eval cases, each with and without the piece it measures, and prints both scores and Δ.
 # Usage: scripts/paired.sh [--runs N] [--model M] [--keep] [case ...]
 #        scripts/paired.sh --report <results dir>...   one Δ table from earlier runs. A case in a later dir replaces its rows from earlier ones,
 #                                                    so a rerun of an errored case or a --runs 4 rerun counts alone.

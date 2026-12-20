@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Repo checks for PLAN.md §1, §2 and §3. Usage: scripts/check.sh [check ...]
+# Repo checks for docs/history.md §1, §2 and §3. Usage: scripts/check.sh [check ...]
 set -uo pipefail
 
 CHECKS=(
@@ -186,7 +186,7 @@ check_kit() {
 	return $rc
 }
 
-# PLAN.md 1.8 at the script level: a repo's edit to a kit file shows as a diff and survives apply until confirmed.
+# docs/history.md 1.8 at the script level: a repo's edit to a kit file shows as a diff and survives apply until confirmed.
 check_kit_update() {
 	local r=$tmp/kit-update f=.claude/hooks/format-on-edit.sh out before
 	mkdir -p "$r" && git -C "$r" init -q || return 1
@@ -728,7 +728,7 @@ check_workflows() {
 	return $rc
 }
 
-# Text the kit must carry, and text it must no longer carry (PLAN.md §7).
+# Text the kit must carry, and text it must no longer carry (docs/history.md §7).
 check_kit_text() {
 	local rc=0 s=$kitdir/CLAUDE.md.sections.md t=$kitdir/pull_request_template.md
 	grep -q -i 'delete the test and write down why' "$s" "$kitdir"/*.md core/workflow.md && { echo "the old 'delete the test and write down why' line is still in the kit"; rc=1; }
@@ -755,7 +755,7 @@ check_kit_text() {
 		done
 	done
 	# The ask is said back and agreed before any edit, only the owner's own words are quoted as theirs, and no test is
-	# left for the owner (PLAN.md §11).
+	# left for the owner (docs/history.md §11).
 	for f in "$s" core/skills/brief/SKILL.md; do
 		for want in "I'll build" "I won't" 'the written task' "never the owner's job"; do
 			grep -q -i -F "$want" "$f" || { echo "$f doesn't say: $want"; rc=1; }
@@ -806,7 +806,7 @@ check_links() {
 	return $rc
 }
 
-# PLAN.md §2 "Out": no unattended-work commands or files in the kit or the skills.
+# docs/history.md §2 "Out": no unattended-work commands or files in the kit or the skills.
 check_out() {
 	local hits
 	hits=$(tr '\0' '\n' < "$tmp/files" | grep -E '^(core/skills|harness/[^/]+/skills)/' | tee "$tmp/scoped" | grep -i -E 'overnight|decisions\.md')
@@ -822,7 +822,7 @@ planted=$evals/fixtures/sample-app.planted.json
 # Every eval case folder, as the case name. fixtures/, lib/ and results/ hold no cases.
 eval_cases() { for d in "$evals"/*/; do d=${d%/}; case ${d##*/} in fixtures | lib | results) ;; *) echo "${d##*/}" ;; esac; done; }
 
-# PLAN.md §3: each case has its files, its graders parse and suit its runner, its planted facts match
+# docs/history.md §3: each case has its files, its graders parse and suit its runner, its planted facts match
 # sample-app.planted.json, no grader is answered by its own prompt, and its kit/ copies match the kit.
 check_evals() {
 	ruby -ryaml -rjson -e '
