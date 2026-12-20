@@ -737,8 +737,12 @@ check_kit_text() {
 		grep -q -E "$want" "$t" || { echo "the PR template has no $want"; rc=1; }
 	done
 	for want in 'Important' 'Nit' 'Pre-existing' 'at most 3' 'three rounds' 'fixed, wrong, intentional or ignored'; do
-		grep -q -i "$want" <(sed -n '/^## Review rules/,/^## /p' "$s") || { echo "CLAUDE.md's Review rules section doesn't say: $want"; rc=1; }
+		grep -q -i "$want" "$kitdir/REVIEW.md" || { echo "REVIEW.md doesn't say: $want"; rc=1; }
 	done
+	grep -q -F 'Read REVIEW.md' "$kitdir/workflows/code-review.yml" || { echo "the PR review doesn't read REVIEW.md"; rc=1; }
+	# The CLAUDE.md sections hold only what an agent can't learn from the repo: procedures live in skills, review rules in
+	# REVIEW.md, the PR page in the template (PLAN.md §12).
+	[ "$(grep -c . "$s")" -le 60 ] || { echo "the CLAUDE.md sections grew past 60 lines: move procedures to a skill and checks to a hook"; rc=1; }
 	grep -q '"mode": "copy".*\|"dest": ".github/pull_request_template.md"' "$kitdir/manifest.json" &&
 		jq -e '.files[] | select(.dest == ".github/pull_request_template.md" and .mode == "copy")' "$kitdir/manifest.json" > /dev/null ||
 		{ echo "the PR template isn't copy mode, so kit updates don't reach repos"; rc=1; }
@@ -749,10 +753,11 @@ check_kit_text() {
 	# Layer 2 skips drafts, so a PR opened as a draft is never reviewed: open it ready, and hand back only once
 	# layer 2 has reviewed the head. A stacked PR is closed, not retargeted, when its base branch is deleted on merge.
 	local f
-	for f in "$s" core/skills/brief/SKILL.md; do
-		for want in 'ready for review' 'gh pr ready' 'Reviewed at `<head sha>`' 'cyberdeck/review' 'cyberdeck/security' 'retarget' 'wait-review.sh'; do
-			grep -q -F "$want" "$f" || { echo "$f's hand-back rule doesn't say: $want"; rc=1; }
-		done
+	for want in 'ready for review' 'gh pr ready' 'Reviewed at `<head sha>`' 'cyberdeck/review' 'cyberdeck/security' 'retarget' 'wait-review.sh'; do
+		grep -q -F "$want" core/skills/brief/SKILL.md || { echo "the brief's hand-back rule doesn't say: $want"; rc=1; }
+	done
+	for want in 'ready for review' 'gh pr ready' 'wait-review.sh'; do
+		grep -q -F "$want" "$s" || { echo "CLAUDE.md's hand-back step doesn't say: $want"; rc=1; }
 	done
 	# The ask is said back and agreed before any edit, only the owner's own words are quoted as theirs, and no test is
 	# left for the owner (docs/history.md §11).
