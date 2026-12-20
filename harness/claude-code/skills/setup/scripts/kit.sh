@@ -5,7 +5,7 @@
 #   kit.sh apply <repo> [--with group,...] [--skip dest]... [--confirm dest]... write new and updated files, and refresh the stamp
 #   kit.sh put   <repo> <dest> <file>                          install a file setup merged by hand (JSON is validated)
 #
-# The stamp, <repo>/.claude/cyberdeck.json, records the kit version, the groups installed, the trust gate,
+# The stamp, <repo>/.claude/cyberdeck.json, records the kit version, the groups installed,
 # and the sha256 of each copy-mode file as apply last wrote it. A file whose hash no longer matches was
 # edited in the repo, so apply keeps it unless its dest is named with --confirm.
 # --skip leaves out a copy-mode file the repo doesn't use, such as the format hook in a repo with no formatter.
@@ -153,10 +153,8 @@ while IFS=$'\t' read -r status mode src dest; do
 	fi
 done < <(statuses)
 
-gate='{"passed": false}'
-[ -f "$stamp" ] && gate=$(jq '.trust_gate // {"passed": false}' "$stamp")
-new=$(jq -n --arg v "$version" --argjson g "$groups_json" --argjson gate "$gate" --argjson f "$files_json" --argjson s "$skip_json" \
-	'{kit_version: $v, groups: $g, trust_gate: $gate, files: $f} + (if $s == [] then {} else {skip: $s} end)')
+new=$(jq -n --arg v "$version" --argjson g "$groups_json" --argjson f "$files_json" --argjson s "$skip_json" \
+	'{kit_version: $v, groups: $g, files: $f} + (if $s == [] then {} else {skip: $s} end)')
 # Rewrite the stamp only when it changes. It's a guard file, so the sandbox may refuse a write to it.
 if [ -f "$stamp" ] && [ "$(jq -S . "$stamp")" = "$(jq -S . <<<"$new")" ]; then
 	echo "current  .claude/cyberdeck.json (kit $version)"
