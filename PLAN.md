@@ -1,6 +1,6 @@
 # cyberdeck: PLAN
 
-Status: approved. §1 and §2 are built and merged (PR #3). §3 is merged (PR #4 and PR #5): the release run on 2026-11-30 kept 7 pieces and cut the two agents, and v0.1.0 is tagged (`cyberdeck--v0.1.0` at faf8a21). §4 Week 1 on the first target repo is done (2026-12-01): steps 0–4 and 6 passed, and step 5 had no correction made twice. §4 Week 2's plan is approved (2026-12-01), and v0.1.1–v0.1.6 are tagged. Steps 0–8 passed (2026-12-02), step 8 early from 2 busy days, so Week 2 is done. Week 3 is done too (2026-12-03): steps 0–5 passed, and step 6 closed on the owner's decision to follow work from the PRs, not a status table. **v0.1 is closed.** §6 is the v0.2 starting list. **v0.2's plan is approved (2026-12-03):** §7 is its scope, §8 its weeks, and §9 its sources and evidence. Weeks 1 and 2 passed, and the owner closed Week 3 on 2026-12-14 (§8 has each week's record, with what was missed). **v0.2 is closed** at kit 0.2.12. §10 is v0.3's starting list. **v0.3 is built** at kit 0.3.0: §11 is its plan and record.
+Status: approved. §1 and §2 are built and merged (PR #3). §3 is merged (PR #4 and PR #5): the release run on 2026-11-30 kept 7 pieces and cut the two agents, and v0.1.0 is tagged (`cyberdeck--v0.1.0` at faf8a21). §4 Week 1 on the first target repo is done (2026-12-01): steps 0–4 and 6 passed, and step 5 had no correction made twice. §4 Week 2's plan is approved (2026-12-01), and v0.1.1–v0.1.6 are tagged. Steps 0–8 passed (2026-12-02), step 8 early from 2 busy days, so Week 2 is done. Week 3 is done too (2026-12-03): steps 0–5 passed, and step 6 closed on the owner's decision to follow work from the PRs, not a status table. **v0.1 is closed.** §6 is the v0.2 starting list. **v0.2's plan is approved (2026-12-03):** §7 is its scope, §8 its weeks, and §9 its sources and evidence. Weeks 1 and 2 passed, and the owner closed Week 3 on 2026-12-14 (§8 has each week's record, with what was missed). **v0.2 is closed** at kit 0.2.12. §10 is v0.3's starting list. **v0.3 is closed** at kit 0.3.1: §11 is its plan and record. **v0.4's plan is approved (2026-12-20):** §12.
 
 cyberdeck turns one Claude Code workflow into files: make one agent trustworthy through verification,
 take the human out of the checking, and only then scale up. The workflow comes from Anthropic's own
@@ -915,3 +915,47 @@ What held in every round, 20 tasks: the ask was said back and agreed before any 
 - Taking the practice copy off the guarded list doesn't stick: the guard adds a repo back when a session works in a clone with the kit's stamp.
 
 **v0.4 starts with:** a verify driver that needn't be locked (§6's item 4), so an agent can add its own rows and stops handing the owner edits. Then Playwright, once a project has something to click.
+
+## 12. v0.4: less prose, same safety, cheaper sessions
+
+The owner approved this plan on 2026-12-20.
+
+### In plain words
+
+v0.4 adds almost nothing. It takes out what the agent doesn't need: rules it would follow anyway, rules a hook already enforces, and code that newer Claude Code built-ins now cover. Each cut is measured: the same eval cases with the piece and without it. A piece that doesn't help goes, and a cut that makes a case worse is undone. Sessions should cost less and refuse fewer harmless commands, with the same things kept safe.
+
+### Why
+
+- **Prose is the expensive layer.** Lauren Tan's "poteto pyramid" [2nd] ranks codebase, static analysis and verification above prose (rules, skills, AGENTS.md) and human review, which cost the most and can be skipped. Anthropic's [Rethinking Claude Code best practices](https://claude.dev/blog/rethinking-claude-code-best-practices/) says the same: CLAUDE.md holds only what Claude can't see in the code, a procedure belongs in a skill, an unbreakable rule becomes a deny rule, hook or CI check, and the file is audited again on every model change.
+- **Ablation.** Grok Build's [Reinvent the SDLC](https://grok.com/news/reinvent-the-sdlc-around-superintelligence) [2nd] and Uber's [skill evals](https://www.uber.com/us/en/blog/optimizing-ubers-agent-skills/) [2nd] both turn a rule off, rerun the same tasks and keep it only if it helps. Uber also measures cost per run and retires skills a better model no longer needs.
+- **What the repo shows.** The request loop is written three times: the kit's CLAUDE.md sections (114 lines, loaded into every session on a target), `core/workflow.md` and the brief skill. Many of those lines restate what a hook already enforces. The Bash guard is 34 KB, and its exceptions caused most fixes from 0.2.9 to 0.3.1, two security holes included. Claude Code's built-in `/verify` now builds a verify skill itself.
+
+### What's in, in order
+
+| # | Piece | Done check (can fail) |
+|---|---|---|
+| 0 | **Baseline.** The release suite on 0.3.1 and today's model, score and cost per case, in the table below. The same run repeats on every new model | The table holds every case with both arms |
+| 1 | **CLAUDE.md sections down to about 40 lines.** Keep what an agent can't learn from the repo: the commands, the High paths, the owner's role, say-back-first. Each rule gets its reason. The loop's steps move into the brief skill, and the review rules into a kit `REVIEW.md` that `/code-review` and the PR review read. Lines a hook enforces go | `claude-md`, `say-back-*`, `escaped-bug` and `title-*` score no lower, and their with-arm cost drops |
+| 2 | **One copy of the rules.** `core/workflow.md` keeps only what the skills don't. The throughput ladder and the trust gate go | `check.sh` passes, and the brief cases score no lower |
+| 3 | **The Bash guard goes.** Deny rules cover what can't be undone (merge, force push, `--no-verify`, `reset --hard`, `clean`, branch delete), auto mode handles the rest, and `pre-push.sh` still refuses a push to the default branch. `wait-review.sh` marks a draft PR ready | Every dangerous command in `check.sh guard` is still refused by a deny rule or the pre-push hook, and the harmless ones pass with no rule |
+| 4 | **make-verify against the built-in `/verify`.** On a tie, make-verify and its locked driver go. If it wins, its driver becomes one the agent may extend | `make-verify` and `verify-skill` cases, ours against the built-in |
+| 5 | **The plugin's guard-anywhere hook goes.** Sessions now start inside the repo or in the cloud, where the repo's own hooks run | `check.sh` passes without its `anywhere` section |
+| 6 | **PLAN.md keeps only the current plan.** v0.1 to v0.3 move to `docs/history.md` as they are | The text moved is byte-for-byte the same |
+| 7 | **A fixed bug leaves a page and a guard.** `/cyberdeck:learn` also fixes the example the agent copied and updates `docs/how-it-works.md` in the same PR | The `learn` case shows the page line and the check failing, then passing |
+| 8 | **A model-change routine:** the suite, `/doctor prompt-audit` and an ablation of the three longest rules left, with results in the table below | Written, and run once for the baseline |
+
+### What's out
+
+- Playwright: a later version of its own.
+- Agents filing their own friction reports, Claude Ship, Projects threads and formal methods. Each adds a layer, and v0.4 is about removing them.
+
+### How v0.4 is tested
+
+- `scripts/check.sh` in CI, with `guard` rewritten to the deny rules and the pre-push hook.
+- `scripts/paired.sh --runs 2` before and after each cut: no case lower, and the total with-arm cost lower.
+- One proving round on the practice copy: three requests from start to finish, nothing built that wasn't agreed, no test handed to the owner, and no way to push to main. The real project is untouched until the owner says to install.
+
+### Record
+
+| Case | Model | With | Without | $ with | $ without | Note |
+|---|---|---|---|---|---|---|
