@@ -123,7 +123,7 @@ check_no_clash() {
 }
 
 check_install() {
-	local want="cyberdeck:brief cyberdeck:learn cyberdeck:make-verify cyberdeck:setup" got
+	local want="cyberdeck:brief cyberdeck:learn cyberdeck:setup" got
 	plugin_setup || return 1
 	got=$(paste -s -d ' ' "$tmp/plugin/commands")
 	[ "$got" = "$want" ] && return 0
@@ -666,8 +666,6 @@ check_kit_text() {
 	for want in mcp__github__issue_write mcp__github__delete_repository; do
 		jq -e --arg w "$want" '.permissions.deny | index($w)' "$kitdir/settings.json" > /dev/null || { echo "settings.json doesn't deny $want"; rc=1; }
 	done
-	# A verify driver whose rows failed must not end with a clean line a PR could quote.
-	grep -q 'commit <sha> failed' core/skills/make-verify/SKILL.md || { echo "make-verify's driver can print clean after a failing run"; rc=1; }
 	# A bare npx in a checkout without node_modules downloads whatever npm package has that name, and runs it.
 	grep -q -E '`npx [a-z]' harness/claude-code/skills/setup/SKILL.md && { echo "setup suggests a bare npx command, which can fetch and run an unrelated package: $(grep -o -E '`npx [^`]*`' harness/claude-code/skills/setup/SKILL.md | head -1)"; rc=1; }
 	return $rc

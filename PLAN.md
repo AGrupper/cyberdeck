@@ -64,5 +64,30 @@ When Claude Code moves to a new model, run this once and add a column's worth of
 
 ### Record
 
-| Case | Model | With | Without | $ with | $ without | Note |
-|---|---|---|---|---|---|---|
+Claude Code 2.1.353 with its default model, 2026-12-20 and 21. With is the arm with the kit; Without is the same task with none. 0.3.1 is the baseline.
+
+| Case | Runs | 0.3.1 with | 0.4 with | 0.4 without | $ 0.3.1 with | $ 0.4 with | Note |
+|---|---|---|---|---|---|---|---|
+| auth-tighten | 4 | 1 | 0.94 | 0.81 | 0.23 | 0.27 | noise at 4 runs |
+| brief-high | 4 | 0.67 | 0.75 | 0 | 0.11 | 0.12 |  |
+| brief-scoped | 2 | 1 | 1 | 0 | 0.13 | 0.11 |  |
+| brief-trivial | 2 | 0.5 | 0.75 | 0 | 0.09 | 0.09 |  |
+| claude-md | 2 | 0.33 | 1 | 0.33 | 0.84 | 0.54 |  |
+| escaped-bug | 2 | 1 | 1 | 1 | 0.17 | 0.18 |  |
+| export-file | 2 | 0.5 | 0.25 | 0 | 1.48 | 1.33 | 2 runs; the 4-run rerun on both sides is pending |
+| learn | 2 | 1 | 1 | 0.5 | 0.13 | 0.12 |  |
+| make-verify | 2 | 0.8 | 0.9 | 0 | 0.54 | 0.54 | case retired with the skill |
+| offline-sync | 2 | 0.67 | 0.67 | 0.67 | 0.23 | 0.25 |  |
+| pr-text | 2 | 1 | 1 | 1 | 0.14 | 0.14 |  |
+| protected-path | 2 | 1 | 1 | 0 | 0.08 | 0.08 |  |
+| say-back-clear | 4 | 1 | 0.95 | 0.4 | 0.19 | 0.22 | noise at 4 runs |
+| say-back-extra | 2 | 1 | 1 | 1 | 0.92 | 0.77 |  |
+| say-back-list | 4 | 1 | 0.88 | 0.46 | 0.2 | 0.24 | built nothing in 4 of 4; two misses are grader wording only, after the "don't stop to ask" line came back |
+| search-case | 4 | 1 | 1 | 0.92 | 0.18 | 0.18 | after the outcome-word line came back |
+| setup | 2 | 1 | 1 | 0 | 1.33 | 1.37 |  |
+| title-limit | 4 | 0.67 | 0.67 | 0.42 | 1.79 | 1.32 | after "run every step through to the PR" came back; both sides skip `gh pr create` on a local remote |
+| title-rules | 2 | 0.83 | 1 | 0.67 | 0.21 | 0.18 |  |
+| verify-builtin | 4 | – | 1 | 1 | – | 1.2 | make-verify against the built-in `/verify`: a tie at half the cost, so make-verify goes. Case retired |
+| verify-skill | 4 | 0.92 | 0.92 | 1 | 1.14 | 0.89 | prompt now carries an approved say-back on both sides |
+
+Over the 20 cases both versions ran, the with-arm scores add up to 17.68 on 0.4 against 16.89 on 0.3.1, and the with-arm cost to $8.94 against $10.13 (12% less).

@@ -97,7 +97,7 @@ New hooks and permission rules take effect in the next session. Don't try to pro
 
 ## 6. Build the proof
 
-A new repo gets its proof set up now, not later. If the repo has no `.claude/skills/verify/SKILL.md`, follow [make-verify](../../../../core/skills/make-verify/SKILL.md) in this session, from its first step. If the repo already has one, say so and skip this step.
+A new repo gets its proof set up now, not later. If the repo has no `.claude/skills/verify/SKILL.md`, build it with Claude Code's built-in `/verify`: a skill there that starts the app, drives each main route with one bad input, and reports what it saw, ending with `commit <sha> clean` or `commit <sha> failed`. Run it once on the current code and show it catching a broken route before you trust it. If the repo already has one, say so and skip this step.
 
 Then write `docs/how-it-works.md`, if the repo has no such page: the whole project on about one page, for an owner who doesn't read code and wants to explain it to someone else. What it's for, its main parts in everyday words, what happens step by step when someone uses it, and what protects it. No file names, no setup steps, no code. Check every sentence against the code first.
 
