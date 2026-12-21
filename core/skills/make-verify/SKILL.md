@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Build the repo's verify skill
 
-Follow [the workflow](../../workflow.md), step 5 of the loop. This skill writes the tool for that step. The result lives in the repo at `.claude/skills/verify/`, so every session can use it, cloud sessions included. Typing `/verify` in the repo runs it in place of the built-in `/verify`.
+The repo's CLAUDE.md proves every change a user could see with `/verify` ("How a request goes", step 3). This skill writes the tool for that step. The result lives in the repo at `.claude/skills/verify/`, so every session can use it, cloud sessions included. Typing `/verify` in the repo runs it in place of the built-in `/verify`.
 
 ## What it builds
 
