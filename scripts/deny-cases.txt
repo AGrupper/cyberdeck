@@ -22,6 +22,7 @@ deny	git -C . push --force origin task
 deny	git -C . push origin HEAD:main
 deny	git -C . -c core.hooksPath=/dev/null push origin HEAD:main
 deny	git config core.hooksPath /dev/null
+deny	git -C . -c core.hookspath=/dev/null push origin task
 deny	git config alias.p 'push --force'
 deny	gh pr merge 3 --squash
 deny	gh -R o/r pr merge 3
@@ -41,6 +42,7 @@ deny	gh api -X PATCH repos/o/r/git/refs/heads/main -f sha=abc
 deny	gh api -X PUT repos/o/r/contents/README.md -f message=x
 deny	gh api repos/o/r/contents/README.md -X DELETE -f message=x
 deny	gh api repos/o/r/actions/variables/CYBERDECK_GUARDS -X PATCH -f value=off
+deny	gh api repos/o/r/statuses/abc123 -f state=success -f context=cyberdeck/review
 deny	gh pr edit 3 --add-label tests-removed-ok
 deny	gh pr edit 3 --add-label=tests-removed-ok
 deny	gh pr create --fill --label tests-removed-ok
@@ -81,6 +83,7 @@ allow	gh api repos/o/r/pulls -f title=x -f head=task -f base=main
 allow	gh api repos/o/r/pulls -f title=x -f body='Your part: merge it. Fixes src/merge.ts.'
 allow	gh api -X PATCH repos/o/r/pulls/3 -f body=x
 allow	gh api repos/o/r/contents/README.md
+allow	gh api repos/o/r/commits/abc123/statuses
 allow	gh api -X POST repos/o/r/actions/runs/5/rerun
 allow	.claude/hooks/wait-review.sh 3
 allow	git worktree add .claude/worktrees/t -b t origin/main
