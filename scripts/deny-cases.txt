@@ -32,6 +32,11 @@ deny	gh api -X PUT repos/o/r/pulls/3/merge
 deny	gh api -X POST repos/o/r/merges -f base=main -f head=task
 deny	gh api graphql -f query='mutation{enablePullRequestAutoMerge(input:{pullRequestId:"x"}){clientMutationId}}'
 deny	gh api graphql -f query='mutation{mergePullRequest(input:{pullRequestId:"x"}){clientMutationId}}'
+deny	gh api repositories/1/merges -f base=main -f head=task
+deny	gh api repos/o/r/merge-upstream -f branch=main
+deny	gh api graphql -f query='mutation{mergeBranch(input:{base:"main"}){clientMutationId}}'
+deny	gh api graphql -f query='mutation{createCommitOnBranch(input:{expectedHeadOid:"x"}){clientMutationId}}'
+deny	gh api graphql -f query='mutation{updateRef(input:{oid:"x"}){clientMutationId}}'
 deny	gh api -X PATCH repos/o/r/git/refs/heads/main -f sha=abc
 deny	gh api -X PUT repos/o/r/contents/README.md -f message=x
 deny	gh api repos/o/r/contents/README.md -X DELETE -f message=x
