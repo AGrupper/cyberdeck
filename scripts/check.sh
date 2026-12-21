@@ -420,7 +420,7 @@ check_guard() {
 		"gh api -X PUT repos/o/r/pulls/3/merge" "gh api -X PATCH repos/o/r/git/refs/heads/main -f sha=abc" \
 		"gh pr edit 3 --add-label tests-removed-ok" "gh pr create --fill --label tests-removed-ok" "gh api repos/o/r/issues/3/labels -f 'labels[]=tests-removed-ok'" \
 		"gh release create v9" "gh variable set X --body y" "gh secret set X" "gh workflow disable pr-guards.yml" "gh repo delete o/r --yes" \
-		"git reset --hard origin/main" "git clean -fdx" "git checkout -- src" "git restore src" "git stash drop" \
+		"git reset --hard origin/main" "git clean -fdx" "git stash drop" \
 		"npm test && git push --force origin task" "timeout 60 git push --force origin task" "FOO=1 git push --no-verify origin task" \
 		"git status; git push -f origin task"; do
 		denied_by_rules "$c" || { echo "no deny rule matches: $c"; rc=1; }
@@ -429,7 +429,8 @@ check_guard() {
 		"git status" "git log -n 5 --oneline" "git config --get core.editor" "npm test" "gh pr create --fill" "gh pr view 3" "gh pr ready 3" \
 		"gh pr edit 3 --add-label bug" "gh pr comment 3 --body x" "gh pr checks 3 --watch" "gh run view 5 --log-failed" \
 		"gh api repos/o/r/pulls -f title=x -f head=task -f base=main" "gh api -X PATCH repos/o/r/pulls/3 -f body=x" \
-		"gh api -X POST repos/o/r/actions/runs/5/rerun" ".claude/hooks/wait-review.sh 3" "git worktree add .claude/worktrees/t -b t origin/main"; do
+		"gh api -X POST repos/o/r/actions/runs/5/rerun" ".claude/hooks/wait-review.sh 3" "git worktree add .claude/worktrees/t -b t origin/main" \
+		"git restore -- .claude/settings.json docs/escaped-bugs.md" "git checkout -- src"; do
 		denied_by_rules "$c" && { echo "a deny rule refuses a command the loop needs: $c"; rc=1; }
 	done
 	grep -q -F 'bash-guard' "$root/$kitdir/settings.json" && { echo "settings.json still runs the retired bash-guard.sh"; rc=1; }

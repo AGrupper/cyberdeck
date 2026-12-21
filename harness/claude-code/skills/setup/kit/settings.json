@@ -70,8 +70,6 @@
       "Bash(git config *alias.*)",
       "Bash(git * --hard*)",
       "Bash(git clean *)",
-      "Bash(git checkout -- *)",
-      "Bash(git restore *)",
       "Bash(git stash drop *)",
       "mcp__github__merge_pull_request",
       "mcp__github__push_files",
