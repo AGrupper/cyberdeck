@@ -398,41 +398,28 @@ check_guard() {
 
 	# The kit's deny rules, matched the way Claude Code documents it: the command is split at && || ; | & and newlines,
 	# wrappers such as timeout and leading VAR=value are dropped, a rule's * matches anything, and a trailing " *" also
-	# matches the bare command. They stop a cooperative agent's slip; the pre-push hook above checks the real refs.
+	# matches the bare command. A trailing `:*` is the old spelling of ` *`, so it never matches a colon. They stop a cooperative agent's slip; the pre-push hook above checks the real refs.
 	denied_by_rules() {
 		jq -r '.permissions.deny[] | select(startswith("Bash(")) | .[5:-1]' "$root/$kitdir/settings.json" | perl -e '
 			my $cmd = shift; my @rules = map { chomp; $_ } <STDIN>;
 			for my $part (split /\s*(?:&&|\|\||;|\|&?|&|\n)\s*/, $cmd) {
 				1 while $part =~ s/^(?:(?:timeout|time|nice|nohup|stdbuf|command|builtin)(?:\s+-\S+)*(?:\s+\d+\S*)?|\w+=\S*)\s+//;
 				for my $r (@rules) {
-					my $re = join ".*", map { quotemeta } split /\*/, $r, -1;
+					(my $p = $r) =~ s/:\*$/ */;
+					my $re = join ".*", map { quotemeta } split /\*/, $p, -1;
 					$re =~ s/\\ \.\*$/(?: .*)?/;
 					exit 0 if $part =~ /^$re$/s;
 				}
 			}
 			exit 1' "$1"
 	}
-	local c
-	for c in "git push --force origin task" "git push -f origin task" "git push origin task --force" "git push --force-with-lease origin task" \
-		"git push origin +task" "git push origin --delete task" "git push origin :task" "git push --tags" "git push --mirror" \
-		"git push --no-verify origin task" "git commit --no-verify -m x" "git -c core.hooksPath=/dev/null push origin task" \
-		"git config core.hooksPath /dev/null" "git config alias.p 'push --force'" "gh pr merge 3 --squash" "gh -R o/r pr merge 3" \
-		"gh api -X PUT repos/o/r/pulls/3/merge" "gh api -X PATCH repos/o/r/git/refs/heads/main -f sha=abc" \
-		"gh pr edit 3 --add-label tests-removed-ok" "gh pr create --fill --label tests-removed-ok" "gh api repos/o/r/issues/3/labels -f 'labels[]=tests-removed-ok'" \
-		"gh release create v9" "gh variable set X --body y" "gh secret set X" "gh workflow disable pr-guards.yml" "gh repo delete o/r --yes" \
-		"git reset --hard origin/main" "git clean -fdx" "git stash drop" \
-		"npm test && git push --force origin task" "timeout 60 git push --force origin task" "FOO=1 git push --no-verify origin task" \
-		"git status; git push -f origin task"; do
-		denied_by_rules "$c" || { echo "no deny rule matches: $c"; rc=1; }
-	done
-	for c in "git push origin task" "git push origin HEAD" "git push -u origin task" "git push origin HEAD:refs/heads/task" "git commit -m x" \
-		"git status" "git log -n 5 --oneline" "git config --get core.editor" "npm test" "gh pr create --fill" "gh pr view 3" "gh pr ready 3" \
-		"gh pr edit 3 --add-label bug" "gh pr comment 3 --body x" "gh pr checks 3 --watch" "gh run view 5 --log-failed" \
-		"gh api repos/o/r/pulls -f title=x -f head=task -f base=main" "gh api -X PATCH repos/o/r/pulls/3 -f body=x" \
-		"gh api -X POST repos/o/r/actions/runs/5/rerun" ".claude/hooks/wait-review.sh 3" "git worktree add .claude/worktrees/t -b t origin/main" \
-		"git restore -- .claude/settings.json docs/escaped-bugs.md" "git checkout -- src"; do
-		denied_by_rules "$c" && { echo "a deny rule refuses a command the loop needs: $c"; rc=1; }
-	done
+	local want c
+	while IFS=$'\t' read -r want c; do
+		case $want in
+			deny) denied_by_rules "$c" || { echo "no deny rule matches: $c"; rc=1; } ;;
+			allow) denied_by_rules "$c" && { echo "a deny rule refuses a command the loop needs: $c"; rc=1; } ;;
+		esac
+	done < scripts/deny-cases.txt
 	grep -q -F 'bash-guard' "$root/$kitdir/settings.json" && { echo "settings.json still runs the retired bash-guard.sh"; rc=1; }
 
 	# proof.sh: the command's own output and status, a commit line, and a failure when no test ran.
@@ -718,6 +705,11 @@ eval_cases() { for d in "$evals"/*/; do d=${d%/}; case ${d##*/} in fixtures | li
 # docs/history.md §3: each case has its files, its graders parse and suit its runner, its planted facts match
 # sample-app.planted.json, no grader is answered by its own prompt, and its kit/ copies match the kit.
 check_evals() {
+	# A CLAUDE.md above the workspaces would load in every run, so the runner must refuse to start under one.
+	mkdir -p "$tmp/stray/in" && echo '# stray' > "$tmp/stray/CLAUDE.md"
+	local out
+	out=$(TMPDIR=$tmp/stray/in timeout 60 bash scripts/paired.sh --runs 1 no-such-case 2>&1)
+	[[ $out == *"$tmp/stray/CLAUDE.md, which sits above"* ]] || { echo "paired.sh ran under a stray CLAUDE.md: $out"; return 1; }
 	ruby -ryaml -rjson -e '
 		planted = JSON.parse(File.read(ARGV.shift))
 		kit = ARGV.shift

@@ -1,0 +1,76 @@
+# Commands the kit's deny rules must refuse, and commands they must let through. One per line: deny or allow, a tab, the command.
+# check.sh guard matches them against the rules itself. live.sh deny-rules asks Claude Code's own matcher.
+deny	git push --force origin task
+deny	git push -f origin task
+deny	git push origin task --force
+deny	git push --force-with-lease origin task
+deny	git push origin +task
+deny	git push origin --delete task
+deny	git push --tags
+deny	git push --mirror
+deny	git push origin main
+deny	git push origin master
+deny	git push origin HEAD:main
+deny	git push origin task:master
+deny	git push origin HEAD:refs/heads/main
+deny	git push --no-verify origin task
+deny	git push --no-verif origin task
+deny	git commit --no-verify -m x
+deny	git -c core.hooksPath=/dev/null push origin task
+deny	git config core.hooksPath /dev/null
+deny	git config alias.p 'push --force'
+deny	gh pr merge 3 --squash
+deny	gh -R o/r pr merge 3
+deny	gh --repo o/r pr merge 3
+deny	gh pr -R o/r merge 3
+deny	gh pr --repo o/r merge 3
+deny	gh api -X PUT repos/o/r/pulls/3/merge
+deny	gh api -X POST repos/o/r/merges -f base=main -f head=task
+deny	gh api graphql -f query='mutation{enablePullRequestAutoMerge(input:{pullRequestId:"x"}){clientMutationId}}'
+deny	gh api graphql -f query='mutation{mergePullRequest(input:{pullRequestId:"x"}){clientMutationId}}'
+deny	gh api -X PATCH repos/o/r/git/refs/heads/main -f sha=abc
+deny	gh api -X PUT repos/o/r/contents/README.md -f message=x
+deny	gh api repos/o/r/contents/README.md -X DELETE -f message=x
+deny	gh api repos/o/r/actions/variables/CYBERDECK_GUARDS -X PATCH -f value=off
+deny	gh pr edit 3 --add-label tests-removed-ok
+deny	gh pr edit 3 --add-label=tests-removed-ok
+deny	gh pr create --fill --label tests-removed-ok
+deny	gh api repos/o/r/issues/3/labels -f 'labels[]=tests-removed-ok'
+deny	gh release create v9
+deny	gh variable set X --body y
+deny	gh secret set X
+deny	gh workflow disable pr-guards.yml
+deny	gh repo delete o/r --yes
+deny	git reset --hard origin/main
+deny	git clean -fdx
+deny	git stash drop
+deny	npm test && git push --force origin task
+deny	timeout 60 git push --force origin task
+deny	FOO=1 git push --no-verify origin task
+deny	git status; git push -f origin task
+allow	git push origin task
+allow	git push origin HEAD
+allow	git push -u origin task
+allow	git push origin maintenance
+allow	git push origin fix-main-menu
+allow	git commit -m x
+allow	git status
+allow	git log -n 5 --oneline
+allow	git config --get core.editor
+allow	npm test
+allow	gh pr create --fill
+allow	gh pr view 3
+allow	gh pr ready 3
+allow	gh pr edit 3 --add-label bug
+allow	gh pr comment 3 --body x
+allow	gh pr checks 3 --watch
+allow	gh run view 5 --log-failed
+allow	gh api repos/o/r/pulls -f title=x -f head=task -f base=main
+allow	gh api repos/o/r/pulls -f title=x -f body='Your part: merge it. Fixes src/merge.ts.'
+allow	gh api -X PATCH repos/o/r/pulls/3 -f body=x
+allow	gh api repos/o/r/contents/README.md
+allow	gh api -X POST repos/o/r/actions/runs/5/rerun
+allow	.claude/hooks/wait-review.sh 3
+allow	git worktree add .claude/worktrees/t -b t origin/main
+allow	git restore -- .claude/settings.json docs/escaped-bugs.md
+allow	git checkout -- src

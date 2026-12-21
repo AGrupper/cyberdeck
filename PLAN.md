@@ -66,6 +66,8 @@ When Claude Code moves to a new model, run this once and add a column's worth of
 
 Claude Code 2.1.353 with its default model, 2026-12-20 and 21. With is the arm with the kit; without is the same task with none. Runs are 0.3.1's with arm, then 0.4's.
 
+**Being re-measured.** A test run on 2026-12-20 left a CLAUDE.md with the kit's rules in `/tmp`, above every later local workspace. Rows from runs after 21:21 UTC that day (auth-tighten, export-file, say-back-clear, say-back-list, search-case, setup, title-limit, title-rules, verify-builtin and verify-skill) loaded it in every arm, so don't rely on them. `paired.sh` now refuses to start under such a file and removes one a run leaves.
+
 | Case | Runs | 0.3.1 with | 0.4 with | 0.4 without | $ 0.3.1 with | $ 0.4 with | Note |
 |---|---|---|---|---|---|---|---|
 | auth-tighten | 4, 4 | 1 | 0.94 | 0.81 | 0.23 | 0.27 | noise at 4 runs |
