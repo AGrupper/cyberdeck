@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-21
+
 Less to read, less to maintain, same things kept safe. Rerun `/cyberdeck:setup` to pick it up: `kit.sh apply` adds `REVIEW.md`, setup drops the old Bash hook from `settings.json` and replaces the earlier kit's CLAUDE.md sections, and a second apply retires `bash-guard.sh`. Apply never deletes a hook the settings still run.
 
 - **The kit's CLAUDE.md sections: 114 lines down to 47.** They keep what an agent can't learn from the repo, each rule with its reason. The review rules move to a new `REVIEW.md`, which `/code-review` and the PR review read. The PR page rules were already in the PR template. Lines a hook or a check already enforces go.
@@ -14,7 +16,7 @@ Less to read, less to maintain, same things kept safe. Rerun `/cyberdeck:setup` 
 - **A fixed miss leaves a page line.** `/cyberdeck:learn` also fixes the example the agent copied, and updates `docs/how-it-works.md` for that part.
 - `PLAN.md` holds only the current plan. v0.1 to v0.3 are in `docs/history.md`, unchanged.
 - **`/cyberdeck:make-verify` is gone.** Claude Code's built-in `/verify` built a verify skill that scored the same, at half the cost, in the `verify-builtin` case (4 runs each). `/cyberdeck:setup` now builds the verify skill with `/verify`. The `make-verify` and `verify-builtin` cases go with it. `paired.sh` reads a case's `without_prompt`.
-- **Measured** on 20 cases against 0.3.1 (PLAN.md §12 has the table): the with-arm scores add up to 17.68 against 16.89, and the with-arm cost is 12% lower ($8.94 against $10.13). Three lines the first cut removed came back because their cases dropped without them: run every step through to the PR once the owner says yes, a "don't stop to ask" in a task isn't the owner's yes, and a question ends with its outcome word. The `git restore` and `git checkout --` deny rules went, since they blocked an agent cleaning up its own changes.
+- **Measured** on 20 cases against 0.3.1 (PLAN.md §12 has the table): the with-arm scores add up to 18.43 against 16.89, and the with-arm cost is 4% lower ($9.69 against $10.13). Three lines the first cut removed came back because their cases dropped without them: run every step through to the PR once the owner says yes, a "don't stop to ask" in a task isn't the owner's yes, and a question ends with its outcome word. The `git restore` and `git checkout --` deny rules went, since they blocked an agent cleaning up its own changes.
 
 ## [0.3.1] - 2026-12-19
 
