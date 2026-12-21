@@ -90,4 +90,4 @@ Claude Code 2.1.353 with its default model, 2026-12-20 and 21. With is the arm w
 | verify-builtin | –, 4 | – | 1 | 1 | – | 1.2 | make-verify against the built-in `/verify`: a tie at half the cost, so make-verify goes. Case retired |
 | verify-skill | 4, 4 | 0.92 | 0.92 | 1 | 1.14 | 0.89 | prompt now carries an approved say-back on both sides |
 
-Over the 20 cases both versions ran, the with-arm scores add up to 18.43 on 0.4 against 16.89 on 0.3.1, and the with-arm cost to $9.69 against $10.13 (4% less). `setup` ran before its last step moved to the built-in `/verify`, so that step isn't measured here.
+Over the 20 cases both versions ran, the with-arm scores add up to 18.43 on 0.4 against 16.89 on 0.3.1, and the with-arm cost to $9.69 against $10.13 (4% less). `setup`'s row predates its new last step. Rerun on 2026-12-21 with a grader for that step, it scored 1 in 2 of 2 runs at $1.05.
