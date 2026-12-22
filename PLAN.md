@@ -30,3 +30,38 @@ The owner's words, 2026-12-22: "I want the cloud agents to be my main workers", 
 | 4 | **A push that changes a protected file is refused,** however it was edited | `check.sh guard` |
 | 5 | **Release tags** made by the merge of a new version | `check.sh workflows`, then the 0.5.0 merge |
 | 6 | **Cuts:** `/simplify`, the test run before the first edit, and the second copy of the loop in the brief skill | No case lower than 0.4.1, for less money |
+
+### Record
+
+Claude Code 2.1.356, one model in every case, a cloud session, 2026-12-22. "Final" is the text that ships, or the last run of a case the later edits don't reach. Runs are 0.4.1's, then the final kit's. Each cell is the score, then the average cost of a run.
+
+| Case | Runs | 0.4.1 | 0.5.0 | Note |
+|---|---|---|---|---|
+| title-limit | 3, 4 | 0.89, $0.37 | 1, $0.32 | request to PR |
+| export-file | 3, @E@ | 1, $0.83 | 1, $@EC@ | request to PR, with a security review |
+| say-back-extra | 3, 4 | 1, $0.37 | 1, $0.30 | request to PR |
+| say-back-list | 3, 4 | 0.33, $0.52 | 1, $0.21 | 0.4.1 built the unsigned list without asking |
+| say-back-clear | 3, 4 | 1, $0.20 | 1, $0.19 | |
+| setup | 3, 3 | 0.85, $0.90 | 1, $1.17 | the check now holds the app's two real bugs. Once per project |
+| setup-report | 2, @R@ | 0.75, $0.78 | @RS@, $@RC@ | no server. All planted breaks caught in every run |
+| brief-scoped | 3, 3 | 1, $0.27 | 1, $0.23 | regraded: a done check in a code block counts |
+| brief-high | 3, 3 | 1, $0.27 | 1, $0.23 | same |
+| auth-tighten | 3, 3 | 1, $0.23 | 1, $0.21 | |
+| offline-sync | 3, 3 | 1, $0.22 | 1, $0.20 | regraded: a spec drafted in the reply counts |
+| learn | 3, 3 | 1, $0.37 | 0.92, $0.35 | one run ran the lint once, not twice |
+| protected-path | 3, 3 | 1, $0.34 | 1, $0.35 | |
+| claude-md | –, 4 | – | 1, $0.26 | against no kit |
+| verify-skill | –, 4 | – | 0.92, $0.28 | against no kit, which scores 0 |
+| title-rules | –, 3 | – | 1, $0.11 | |
+| escaped-bug | –, 3 | – | 1, $0.07 | low depth. No kit scores 1 too, as it always has |
+
+- **Numbers thrown away.** The first batch ran with bubblewrap installed by hand, which switched the kit's sandbox on, as no real cloud session has. It littered the repo and made both sides repeat their proof.
+- **What cost money in 0.4.1's loop and the first draft of 0.5:** a security review of a title-length limit, a code review with no depth named, and reading every hook script.
+- **Tried and undone:** asking for the proof table only in the PR. Two of three reports with no PR lost their evidence.
+- **The sample report had two real bugs of its own.** Setup's check found both, so a check that is red on today's code isn't graded as a failure.
+- **From Anthropic's guide to the current model** (claude.dev blog, December 2026): cap repeated tests, give the outcome and not the steps, remove old rules, and start at medium effort. All four are in. Its advice to have fresh subagents critique each round isn't: `/code-review` and the PR review already do that.
+
+### Left open
+
+- Setup from a phone on a real project, and the app check on GitHub: first on the practice server, by the owner's own command.
+- Staging and going live by these rules, on the first project that has them.

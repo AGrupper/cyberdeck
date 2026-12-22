@@ -26,7 +26,7 @@ export function byMonth(sales) {
 }
 
 export function render({ sales, skipped }) {
-  const rows = byMonth(sales).map((m) => `| ${m.month} | ${m.total.toFixed(2)} | ${m.count} |`);
+  const rows = byMonth(sales).map((m) => `| ${m.month} | ${(Math.round(m.total * 100) / 100 || 0).toFixed(2)} | ${m.count} |`);
   return ["# Sales by month", "", "| Month | Total | Sales |", "|---|---|---|", ...rows, "", `Skipped rows: ${skipped}`, ""].join("\n");
 }
 

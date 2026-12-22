@@ -105,7 +105,7 @@ This is the part the rest leans on: the owner doesn't read code, so without it n
    - an API or a command: a real request against the running thing
    - data or a report: a small made-up input whose right answer you worked out by hand, not with the project's own code
    - a document or a design: what a script can check (links, numbers against their source, sizes), and a rendered picture for the owner
-   What's right comes from the spec, the README or the owner, not from what the code does today. A row that's red on today's code has found a bug: keep the row, tell the owner, and make the fix the first task.
+   What's right comes from the spec, the README or the owner, not from what the code does today. Where they don't say, ask the owner and leave it out of the check until they answer. A row that's red on today's code has found a bug: keep the row, tell the owner, and make the fix the first task.
 3. **It runs in a fresh cloud session with no key,** on made-up data, so GitHub can run it too. When the project calls an outside service, answer those calls with a local stand-in. A check that needs a real key or real data goes in `docs/checking.md` as its own line, with when to run it.
 4. **See every row fail.** Break what each row covers, one at a time, run the check, see that row go red, and put the code back. A row that stays green isn't a check: fix it.
 5. **Write `docs/checking.md`,** for an owner who doesn't read code: one table with what the project produces, how it's checked, what a good result looks like, and what they'll be shown, then what no check covers yet.
