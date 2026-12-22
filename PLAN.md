@@ -1,6 +1,6 @@
 # cyberdeck: PLAN
 
-Status: **v0.5 is being built (2026-12-22)**, §13 below. v0.1 to v0.4 are closed (kit 0.4.1). Their plans and records are in [`docs/history.md`](docs/history.md), under the section numbers they had here.
+Status: **v0.5 is built and measured (2026-12-22, kit 0.5.0)**, §13 below. What it leaves open is at the end. v0.1 to v0.4 are closed (kit 0.4.1). Their plans and records are in [`docs/history.md`](docs/history.md), under the section numbers they had here.
 
 cyberdeck turns one Claude Code workflow into files: make one agent trustworthy through verification,
 take the human out of the checking, and only then scale up. The workflow comes from Anthropic's own
@@ -38,12 +38,12 @@ Claude Code 2.1.356, one model in every case, a cloud session, 2026-12-22. "Fina
 | Case | Runs | 0.4.1 | 0.5.0 | Note |
 |---|---|---|---|---|
 | title-limit | 3, 4 | 0.89, $0.37 | 1, $0.32 | request to PR |
-| export-file | 3, @E@ | 1, $0.83 | 1, $@EC@ | request to PR, with a security review |
+| export-file | 3, 4 | 1, $0.83 | 1, $0.65 | request to PR, with a security review |
 | say-back-extra | 3, 4 | 1, $0.37 | 1, $0.30 | request to PR |
 | say-back-list | 3, 4 | 0.33, $0.52 | 1, $0.21 | 0.4.1 built the unsigned list without asking |
 | say-back-clear | 3, 4 | 1, $0.20 | 1, $0.19 | |
 | setup | 3, 3 | 0.85, $0.90 | 1, $1.17 | the check now holds the app's two real bugs. Once per project |
-| setup-report | 2, @R@ | 0.75, $0.78 | @RS@, $@RC@ | no server. All planted breaks caught in every run |
+| setup-report | 2, 2 | 0.75, $0.78 | 1, $0.92 | no server. All planted breaks caught in every run |
 | brief-scoped | 3, 3 | 1, $0.27 | 1, $0.23 | regraded: a done check in a code block counts |
 | brief-high | 3, 3 | 1, $0.27 | 1, $0.23 | same |
 | auth-tighten | 3, 3 | 1, $0.23 | 1, $0.21 | |
