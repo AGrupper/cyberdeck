@@ -7,9 +7,6 @@ on:
   push:
     branches: [__DEFAULT_BRANCH__]
 
-concurrency:
-  group: release-tag
-
 permissions:
   contents: write
 

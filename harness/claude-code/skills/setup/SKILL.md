@@ -121,7 +121,7 @@ Skip this for a project that needs no key and runs nowhere. Otherwise write `doc
   - It shares nothing with live: no data, storage, account or key that can write to live. Made-up data only, never a copy of real data.
   - Its command is its own script, such as `npm run deploy:staging`, runs from a cloud session, and can't deploy live.
   - A session signs in by itself with a test sign-in that exists only there.
-- **Going live** happens on the owner's word, from a phone, and no session holds the live key. The simplest way is a host that deploys when a `live` branch changes: the owner merges a PR into it. Write how to go live, how to roll back, and what a rollback doesn't undo, such as data.
+- **Going live** happens on the owner's word, from a phone, and no session holds the live key. The simplest way is a host that deploys when a `live` branch changes: the owner merges a PR into it. Keep that name: the push guard and the deny rules refuse a push to `live`. Turn off the host's builds for other branches. Write how to go live, how to roll back, and what a rollback doesn't undo, such as data.
 
 ## 8. Report
 
@@ -137,7 +137,7 @@ Commit the kit files on a branch and open a PR when the owner asks.
 With the github group, tell the owner that the checks are red from the start when something is wrong. `CYBERDECK_GUARDS` set to `observe` makes the PR guards only warn. The main alarm emails about any commit that lands on the default branch without a merged PR.
 
 **The hard stop on GitHub, where it's free.** A public repo gets rulesets for free, and a private one needs a paid plan ([GitHub's plans](https://docs.github.com/en/get-started/learning-about-github/githubs-plans)).
-- **Public repo:** offer the owner two rulesets with nobody on their bypass list, in Settings → Rules. On the default branch: require a PR, block force pushes and deletion. On all tags: block updates, force pushes and deletion.
+- **Public repo:** offer the owner two rulesets with nobody on their bypass list, in Settings → Rules. On the default branch, and on `live` if there is one: require a PR, block force pushes and deletion. On all tags: block updates, force pushes and deletion.
 - **Private repo on GitHub Free:** nothing on GitHub stops a merge or a push, so a red check only warns. Tell the owner the one rule that makes up for it: don't merge red.
 
 ## Gotchas

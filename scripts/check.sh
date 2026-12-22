@@ -413,6 +413,18 @@ check_guard() {
 	git_w switch -q -c lock-e main && jq '.x = 1' "$d/work/.claude/settings.json" > "$tmp/s.json" && cp "$tmp/s.json" "$d/work/.claude/settings.json"
 	jq -n --arg h "$(hash "$tmp/s.json")" '{files: {}, merged: {".claude/settings.json": $h}}' > "$d/work/.claude/cyberdeck.json" && git_w commit -q -a -m x
 	passes "a settings file setup wrote"
+	refused push origin HEAD:live; git_w switch -q -c live && refused push origin HEAD
+	# A mode change keeps the content, so the stamp alone would let it through.
+	git_w switch -q -c lock-f main && jq -n --arg h "$(hash "$d/work/.claude/hooks/pre-push.sh")" '{files: {".claude/hooks/pre-push.sh": $h}}' > "$d/work/.claude/cyberdeck.json"
+	git_w update-index --chmod=-x .claude/hooks/pre-push.sh && git_w commit -q -m x .claude/cyberdeck.json --include > /dev/null; git_w ls-tree HEAD .claude/hooks/pre-push.sh | grep -q ^100644 || { echo "the mode test didn't change the mode"; rc=1; }
+	git_w checkout -q -f; locked "a hook made non-executable" .claude/hooks/pre-push.sh
+	# It must refuse, not pass, when it can't compare: a push by URL, and no copy of the default branch.
+	git_w switch -q -f -c lock-g main && echo b > "$d/work/src/auth/login.ts" && git_w commit -q -a -m x
+	git_w push "$d/remote.git" HEAD > "$tmp/push.log" 2>&1 && { echo "the pre-push hook allowed a protected change pushed by URL"; rc=1; }
+	grep -q 'protected files: src/auth/login.ts' "$tmp/push.log" || { echo "a push by URL wasn't checked: $(tail -2 "$tmp/push.log")"; rc=1; }
+	git clone -q --depth 1 --single-branch --branch lock-c "file://$d/remote.git" "$d/shallow" 2> /dev/null; cp "$h/pre-push.sh" "$d/shallow/.git/hooks/pre-push"
+	(cd "$d/shallow" && git switch -q -c lock-h && echo z > src/auth/login.ts && git "${g[@]}" commit -q -a -m x && CLAUDECODE=1 git push origin HEAD) > "$tmp/push.log" 2>&1 && { echo "the pre-push hook allowed a push it couldn't check"; rc=1; }
+	grep -q "can't check the protected files" "$tmp/push.log" || { echo "a push it couldn't check wasn't refused for that: $(tail -2 "$tmp/push.log")"; rc=1; }
 	owner switch -q task
 
 	# A clone that push-guard.sh guarded can't push its main either, and a repo's own pre-push hook is left alone.
