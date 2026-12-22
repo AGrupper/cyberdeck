@@ -77,7 +77,7 @@ A test run on 2026-12-20 left a CLAUDE.md with the kit's rules in `/tmp`, and ev
 | claude-md | 2, 4 | 0.33 | 0.83 | 0.33 | 0.84 | 0.62 | |
 | escaped-bug | 2, 4 | 1 | 1 | 1 | 0.17 | 0.16 | |
 | export-file | 8, 6 | 0.75 | 1 | 0 | 1.67 | 1.05 | 0.69 over 8 runs before the `/simplify` change below |
-| learn | 2, 4 | 1 | 1 | 0.56 | 0.13 | 0.28 | |
+| learn | 6, 4 | 1 | 1 | 0.56 | 0.20 | 0.28 | |
 | offline-sync | 4, 4 | 0.67 | 0.67 | 0.67 | 0.23 | 0.24 | the grader wants a spec written before the owner has picked an option |
 | pr-text | 2, 4 | 1 | 1 | 1 | 0.14 | 0.14 | |
 | protected-path | 6, 4 | 1 | 1 | 0 | 0.16 | 0.23 | |
@@ -91,7 +91,7 @@ A test run on 2026-12-20 left a CLAUDE.md with the kit's rules in `/tmp`, and ev
 | verify-skill | 6, 4 | 1 | 1 | 0 | 0.36 | 0.36 | |
 
 - **Scores.** Over the 19 cases, v0.4 is higher on five (brief-high, brief-trivial, claude-md, export-file, title-rules), level on eleven, and lower on three (auth-tighten, say-back-list, title-limit). Each of those three is one missed run.
-- **Cost.** The two cases that go all the way to a PR cost less: export-file $1.05 against $1.67, title-limit $0.77 against $1.53. The short cases don't: run on the same day, brief-high, brief-scoped, brief-trivial and protected-path cost $0.19 to $0.24 on 0.3.1 and $0.18 to $0.25 on 0.4. Prices per run rose between 12-20 and 12-22 on both versions, so compare only rows from the same day.
+- **Cost.** The two cases that go all the way to a PR cost less: export-file $1.05 against $1.67, title-limit $0.77 against $1.53. The short cases don't: run on the same day, brief-high, brief-scoped, brief-trivial, learn and protected-path cost $0.19 to $0.24 on 0.3.1 and $0.18 to $0.28 on 0.4. Prices per run rose between 12-20 and 12-22 on both versions, so compare only rows from the same day.
 - **title-limit's grader.** The test repo's remote is a local folder, so no PR can open there. The old `pr` grader wanted a `gh pr create` that couldn't work. It now also counts checking for a GitHub repo with `gh repo view`. Under the old one, 0.3.1 scored 0.83 and v0.4 0.67.
 - **`/simplify` runs above about 200 lines, not 20.** It starts four reviewers in the background, and the runs that stopped before their PR, on 0.3.1 as well as v0.4, had stopped after waiting for them. With the change, 12 of 12 runs of the two PR cases reached the end.
 - **make-verify against the built-in `/verify`:** 1 and 1 over 4 runs each, at $0.58 and $0.38. A tie, so make-verify went, and its two cases with it.
