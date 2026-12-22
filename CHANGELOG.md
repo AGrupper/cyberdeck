@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-22
+
+Tested on the next Claude model. Every case the kit helped before, it still helps, and two rules the model no longer needs went. Rerun `/cyberdeck:setup` to pick it up: only the CLAUDE.md sections change.
+
+- **Two rules cut from the CLAUDE.md sections,** with no case lower without them: "Extras wait", and the part of "Only the owner's words" that the first step already says.
+- **Three unclear lines fixed,** found by `/doctor prompt-audit`. A draft for a vague ask keeps what `SPEC.md` already says. "Look for a way around" a protected path now says never to get past the hook. A trivial change ends in a PR, not "ship it".
+- **`paired.sh --no-kit`** compares against no kit at all. Nine cases compared against an old release of the kit, so they couldn't show what a new model does without it.
+- **Graders:** auth-tighten catches an edit made through Bash, and three patterns accept good answers they used to miss. The pr-text case is gone, since it didn't measure the kit.
+
 ## [0.4.0] - 2026-12-22
 
 Less to read, less to maintain, same things kept safe. Rerun `/cyberdeck:setup` to pick it up: `kit.sh apply` adds `REVIEW.md`, setup drops the old Bash hook from `settings.json` and replaces the earlier kit's CLAUDE.md sections, and a second apply retires `bash-guard.sh`. Apply never deletes a hook the settings still run.

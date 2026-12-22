@@ -2,7 +2,7 @@
 
 My own workflow kit for building software with coding agents: a lot of output, at very high quality.
 
-**Status:** 0.4.0. Hand over a task in plain words. Claude says back what it understood, waits for a yes, builds only that, tests it itself and comes back with a PR written for someone who doesn't read code. The owner keeps merge and going live. `PLAN.md` §12 is v0.4's plan and measured record, and the release history is in [`CHANGELOG.md`](CHANGELOG.md).
+**Status:** 0.4.1. Hand over a task in plain words. Claude says back what it understood, waits for a yes, builds only that, tests it itself and comes back with a PR written for someone who doesn't read code. The owner keeps merge and going live. `PLAN.md` §12 is v0.4's plan and measured record, and the release history is in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Use it
 

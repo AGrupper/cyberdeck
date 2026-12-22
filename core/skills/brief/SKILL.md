@@ -77,7 +77,7 @@ Leave out step-by-step instructions, and your theory of the cause. List the fact
 |---|---|---|
 | trivial | Make the change in your own worktree from the latest default branch, check the diff, then commit, push and open the PR | The diff |
 | well-scoped | Your own worktree from the latest default branch (`git fetch origin`, then `git worktree add .claude/worktrees/<task> -b <task> origin/<default branch>`): build, prove, review, commit, push, open the PR, then wait for CI and the PR review on the final commit | `/code-review`, after `/simplify` when the diff is over about 200 lines |
-| vague or big | Write a draft `SPEC.md` (requirements, non-goals, how to verify, open questions) and stop to ask about the open questions. Once it's agreed, build it in a fresh session from `SPEC.md`. The PR review checks the diff against it | `/code-review` and `/simplify` |
+| vague or big | Draft `SPEC.md`, or the changes to it if there is one, keeping what's already there (requirements, non-goals, how to verify, open questions) and stop to ask about the open questions. Once it's agreed, build it in a fresh session from `SPEC.md`. The PR review checks the diff against it | `/code-review` and `/simplify` |
 | high | Like vague or big if it isn't clear yet, otherwise like well-scoped, plus your own staging run with made-up data, when the repo has staging | Everything above, plus `/security-review` and a deeper `/code-review` level, and a plain explanation in the PR of what could go wrong and how you tested it |
 
 Whatever the tier, add `/security-review` when the change touches auth, secrets, file paths, a shell or query built from input, or stored user data. A subagent runs it and returns the report, so the loop goes on to ship.
