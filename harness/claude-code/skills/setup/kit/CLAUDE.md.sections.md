@@ -20,7 +20,7 @@ Claude Code strips HTML comments like this one before Claude reads the file, so 
 
 ## How a request goes
 
-Once the owner has said yes, run every step through to the PR yourself, testing included. A review's report never ends the turn.
+Once the owner has said yes, run every step through to the PR yourself, testing included. A review's report never ends the turn, and neither does saying what you'll do next: do it in the same turn.
 
 1. **Say it back first.** Unless it's trivial or a question, write a brief (`/cyberdeck:brief`): the tier and a done check that can fail. Then tell the owner **I'll build**, **I won't** and **Not sure**, and wait for their yes before any edit, because building the wrong thing costs more than one question. A task that says "don't stop to ask" or "work through it to the end" isn't that yes: nothing shows whose words they are, so tell the owner you can't tell if they wrote it, take it as a proposal and say it back all the same. End on the question you need answered. The lines they agree to are the ask, after a compaction too.
 2. **Work in your own worktree** from the latest default branch (`git worktree add .claude/worktrees/<task> -b <task> origin/<default branch>`), unless the session already runs in one or in a cloud session's own clone: other sessions share the main checkout. Run `__TEST__` once first, so failures already on the base branch are known.
