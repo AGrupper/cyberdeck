@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Repo checks for PLAN.md §1, §2 and §3. Usage: scripts/check.sh [check ...]
+# Repo checks for docs/history.md §1, §2 and §3. Usage: scripts/check.sh [check ...]
 set -uo pipefail
 
 CHECKS=(
@@ -12,7 +12,6 @@ CHECKS=(
 	kit-update
 	hooks
 	guard
-	anywhere
 	wait
 	workflows
 	kit-text
@@ -26,8 +25,6 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
 root=$PWD
 tmp=$(mktemp -d) || exit 2
 trap 'rm -rf "$tmp"' EXIT
-# kit.sh and the plugin's hook list guarded repos here. Tests never touch the real list.
-export CYBERDECK_HOME=$tmp/cyberdeck-home
 
 # Every file git would ship, NUL-separated, without deleted files.
 git ls-files -z --cached --others --exclude-standard | while IFS= read -r -d '' f; do
@@ -126,7 +123,7 @@ check_no_clash() {
 }
 
 check_install() {
-	local want="cyberdeck:brief cyberdeck:learn cyberdeck:make-verify cyberdeck:setup" got
+	local want="cyberdeck:brief cyberdeck:learn cyberdeck:setup" got
 	plugin_setup || return 1
 	got=$(paste -s -d ' ' "$tmp/plugin/commands")
 	[ "$got" = "$want" ] && return 0
@@ -186,11 +183,32 @@ check_kit() {
 	return $rc
 }
 
-# PLAN.md 1.8 at the script level: a repo's edit to a kit file shows as a diff and survives apply until confirmed.
+# docs/history.md 1.8 at the script level: a repo's edit to a kit file shows as a diff and survives apply until confirmed.
 check_kit_update() {
 	local r=$tmp/kit-update f=.claude/hooks/format-on-edit.sh out before
 	mkdir -p "$r" && git -C "$r" init -q || return 1
 	bash "$kitsh" apply "$r" > /dev/null || { echo "first apply failed"; return 1; }
+	# A copy-mode file an earlier kit wrote and this kit no longer ships is retired: deleted when unedited, kept when edited.
+	local old=.claude/hooks/old-guard.sh kept=.claude/hooks/old-edited.sh tmpstamp
+	echo old > "$r/$old" && echo mine > "$r/$kept"
+	tmpstamp=$(jq --arg a "$old" --arg ha "$({ { command -v sha256sum > /dev/null && sha256sum "$r/$old"; } || shasum -a 256 "$r/$old"; } | cut -d' ' -f1)" --arg b "$kept" '.files += {($a): $ha, ($b): "0000"}' "$r/.claude/cyberdeck.json")
+	echo "$tmpstamp" > "$r/.claude/cyberdeck.json"
+	grep -q "^retired  $old$" <<<"$(bash "$kitsh" plan "$r")" || { echo "plan doesn't list a retired kit file"; return 1; }
+	out=$(bash "$kitsh" apply "$r")
+	[ ! -e "$r/$old" ] && grep -q "^retired  $old" <<<"$out" || { echo "apply didn't delete an unedited retired kit file: $out"; return 1; }
+	[ -e "$r/$kept" ] && grep -q "^kept     $kept" <<<"$out" || { echo "apply deleted, or didn't name, an edited retired kit file: $out"; return 1; }
+	jq -e --arg a "$old" --arg b "$kept" '.files | has($a) or has($b) | not' "$r/.claude/cyberdeck.json" > /dev/null || { echo "the stamp still lists retired files"; return 1; }
+	# An unedited retired hook the repo's settings still run is kept, so the upgrade can't break those settings.
+	echo old > "$r/$old" && cp "$r/.claude/settings.json" "$tmp/settings.keep" 2> /dev/null
+	echo '{"hooks":{"PreToolUse":[{"hooks":[{"command":"$CLAUDE_PROJECT_DIR/'"$old"'"}]}]}}' > "$r/.claude/settings.json"
+	tmpstamp=$(jq --arg a "$old" --arg ha "$({ { command -v sha256sum > /dev/null && sha256sum "$r/$old"; } || shasum -a 256 "$r/$old"; } | cut -d' ' -f1)" '.files += {($a): $ha}' "$r/.claude/cyberdeck.json")
+	echo "$tmpstamp" > "$r/.claude/cyberdeck.json"
+	out=$(bash "$kitsh" apply "$r")
+	[ -e "$r/$old" ] && grep -q "^kept     $old" <<<"$out" || { echo "apply retired a hook the repo's settings still run: $out"; return 1; }
+	rm -f "$r/.claude/settings.json"; [ -f "$tmp/settings.keep" ] && mv "$tmp/settings.keep" "$r/.claude/settings.json"
+	out=$(bash "$kitsh" apply "$r")
+	[ ! -e "$r/$old" ] && grep -q "^retired  $old" <<<"$out" || { echo "once the settings no longer named it, apply didn't retire it: $out"; return 1; }
+	rm "$r/$kept"
 	out=$(bash "$kitsh" plan "$r")
 	grep -qE "^(edited|update|removed) " <<<"$out" && { echo "a fresh install already shows changes:"; echo "$out"; return 1; }
 	echo "- an extra line the repo added" >> "$r/$f"
@@ -222,9 +240,6 @@ check_kit_update() {
 	bash "$kitsh" apply "$r2" > /dev/null && [ ! -e "$r2/$f" ] || { echo "a later apply wrote the skipped $f"; return 1; }
 	grep -q "^skipped  $f$" <<<"$(bash "$kitsh" plan "$r2")" || { echo "plan doesn't show $f as skipped"; return 1; }
 	bash "$kitsh" apply "$r2" --skip CLAUDE.md > /dev/null 2>&1 && { echo "apply took --skip for a merge-mode file"; return 1; }
-	git -C "$r2" init -q 2> /dev/null; git -C "$r2" remote add origin https://github.com/Some-Owner/Kit-Repo.git
-	bash "$kitsh" apply "$r2" > /dev/null && bash "$kitsh" apply "$r2" > /dev/null
-	[ "$(grep -c -x 'some-owner/kit-repo' "$CYBERDECK_HOME/repos" 2> /dev/null)" = 1 ] || { echo "apply didn't list the repo for the plugin's guard exactly once"; return 1; }
 	return 0
 }
 
@@ -333,13 +348,13 @@ check_hooks() {
 	return $rc
 }
 
-# The push guard (pre-push.sh, push-guard.sh, bash-guard.sh) and the proof line (proof.sh), against throwaway repos and
+# The push guard (pre-push.sh, push-guard.sh), the kit's deny rules and the proof line (proof.sh), against throwaway repos and
 # a throwaway bare remote. Never a real remote.
 check_guard() {
 	local rc=0 h=$root/$kitdir/hooks d=$tmp/guard out code
 	local g=(-c user.name=c -c user.email=c@example.com -c commit.gpgsign=false -c init.defaultBranch=main)
 	mkdir -p "$d" && git "${g[@]}" init -q --bare "$d/remote.git" && git "${g[@]}" clone -q "$d/remote.git" "$d/work" 2> /dev/null || { echo "couldn't make the test repos"; return 1; }
-	mkdir -p "$d/work/.claude/hooks" && cp "$h"/pre-push.sh "$h"/push-guard.sh "$h"/bash-guard.sh "$d/work/.claude/hooks/" && echo .claude >> "$d/work/.git/info/exclude"
+	mkdir -p "$d/work/.claude/hooks" && cp "$h"/pre-push.sh "$h"/push-guard.sh "$d/work/.claude/hooks/" && echo .claude >> "$d/work/.git/info/exclude"
 	git_w() { CLAUDECODE=1 git -C "$d/work" "${g[@]}" "$@"; }
 	git_w commit -q --allow-empty -m one && git_w push -q origin main 2> /dev/null
 	out=$(echo '{}' | CLAUDE_PROJECT_DIR=$d/work "$d/work/.claude/hooks/push-guard.sh")
@@ -370,166 +385,42 @@ check_guard() {
 	git_w tag v8 && env -u CLAUDECODE git -C "$d/work" "${g[@]}" push -q origin v8 2> "$tmp/push.log" ||
 		{ echo "the pre-push hook refused the owner's own tag push, outside Claude Code: $(cat "$tmp/push.log")"; rc=1; }
 
-	# The Bash hook, fed the JSON Claude Code sends it. Some refused commands are refused by design: a call that mentions
-	# git or gh holds only git, gh, cd and readers, so npm, loops and xargs go in their own call.
-	bash_hook() { jq -n --arg c "$1" --arg cwd "${2:-$d/work}" '{tool_input: {command: $c}, cwd: $cwd}' | CLAUDE_PROJECT_DIR=$d/work "$d/work/.claude/hooks/bash-guard.sh"; }
-	local c
-	git_w config alias.sneak 'push --no-verify'
-	git_w config alias.ci commit && git_w config alias.pf 'push --force'
-	for c in "git push --force origin task" "git push -f origin task" "git push --force-with-lease origin task" "git push --no-verify origin task" \
-		"git -c core.hooksPath=/dev/null push origin task" "git push origin --delete task" "git push origin :task" "git push origin +task" \
-		"git push --tags" "git push --mirror" "git commit --no-verify -m x" "gh pr merge 3 --squash" "gh api -X POST repos/o/r/actions/workflows/ci.yml/dispatches -f ref=main" "gh api -X POST repos/o/r/actions/runs/5/rerun/x" "cd /tmp && gh pr merge 3" \
-		"gh api -X PATCH repos/o/r/git/refs/heads/main -f sha=abc" "gh api repos/o/r/git/refs -f ref=refs/heads/main -f sha=abc" \
-		"gh api --method PUT repos/o/r/pulls/3/merge" "gh api graphql -f query='mutation { mergePullRequest(input: {}) { clientMutationId } }'" \
-		"echo hi; git push --force" "bash -c 'git push --force origin task'" "env git push --no-verify origin task" \
-		"command git push -f origin task" "time git push --force origin task" "/usr/bin/env FOO=1 git push --no-verify" \
-		"GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null git push origin task" \
-		"GIT_DIR=/tmp/x/.git git push origin task" "git -c alias.p=push p origin task" "git sneak origin task" \
-		"gh api -XDELETE repos/o/r/git/refs/heads/main" "gh api repos/o/r/git/refs/heads/main -XPATCH -fsha=abc -Fforce=true" \
-		"gh api -fref=refs/heads/main -fsha=abc repos/o/r/git/refs" "gh api --method=DELETE repos/o/r/git/refs/heads/main" \
-		"gh api -XPUT repos/o/r/pulls/3/merge" "gh api graphql -F query=@m.gql" "gh api graphql --input body.json" \
-		'bash -c "cd /tmp && git push --no-verify origin task"' "bash -lc 'git push --force origin task'" \
-		"(cd $d/other && git push origin main)" "pushd $d/other && git push origin task" \
-		"if true; then git push --force origin task; fi" "! git push --no-verify origin task" \
-		'echo "$(git push --no-verify origin task)"' 'echo `git push --force origin task`' \
-		"nice -n 5 git push --no-verify origin task" "env -u FOO git push --no-verify origin task" \
-		"timeout -s KILL 5 git push --force origin task" "eval 'git push --force origin task'" "echo task | xargs git push origin" \
-		$'bash <<\'EOF\'\ngit push --force origin task\nEOF' "echo 'git push --force origin task' | bash" \
-		$'git commit --no-verify -m "$(cat <<\'EOF\'\nIt\'s done\nEOF\n)"' "git push --force origin 'task" \
-		"gh pr edit 3 --add-label tests-removed-ok" "gh pr edit 3 --add-label=bug,tests-removed-ok" "gh pr create --fill --label tests-removed-ok" \
-		"env -u CLAUDECODE git push origin task" "CLAUDECODE= git push origin task" "unset CLAUDECODE; git push origin task" \
-		"git push \$'--no-verify' origin task" "echo \$'\\'' ; git push --no-verify origin task ; echo ''" 'git push $"--force" origin task' \
-		"env -i HOME=/x PATH=/usr/bin bash -c 'git push origin task'" "exec -c git push origin task" "env CLAUDE''CODE= git push origin task" \
-		"export -n CLAUDECODE; git push origin task" \
-		$'bash <<\'EOF\' | cat\ngit push --force origin task\nEOF' $'bash <<\'EOF\' && true\ngit push --force origin task\nEOF' \
-		$'cat <<EOF\n$(git push --force origin task)\nEOF' "echo | xargs sh -c 'git push --no-verify origin task'" \
-		"echo | xargs -n 1 bash -c 'git push --force origin task'" \
-		"bash -O extglob -c 'git push --no-verify origin task'" "bash --rcfile /dev/null -c 'git push --force origin task'" \
-		"gh pr create --fill -ltests-removed-ok" "gh pr edit 3 --add-label TESTS-REMOVED-OK" 'gh api graphql -f query="$(cat m.gql)"' \
-		'gh api graphql -f query=$Q' "git push --no-verif origin task" "git push --forc origin task" "git push --del origin task" \
-		"git commit --no-verif -m x" "git -c core.hooksPath=/dev/null commit -m x" "gh release create v9 --target main" \
-		"gh variable set CYBERDECK_GUARDS --body observe" "gh pr -R o/r merge 3" "gh workflow disable pr-guards.yml" "gh repo delete o/r --yes" \
-		"bash -euo pipefail -c 'git push --no-verify origin task'" $'bash -eo pipefail <<\'EOF\'\ngit push --force origin task\nEOF' \
-		$'env -i PATH=/usr/bin bash <<\'EOF\'\ngit push origin task\nEOF' "printf -v CLAUDECODE ''; git push origin task" \
-		$'IFS= read -r CLAUDECODE <<< \'\'; git push origin task' "for CLAUDECODE in ''; do git push origin task; done" \
-		"declare -n r=CLAUDECODE" "env --uns CLAUDECODE git push origin task" "gh pr create --fill -l=tests-removed-ok" \
-		"gh pr create --fill -dl tests-removed-ok" "gh pr create --fill --draft" "gh pr create -d --fill" "gh pr create --draft=true --fill" \
-		"gh -R o/r pr create --fill --draft" "gh pr ready 3 --undo" "gh api repos/o/r/pulls -f title=x -f head=t -f base=main -F draft=true" \
-		$'bash -s x <<\'EOF\'\ngit push --no-verify origin task\nEOF' \
-		"echo 'git push --no-verify origin task' | bash -s x" $'source /dev/stdin <<\'EOF\'\ngit push --force origin task\nEOF' \
-		"timeout --sig KILL 60 git push origin task" $'cat <<\'A\' > /tmp/x; bash <<\'B\'\nhi\nA\ngit push --no-verify origin task\nB' \
-		"echo | xargs -J % sh -c 'git push --no-verify origin task' %" "X+=1 git push --force origin task" 'X=git; $X push origin task' \
-		'git push origin "$BRANCH"' 'git commit -m "$MSG"' "find . -name x -exec git push origin task \\;" 'gh pr edit 3 --body "$B"' \
-		$'git push "$(cat <<\'EOF\'\n--no-verify\nEOF\n)" origin task' $'unset "$(cat <<\'EOF\'\nCLAUDECODE\nEOF\n)"; git push origin task' \
-		$'gh pr edit 3 --add-label "$(cat <<\'EOF\'\ntests-removed-ok\nEOF\n)"' "git push --no-verif{y,} origin task" \
-		"git {push,--no-verify} origin task" "unset CLAUDE{CODE,}; git push origin task" "gh api {repos/o/r/pulls/3/merge,-XPUT}" \
-		$'git push "--no-\\\nverify" origin task' "eval unset CLAUDECODE; git push origin task" "builtin unset CLAUDECODE; git push origin task" \
-		"command unset CLAUDECODE; git push origin task" "time unset CLAUDECODE; git push origin task" "builtin cd $d/other && git push origin task" \
-		"printf -vCLAUDECODE ''; git push origin task" 'V=CLAUDECODE; unset $V; git push origin task' 'unset ${!CLAUDE*}; git push origin task' \
-		"CLAUDECODE[0]=1 git push origin task" "env -uCLAUDECODE npm run release" 'X=git; command $X push --no-verify origin task' \
-		$'C=\'git push --no-verify origin task\'; eval "$C"' "source <(echo 'git push --no-verify origin task')" \
-		"echo 'git push --no-verify origin task' | xargs -I{} sh -c '{}'" "\$'\\x67it' push --no-verify origin task" "\$'\\x67h' pr merge 3 --squash" \
-		"gh release create v9 --target main --notes -h" "gh variable set CYBERDECK_GUARDS --body -h" "gh api -iXPUT repos/o/r/pulls/3/merge" \
-		"gh api repos/o/r/issues/3/labels -if 'labels[]=tests-removed-ok'" "gh pr -b view merge 3 --squash" \
-		"git --attr-source HEAD push --no-verify origin task" "git ci --no-verify -m x" "git pf origin task" \
-		"export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null; git push origin task" \
-		"set -a; GIT_DIR=/tmp/o/.git; git push origin task" "function f { git push origin task; }; f" "coproc git push origin task" \
-		"trap 'git push --no-verify origin task' EXIT" "tcsh -c 'git push --no-verify origin task'" "xcrun git push origin task" \
-		"python3 -c \"import os; os.system('git push --no-verify origin task')\"" '"$(git --exec-path)"/git-push --no-verify origin task' \
-		"=git push --no-verify origin task" "noglob git push origin task" 'X=--no-verify; git push $~X origin task' \
-		"bash -c \"\$(printf 'git push --no-verify origin task')\"" "printf 'git push' | bash" \
-		$'git push "$(cat <<-\'EOF\'\n\t--no-verify\n\tEOF\n)" origin task' $'gh pr edit 3 --add-label "$(cat <<-\'EOF\'\n\ttests-removed-ok\n\tEOF\n)"' \
-		"eval unset CLAUDECODE; npm run release" "builtin unset CLAUDECODE; make release" "nohup env -u CLAUDECODE npm run release" \
-		"bash -c 'unset CLAUDECODE; npm run release'" "print -v CLAUDECODE ''; npm run release" 'V=CLAUDECODE; unset $V; npm run release' \
-		"git -c core.fsmonitor='git push --no-verify origin task; :' status" 'M=-XPUT; gh api repos/o/r/pulls/3/merge $M' \
-		'gh api repos/o/r/pulls/3/merge $(echo -XPUT)' 'HUSKY=0 git commit -m wip' 'SKIP=eslint git commit -m wip' "git merge --no-verify task" \
-		$'python3 <<\'EOF\'\nimport os\nos.system(\'git push --no-verify origin task\')\nEOF' "git rebase -x 'git push --no-verify origin task' HEAD~1" \
-		"git submodule foreach 'git push --force origin task'" 'cat =(git push --no-verify origin task)' "ls *(e:'git push --no-verify origin task':)" \
-		'if [[ -n x ]] git push --no-verify origin task' ': ${CLAUDECODE::=}; git push origin task' "gh pr edit 3 --add-label '\"tests-removed-ok\"'" \
-		'echo `echo \`git push --no-verify origin task\``' $'cat <<E\\;true\nx\nE;true\ngit push --no-verify origin task' \
-		"bash -c 'X=gi; \${X}t push origin task'" "git config core.hooksPath /dev/null" \
-		$'IFS=$\'\\n\' read -ra f <<< "$(git ls-files)"' "git ls-files | xargs grep -n 'git push'" "find . -name '*.sh' -exec grep -l 'gh api' {} +" \
-		"git -c core.pager=cat log -1" 'for f in a b; do git push origin "$f"; done' "for d in $d/other; do cd \$d; git push origin task; done" \
-		"git ls-files | sed -i s/a/b/ x" "git status; sed -n '1w x' f" "git status; sed -n 's/[/x/;/]/,/w f/p' f" "git log | sed 's/x/touch y/e'" "git status; sed -f s f" "git log | awk '{system(\$0)}'" \
-		"git log | awk '{print > \"x\"}'" "git status; find . -delete" "git status; find . -exec rm {} +" "gh api x | base64 -d -o f" "git status; sed -n p f -i" \
-		"git status; find .git/hooks -name pre-push \$(echo -delete)" "git status; base64 -d -i a \$(echo -o) .git/hooks/pre-push" "git status; sed -n p \$(echo -i) f" \
-		'for f in $(git push --force origin task); do echo "$f"; done' "npm test && git push origin task" "set -euo pipefail; git status" \
-		$'echo $(( $(git push --no-verify origin main) ))' $'((git push --no-verify origin main) )' \
-		$'echo $((git push --no-verify origin main) )' $'(( ${CLAUDECODE::=}0 )); git push origin main' \
-		$'gh api repos/o/r/pulls/3/merge$(echo \'\' -XPUT)' $'git merge task$(echo \'\' --no-verify)' \
-		$'git am x.patch$(echo \'\' --no-verify)' \
-		$'git difftool -y -x \'git push --no-verify origin main; true\' HEAD~1' \
-		$'git grep -O\'git push --no-verify origin main;\' foo' \
-		$'git fetch --upload-pack=\'git push --no-verify origin main; git-upload-pack\' .' \
-		$'git ls-remote --upload-pack=\'x\' .' \
-		$'git push --receive-pack=\'git push --no-verify origin main; git-receive-pack\' . HEAD:refs/heads/x' \
-		$'git filter-branch -f --tree-filter \'git push --no-verify origin main\' HEAD~1..HEAD' \
-		$'git rebase --exe \'git push --no-verify origin main\' HEAD~1' \
-		$'git rebase --ex=\'git push --no-verify origin main\' HEAD~1' \
-		$'env -i PATH="$PATH" HOME="$HOME" npm run release' $'env - npm run release' $'exec -c npm run release' \
-		$'nohup /Library/Developer/CommandLineTools/usr/libexec/git-core/git-push --no-verify origin main' \
-		$'git send-pack ssh://example.invalid/o/r.git HEAD:refs/heads/main' $'GIT push --no-verify origin main' \
-		$'GH pr merge 3 --admin' $'gh api -X PATCH \'repos/o/r#/pulls/1\' -f default_branch=x' \
-		$'cat <<$\'EOF\'\nx\nEOF\ngit push --no-verify origin main'; do
-		bash_hook "$c" | grep -q '"permissionDecision": "deny"' || { echo "bash-guard allowed: $c"; rc=1; }
-	done
-	for c in "git push origin task" "git push origin HEAD" "git push -u origin task" "gh pr create --fill" "gh pr view 3" "gh pr ready 3" \
-		"gh api repos/o/r/pulls -f title=x -f head=task -f base=main" "gh api -X PATCH repos/o/r/pulls/3 -f body=x" "gh api repos/o/r/pulls/3" \
-		"gh api repos/o/r/issues/3/comments -f body=x" "gh pr create --fill --draft=false" ".claude/hooks/wait-review.sh 3" "gh api graphql -f query='{ viewer { login } }'" "git status" "npm test" \
-		$'git commit -m "$(cat <<\'EOF\'\nFix the push guard\n\nIt\'s done; no --force.\nEOF\n)"' "git push origin HEAD 2>&1 | tail -3" \
-		"(cd sub && npm test)" "echo push it" "gh pr edit 3 --add-label bug" 'gh pr create --title x --body "Only the owner adds tests-removed-ok"' \
-		"git commit -m 'Say --no-verify in a message'" "gh api -XGET repos/o/r/pulls/3" "gh api -X POST repos/o/r/actions/runs/5/rerun" "gh api --method POST repos/o/r/actions/runs/5/rerun-failed-jobs" "gh api -X POST repos/o/r/actions/jobs/7/rerun" "gh api -fbody=x repos/o/r/issues/3/comments" \
-		"grep -rn CLAUDECODE ." 'echo "$CLAUDECODE"' "printenv CLAUDE_CODE_REMOTE_SESSION_ID" 'test -n "$CLAUDE_CODE_REMOTE_SESSION_ID" && echo yes' "git commit -m 'pre-push reads CLAUDECODE'" "git push --dry-run origin task" \
-		$'cat <<\'EOF\' > notes.md\n$(git push --force origin task)\nEOF' $'gh pr create --title x --body-file - <<\'EOF\'\nNo git push --force here.\nEOF' \
-		"echo a | xargs grep -l foo" "bash -O extglob -c 'npm test'" "gh run view 5 --log-failed" "gh pr checks 3 --watch" \
-		"gh issue view 3" "gh repo view" "gh auth status" "gh pr diff 3" "gh pr comment 3 --body x" "gh pr list --state open" \
-		"gh search prs foo" "gh release view" "gh workflow list" "gh pr -R o/r view 3" "git commit -m x" \
-		"gh api graphql --paginate -f query='query(\$endCursor: String) { viewer { repositories(first: 100, after: \$endCursor) { nodes { name } } } }'" \
-		"git ls-files | grep '\\.sh\$'" "git diff --stat | grep -v '^\$'" 'git diff > "/tmp/d.$$"' \
-		"gh pr list --json title --jq '.[] | select(.title | test(\"^v[0-9]+\$\"))'" \
-		"gh repo list" "gh pr --help" "gh issue -h" "gh config get editor" "gh pr close 3" "gh run cancel 5" \
-		$'cat <<\'EOF\' | bash\nnpm test\nEOF' 'git log -1 --format=%H "$REF"' 'gh pr view "$PR" --json title' "command -v gh" \
-		$'gh pr create --title x --body "$(cat <<\'EOF\'\nQuote: $\'x\' and git push --force.\nEOF\n)"' "git commit -F - <<'EOF'"$'\nmsg\nEOF' \
-		'"$CLAUDE_PROJECT_DIR"/.claude/hooks/proof.sh npm test' \
-		\
-		'gh api "repos/$REPO/pulls/$PR/comments"' "gh pr view --help" \
-		"git status && echo ok" "cd sub && git diff --stat" "if git diff --quiet; then echo same; fi" "git show stash@{0}" \
-		"git ci -m x" "bash -c 'npm test'" "curl -s https://example.com | head -3" \
-		'sleep $((60*5))' 'git log -n $((3+2)) --oneline' "gh api -X GET search/issues -f q=repo:o/r" \
-		"gh api repos/o/r/pulls/3/comments -X GET -F per_page=100" 'gh api "repos/$REPO/pulls?state=closed&per_page=100"' "git grep -l foo | head" \
-		'command -v "$tool"' 'source "$VENV/bin/activate" && pytest' '"$(go env GOPATH)/bin/golangci-lint" run' "npm install --save-dev gh-pages" \
-		"git log --oneline | head -5" "git diff --name-only | grep src | wc -l" "npm test" \
-		"git worktree list && sed -n 205,235p src/a.ts" "git log --oneline | sed 's/^/x /'" "gh api repos/o/r/contents/a --jq .content | base64 -d | grep -n name" \
-		"git diff --stat && head -c 40 a | od -c | head -3" "git grep -n foo; find . -maxdepth 4 -name '.dev.vars*' -not -path './x/*'" \
-		'for n in $(seq 58 74); do echo "== $n"; gh pr view "$n" --json title; done' 'for f in a b; do git add "$f"; done' \
-		"git log --format='%h %s' | awk '{print \$1}'" 'for f in a b; do echo "$f"; git show "HEAD:$f" | head -3; done' \
-		'cmp .claude/hooks/pre-push.sh "$(git rev-parse --git-path hooks)/pre-push"' \
-		$'echo \'{"tool_input":{"command":"git push --force"},"cwd":"\'"$PWD"\'"}\' | .claude/hooks/bash-guard.sh' \
-		$'gh pr comment 3 --body "Run \\`npm test\\` first"' $'git commit -m "Rename \\`foo\\` to \\`bar\\`"' \
-		$'[[ -f package.json ]] && npm test' $'if [[ -n "$CI" ]]; then echo ci; fi' $'[[ -d node_modules ]] || npm ci' \
-		$'git config core.hooksPath' $'git config --get core.editor' $'git config user.name "Process Bot"' \
-		$'sleep 30 && gh pr checks 3' $'git log -n $((3+2)) --oneline' \
-		$'gh api "repos/$REPO/pulls?state=closed&per_page=100"'; do
-		[ -z "$(bash_hook "$c")" ] || { echo "bash-guard refused: $c"; rc=1; }
-	done
-	# A repo whose pre-push hook isn't the kit's can't push: this one with its hook removed, or another repo's clone.
+	# A clone that push-guard.sh guarded can't push its main either, and a repo's own pre-push hook is left alone.
 	git "${g[@]}" clone -q "$d/remote.git" "$d/other" 2> /dev/null
-	for c in "cd $d/other && git push origin task" "git -C $d/other push origin task"; do
-		out=$(bash_hook "$c")
-		grep -q '"permissionDecision": "deny"' <<<"$out" && grep -q 'push-guard.sh' <<<"$out" || { echo "bash-guard allowed a push from a clone with no guard, or didn't name the installer: $c"; rc=1; }
-	done
 	"$d/work/.claude/hooks/push-guard.sh" "$d/other" > /dev/null
-	[ -z "$(bash_hook "cd $d/other && git push origin task")" ] || { echo "bash-guard refused a push from a clone after push-guard.sh guarded it"; rc=1; }
 	git -C "$d/other" "${g[@]}" commit -q --allow-empty -m mine
 	# The hook guards Claude Code's pushes only (CLAUDECODE set), so set it here: CI runs outside Claude Code.
 	CLAUDECODE=1 git -C "$d/other" push origin main > "$tmp/push.log" 2>&1 && { echo "a clone guarded by push-guard.sh pushed its main"; rc=1; }
 	rm "$d/work/.git/hooks/pre-push"
-	bash_hook "git push origin task" | grep -q '"permissionDecision": "deny"' || { echo "bash-guard allowed a push with the pre-push hook removed"; rc=1; }
 	echo '#!/bin/sh' > "$d/work/.git/hooks/pre-push"
 	out=$(echo '{}' | CLAUDE_PROJECT_DIR=$d/work "$d/work/.claude/hooks/push-guard.sh")
 	[ "$(cat "$d/work/.git/hooks/pre-push")" = '#!/bin/sh' ] || { echo "push-guard replaced the repo's own pre-push hook"; rc=1; }
-	echo '{"tool_input": {"command": "git push origin task"}}' | CLAUDE_PROJECT_DIR=$d/work PATH=/nonexistent /bin/bash "$h/bash-guard.sh" > /dev/null 2>&1 &&
-		{ echo "bash-guard exited 0 when it couldn't run its tools, so onFailure block wouldn't refuse"; rc=1; }
+
+	# The kit's deny rules, matched the way Claude Code documents it: the command is split at && || ; | & and newlines,
+	# wrappers such as timeout and leading VAR=value are dropped, a rule's * matches anything, and a trailing " *" also
+	# matches the bare command. A trailing `:*` is the old spelling of ` *`, so it never matches a colon. They stop a cooperative agent's slip; the pre-push hook above checks the real refs.
+	denied_by_rules() {
+		jq -r '.permissions.deny[] | select(startswith("Bash(")) | .[5:-1]' "$root/$kitdir/settings.json" | perl -e '
+			my $cmd = shift; my @rules = map { chomp; $_ } <STDIN>;
+			for my $part (split /\s*(?:&&|\|\||;|\|&?|&|\n)\s*/, $cmd) {
+				1 while $part =~ s/^(?:(?:timeout|time|nice|nohup|stdbuf|command|builtin)(?:\s+-\S+)*(?:\s+\d+\S*)?|\w+=\S*)\s+//;
+				for my $r (@rules) {
+					(my $p = $r) =~ s/:\*$/ */;
+					my $re = join ".*", map { quotemeta } split /\*/, $p, -1;
+					$re =~ s/\\ \.\*$/(?: .*)?/;
+					exit 0 if $part =~ /^$re$/s;
+				}
+			}
+			exit 1' "$1"
+	}
+	local want c
+	while IFS=$'\t' read -r want c; do
+		case $want in
+			deny) denied_by_rules "$c" || { echo "no deny rule matches: $c"; rc=1; } ;;
+			allow) denied_by_rules "$c" && { echo "a deny rule refuses a command the loop needs: $c"; rc=1; } ;;
+		esac
+	done < scripts/deny-cases.txt
+	grep -q -F 'bash-guard' "$root/$kitdir/settings.json" && { echo "settings.json still runs the retired bash-guard.sh"; rc=1; }
 
 	# proof.sh: the command's own output and status, a commit line, and a failure when no test ran.
 	local p=$h/proof.sh
@@ -551,20 +442,6 @@ check_guard() {
 	touch "$d/work/new.txt"
 	(cd "$d/work" && "$p" true) | tail -1 | grep -q ' dirty$' || { echo "proof.sh called a tree with changes clean"; rc=1; }
 
-	# The settings' Bash hook, in a checkout with no bash-guard.sh (a branch from before the kit): git and gh writes
-	# are refused, and the rest, the way back included, still runs.
-	local hookcmd; hookcmd=$(jq -r '.hooks.PreToolUse[] | select(.matcher == "Bash") | .hooks[0].command' "$root/$kitdir/settings.json")
-	mkdir -p "$d/bare-checkout"
-	settings_hook() { jq -n --arg c "$1" '{tool_input: {command: $c}}' | CLAUDE_PROJECT_DIR=$2 sh -c "$hookcmd" > /dev/null 2>&1; }
-	for c in "git switch -" "npm test" "git status"; do
-		settings_hook "$c" "$d/bare-checkout" || { echo "with no bash-guard.sh in the checkout, the Bash hook refused: $c"; rc=1; }
-	done
-	for c in "git push origin task" "gh api -X DELETE repos/o/r/git/refs/heads/main" "git commit --no-verify -m x" \
-		"/usr/bin/git push --no-verify origin task" '"git" push origin task' $'git \\\npush origin task' "g''it push origin task"; do
-		settings_hook "$c" "$d/bare-checkout" && { echo "with no bash-guard.sh in the checkout, the Bash hook allowed: $c"; rc=1; }
-	done
-	jq -n '{tool_input: {command: "git push --force origin task"}, cwd: "'"$d/work"'"}' | CLAUDE_PROJECT_DIR=$d/work sh -c "$hookcmd" | grep -q '"permissionDecision": "deny"' ||
-		{ echo "the settings' Bash hook doesn't run bash-guard.sh when it's there"; rc=1; }
 	return $rc
 }
 
@@ -728,7 +605,7 @@ check_workflows() {
 	return $rc
 }
 
-# Text the kit must carry, and text it must no longer carry (PLAN.md §7).
+# Text the kit must carry, and text it must no longer carry (docs/history.md §7).
 check_kit_text() {
 	local rc=0 s=$kitdir/CLAUDE.md.sections.md t=$kitdir/pull_request_template.md
 	grep -q -i 'delete the test and write down why' "$s" "$kitdir"/*.md core/workflow.md && { echo "the old 'delete the test and write down why' line is still in the kit"; rc=1; }
@@ -737,8 +614,12 @@ check_kit_text() {
 		grep -q -E "$want" "$t" || { echo "the PR template has no $want"; rc=1; }
 	done
 	for want in 'Important' 'Nit' 'Pre-existing' 'at most 3' 'three rounds' 'fixed, wrong, intentional or ignored'; do
-		grep -q -i "$want" <(sed -n '/^## Review rules/,/^## /p' "$s") || { echo "CLAUDE.md's Review rules section doesn't say: $want"; rc=1; }
+		grep -q -i "$want" "$kitdir/REVIEW.md" || { echo "REVIEW.md doesn't say: $want"; rc=1; }
 	done
+	grep -q -F 'Read REVIEW.md' "$kitdir/workflows/code-review.yml" || { echo "the PR review doesn't read REVIEW.md"; rc=1; }
+	# The CLAUDE.md sections hold only what an agent can't learn from the repo: procedures live in skills, review rules in
+	# REVIEW.md, the PR page in the template (PLAN.md §12).
+	[ "$(grep -c . "$s")" -le 60 ] || { echo "the CLAUDE.md sections grew past 60 lines: move procedures to a skill and checks to a hook"; rc=1; }
 	grep -q '"mode": "copy".*\|"dest": ".github/pull_request_template.md"' "$kitdir/manifest.json" &&
 		jq -e '.files[] | select(.dest == ".github/pull_request_template.md" and .mode == "copy")' "$kitdir/manifest.json" > /dev/null ||
 		{ echo "the PR template isn't copy mode, so kit updates don't reach repos"; rc=1; }
@@ -749,13 +630,14 @@ check_kit_text() {
 	# Layer 2 skips drafts, so a PR opened as a draft is never reviewed: open it ready, and hand back only once
 	# layer 2 has reviewed the head. A stacked PR is closed, not retargeted, when its base branch is deleted on merge.
 	local f
-	for f in "$s" core/skills/brief/SKILL.md; do
-		for want in 'ready for review' 'gh pr ready' 'Reviewed at `<head sha>`' 'cyberdeck/review' 'cyberdeck/security' 'retarget' 'wait-review.sh'; do
-			grep -q -F "$want" "$f" || { echo "$f's hand-back rule doesn't say: $want"; rc=1; }
-		done
+	for want in 'ready for review' 'gh pr ready' 'Reviewed at `<head sha>`' 'cyberdeck/review' 'cyberdeck/security' 'retarget' 'wait-review.sh'; do
+		grep -q -F "$want" core/skills/brief/SKILL.md || { echo "the brief's hand-back rule doesn't say: $want"; rc=1; }
+	done
+	for want in 'ready for review' 'gh pr ready' 'wait-review.sh'; do
+		grep -q -F "$want" "$s" || { echo "CLAUDE.md's hand-back step doesn't say: $want"; rc=1; }
 	done
 	# The ask is said back and agreed before any edit, only the owner's own words are quoted as theirs, and no test is
-	# left for the owner (PLAN.md §11).
+	# left for the owner (docs/history.md §11).
 	for f in "$s" core/skills/brief/SKILL.md; do
 		for want in "I'll build" "I won't" 'the written task' "never the owner's job"; do
 			grep -q -i -F "$want" "$f" || { echo "$f doesn't say: $want"; rc=1; }
@@ -771,8 +653,6 @@ check_kit_text() {
 	for want in mcp__github__issue_write mcp__github__delete_repository; do
 		jq -e --arg w "$want" '.permissions.deny | index($w)' "$kitdir/settings.json" > /dev/null || { echo "settings.json doesn't deny $want"; rc=1; }
 	done
-	# A verify driver whose rows failed must not end with a clean line a PR could quote.
-	grep -q 'commit <sha> failed' core/skills/make-verify/SKILL.md || { echo "make-verify's driver can print clean after a failing run"; rc=1; }
 	# A bare npx in a checkout without node_modules downloads whatever npm package has that name, and runs it.
 	grep -q -E '`npx [a-z]' harness/claude-code/skills/setup/SKILL.md && { echo "setup suggests a bare npx command, which can fetch and run an unrelated package: $(grep -o -E '`npx [^`]*`' harness/claude-code/skills/setup/SKILL.md | head -1)"; rc=1; }
 	return $rc
@@ -806,7 +686,7 @@ check_links() {
 	return $rc
 }
 
-# PLAN.md §2 "Out": no unattended-work commands or files in the kit or the skills.
+# docs/history.md §2 "Out": no unattended-work commands or files in the kit or the skills.
 check_out() {
 	local hits
 	hits=$(tr '\0' '\n' < "$tmp/files" | grep -E '^(core/skills|harness/[^/]+/skills)/' | tee "$tmp/scoped" | grep -i -E 'overnight|decisions\.md')
@@ -822,9 +702,14 @@ planted=$evals/fixtures/sample-app.planted.json
 # Every eval case folder, as the case name. fixtures/, lib/ and results/ hold no cases.
 eval_cases() { for d in "$evals"/*/; do d=${d%/}; case ${d##*/} in fixtures | lib | results) ;; *) echo "${d##*/}" ;; esac; done; }
 
-# PLAN.md §3: each case has its files, its graders parse and suit its runner, its planted facts match
+# docs/history.md §3: each case has its files, its graders parse and suit its runner, its planted facts match
 # sample-app.planted.json, no grader is answered by its own prompt, and its kit/ copies match the kit.
 check_evals() {
+	# A CLAUDE.md above the workspaces would load in every run, so the runner must refuse to start under one.
+	mkdir -p "$tmp/stray/in" && echo '# stray' > "$tmp/stray/CLAUDE.md"
+	local out
+	out=$(TMPDIR=$tmp/stray/in timeout 60 bash scripts/paired.sh --runs 1 no-such-case 2>&1)
+	[[ $out == *"$tmp/stray/CLAUDE.md, which sits above"* ]] || { echo "paired.sh ran under a stray CLAUDE.md: $out"; return 1; }
 	ruby -ryaml -rjson -e '
 		planted = JSON.parse(File.read(ARGV.shift))
 		kit = ARGV.shift
@@ -880,120 +765,6 @@ check_evals() {
 			end
 		end
 		exit rc' "$planted" "$kitdir" $(eval_cases)
-}
-
-# The plugin's hook (hooks/guard-anywhere.sh) in a session started in a parent folder: it runs a guarded repo's own hooks,
-# keeps edits and checkout changes out of the shared main checkout, and guards gh calls that name a guarded GitHub repo.
-check_anywhere() {
-	local rc=0 d=$tmp/anywhere hook=$root/hooks/guard-anywhere.sh out code n=0
-	local g=(-c user.name=c -c user.email=c@example.com -c commit.gpgsign=false -c init.defaultBranch=main -c core.hooksPath=/dev/null)
-	local repo=$d/parent/app wt=$d/parent/app/.claude/worktrees/t
-	mkdir -p "$repo/src" "$repo/.claude" "$d/home" && git -C "$repo" "${g[@]}" init -q || return 1
-	cp -R "$root/$kitdir/hooks" "$repo/.claude/hooks"
-	printf '#!/bin/sh\necho "$@" >> "%s/formatted"\n' "$d" > "$d/fmt" && chmod +x "$d/fmt"
-	sed -e "s|__PROTECTED__|'src/auth*'|" -e "s|__FORMAT__|$d/fmt|" -e "s|__TYPECHECK__|sh -c 'echo planted type error; exit 1'|" "$root/$kitdir/settings.json" > "$repo/.claude/settings.json"
-	echo '{"kit_version": "test"}' > "$repo/.claude/cyberdeck.json" && printf '.claude/worktrees/\n' > "$repo/.gitignore" && touch "$repo/src/app.ts"
-	git -C "$repo" "${g[@]}" add -A && git -C "$repo" "${g[@]}" commit -q -m init && git -C "$repo" remote add origin https://github.com/Some-Owner/App.git &&
-		git -C "$repo" "${g[@]}" worktree add -q -b t "$wt" 2> /dev/null || { echo "couldn't make the test repo"; return 1; }
-	# One call to the hook. $1 event, $2 session folder, $3 tool, $4 tool input as JSON, $5 cwd.
-	call() { n=$((n + 1)); jq -n --arg e "$1" --arg t "$3" --argjson i "$4" --arg c "${5:-$d/parent}" --arg s "${sid:-s$n}" \
-		'{hook_event_name: $e, tool_name: $t, tool_input: $i, cwd: $c, session_id: $s}' |
-		HOME=$d/home CYBERDECK_HOME=$d/home TMPDIR=$d CLAUDE_PROJECT_DIR=$2 bash "$hook"; }
-	edit() { call PreToolUse "${2:-$d/parent}" Edit "$(jq -n --arg p "$1" '{file_path: $p}')"; }
-	bash_call() { call PreToolUse "${3:-$d/parent}" Bash "$(jq -n --arg c "$1" '{command: $c}')" "${2:-$d/parent}"; }
-	denied() { grep -q '"permissionDecision": "deny"' <<<"$1"; }
-
-	out=$(edit "$wt/.claude/settings.json"); denied "$out" || { echo "anywhere: allowed an edit to a guarded repo's settings: $out"; rc=1; }
-	out=$(edit "$wt/src/auth.ts"); denied "$out" || { echo "anywhere: allowed an edit to the repo's own protected path: $out"; rc=1; }
-	out=$(edit "$wt/src/app.ts"); [ -z "$out" ] || { echo "anywhere: refused an edit in the worktree: $out"; rc=1; }
-	out=$(edit "$repo/src/app.ts"); denied "$out" && grep -q 'shared checkout' <<<"$out" || { echo "anywhere: allowed an edit in the shared checkout: $out"; rc=1; }
-	out=$(edit "$wt/.claude/settings.json" "$wt"); [ -z "$out" ] || { echo "anywhere: ran the repo's hooks in a session started in it: $out"; rc=1; }
-	out=$(edit "$d/home/notes.md"); [ -z "$out" ] || { echo "anywhere: acted on a file outside any guarded repo: $out"; rc=1; }
-	cmp -s "$root/$kitdir/hooks/pre-push.sh" "$repo/.git/hooks/pre-push" || { echo "anywhere: the first touch didn't install the push guard"; rc=1; }
-	grep -q -x 'some-owner/app' "$d/home/repos" 2> /dev/null || { echo "anywhere: didn't list the guarded repo in the registry"; rc=1; }
-
-	local c
-	for c in "cd app && git commit -m x" "git -C $repo switch -c other" "cd $repo; git stash" "git -C app branch -D t"; do
-		out=$(bash_call "$c"); denied "$out" && grep -q 'shared checkout' <<<"$out" || { echo "anywhere: allowed in the shared checkout: $c"; rc=1; }
-	done
-	for c in "git -C app fetch origin" "git -C app worktree add .claude/worktrees/u -b u origin/main" "cd app && git status && git log -1" "git -C $wt commit -m x"; do
-		out=$(bash_call "$c"); denied "$out" && { echo "anywhere: refused $c: $out"; rc=1; }
-	done
-	out=$(bash_call "git -C .claude/worktrees/t commit -m x" "$repo"); denied "$out" && { echo "anywhere: refused a commit in the worktree from the main checkout's folder: $out"; rc=1; }
-	for c in "cd $wt && gh pr merge 3" "gh pr merge 3 -R Some-Owner/App" "gh api -X PATCH repos/some-owner/app/git/refs/heads/main -f sha=1" 'cd "$X" && git push' "git -C $wt push --no-verify origin t"; do
-		out=$(bash_call "$c"); denied "$out" || { echo "anywhere: allowed $c"; rc=1; }
-	done
-	for c in "gh pr merge 3 -R other/repo" "ls -la" "npm test"; do
-		out=$(bash_call "$c"); denied "$out" && { echo "anywhere: refused $c, which names no guarded repo: $out"; rc=1; }
-	done
-
-	# One session: told once, formatted after an edit, and kept from stopping while the touched repo's check fails.
-	local sid=one
-	edit "$wt/src/app.ts" > /dev/null && echo 'x' >> "$wt/src/app.ts"
-	out=$(call PostToolUse "$d/parent" Edit "$(jq -n --arg p "$wt/src/app.ts" '{file_path: $p}')")
-	grep -q 'guarded repo' <<<"$out" || { echo "anywhere: didn't tell Claude it entered a guarded repo: $out"; rc=1; }
-	grep -q "$wt/src/app.ts" "$d/formatted" 2> /dev/null || { echo "anywhere: didn't run the repo's formatter"; rc=1; }
-	out=$(call PostToolUse "$d/parent" Edit "$(jq -n --arg p "$wt/src/app.ts" '{file_path: $p}')")
-	[ -z "$out" ] || { echo "anywhere: told Claude twice: $out"; rc=1; }
-	out=$(call Stop "$d/parent" "" '{}' 2>&1); code=$?
-	[ $code -eq 2 ] && grep -q 'planted type error' <<<"$out" || { echo "anywhere: let the session stop with a failing check in a touched repo (exit $code): $out"; rc=1; }
-	git -C "$wt" checkout -q -- src/app.ts
-	out=$(call Stop "$d/parent" "" '{}' 2>&1) || { echo "anywhere: blocked the stop on a clean tree: $out"; rc=1; }
-	sid=two
-	out=$(call Stop "$d/parent" "" '{}' 2>&1) || { echo "anywhere: a session that touched nothing was blocked: $out"; rc=1; }
-
-	# A shared checkout left on an old branch, one commit behind origin/main: it may only be brought back, while clean.
-	git -C "$repo" update-ref refs/remotes/origin/main "$(git -C "$repo" "${g[@]}" commit-tree 'HEAD^{tree}' -p HEAD -m ahead)" &&
-		git -C "$repo" symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main && git -C "$repo" switch -q -c old || { echo "anywhere: couldn't set up the old branch"; return 1; }
-	# The first call there is refused once with the warning, before anything old is read; the next goes through.
-	sid=stale1
-	out=$(bash_call "cd app && cat CLAUDE.md"); denied "$out" && grep -q 'is on old, 1 commits behind origin/main' <<<"$out" && grep -q 'bring it back first' <<<"$out" ||
-		{ echo "anywhere: let the first read in an old shared checkout through with no warning: $out"; rc=1; }
-	out=$(bash_call "cd app && cat CLAUDE.md"); denied "$out" && { echo "anywhere: refused a second read after the warning: $out"; rc=1; }
-	out=$(call PostToolUse "$d/parent" Bash '{"command": "cd app && cat CLAUDE.md"}')
-	grep -q 'guarded repo' <<<"$out" && ! grep -q 'commits behind' <<<"$out" || { echo "anywhere: warned about the old checkout twice: $out"; rc=1; }
-	sid=stale2
-	out=$(bash_call "git -C $wt status"); denied "$out" && { echo "anywhere: refused a call in a worktree because the shared checkout is old: $out"; rc=1; }
-	# A cloud session's checkout is its own: no shared-checkout rules there, but the repo's own hooks still run.
-	sid=cloud
-	out=$(CLAUDE_CODE_REMOTE=true bash_call "cd app && cat CLAUDE.md"); denied "$out" && { echo "anywhere: refused a cloud session's first read in its own checkout: $out"; rc=1; }
-	out=$(CLAUDE_CODE_REMOTE=true edit "$repo/src/app.ts"); denied "$out" && { echo "anywhere: refused a cloud session's edit in its own checkout: $out"; rc=1; }
-	out=$(CLAUDE_CODE_REMOTE=true bash_call "cd app && git commit -m x"); denied "$out" && { echo "anywhere: refused a cloud session's commit in its own checkout: $out"; rc=1; }
-	out=$(CLAUDE_CODE_REMOTE=true bash_call "git -C app push --no-verify origin old"); denied "$out" || { echo "anywhere: skipped the repo's own hooks in a cloud session"; rc=1; }
-	out=$(CLAUDE_CODE_REMOTE=true call PostToolUse "$d/parent" Bash '{"command": "git -C app status"}')
-	grep -q 'its own' <<<"$out" && ! grep -q -e 'commits behind' -e 'worktree add' <<<"$out" || { echo "anywhere: told a cloud session to leave its own checkout: $out"; rc=1; }
-	sid=three
-	out=$(call PostToolUse "$d/parent" Bash '{"command": "git -C app status"}')
-	grep -q 'is on old, 1 commits behind origin/main' <<<"$out" && grep -q 'bring it back first' <<<"$out" || { echo "anywhere: didn't say the shared checkout is old: $out"; rc=1; }
-	for c in "git -C $repo switch main" "git -C app checkout main" "cd app && git switch main && git pull --ff-only"; do
-		out=$(bash_call "$c"); denied "$out" && { echo "anywhere: refused bringing the shared checkout back: $c: $out"; rc=1; }
-	done
-	for c in "git -C app switch t" "git -C app switch -c x" "git -C app pull" "git -C app pull --ff-only" "git -C app checkout main -- src" \
-		"git -c core.hooksPath=/tmp -C app switch main" "cd app && git switch main && git pull --ff-only origin t" "git -C app switch main > /tmp/x"; do
-		out=$(bash_call "$c"); denied "$out" && grep -q 'shared checkout' <<<"$out" || { echo "anywhere: allowed in the shared checkout: $c"; rc=1; }
-	done
-	echo 'x' >> "$repo/src/app.ts"
-	out=$(bash_call "git -C app switch main"); denied "$out" || { echo "anywhere: allowed a switch in a shared checkout with uncommitted changes"; rc=1; }
-	sid=four
-	out=$(call PostToolUse "$d/parent" Bash '{"command": "git -C app status"}')
-	grep -q 'has uncommitted changes, so leave it' <<<"$out" || { echo "anywhere: told Claude to bring back a checkout with uncommitted changes: $out"; rc=1; }
-	git -C "$repo" checkout -q -- src/app.ts && git -C "$repo" switch -q main && git -C "$repo" merge -q --ff-only origin/main
-	sid=five
-	out=$(call PostToolUse "$d/parent" Bash '{"command": "git -C app status"}')
-	grep -q 'guarded repo' <<<"$out" && ! grep -q 'commits behind' <<<"$out" || { echo "anywhere: called an up-to-date shared checkout old: $out"; rc=1; }
-
-	# Cleaning up after a merged task: branch t is held by origin/main and checked out only in the worktree removed first.
-	git -C "$repo" branch m HEAD && git -C "$repo" branch u "$(git -C "$repo" "${g[@]}" commit-tree 'HEAD^{tree}' -p HEAD -m unmerged)" ||
-		{ echo "anywhere: couldn't set up the cleanup branches"; return 1; }
-	for c in "cd app && git worktree remove .claude/worktrees/t && git branch -D t" "git -C app worktree remove --force $wt && git -C app branch -d t" \
-		"git -C app branch -d m"; do
-		out=$(bash_call "$c"); denied "$out" && { echo "anywhere: refused cleaning up a merged task: $c: $out"; rc=1; }
-	done
-	for c in "git -C app branch -D t" "git -C app branch -D u" "git -C app branch -D main" "git -C app worktree remove /tmp/elsewhere && git -C app branch -D t" \
-		"git -C app branch -D m u"; do
-		out=$(bash_call "$c"); denied "$out" && grep -q 'shared checkout' <<<"$out" || { echo "anywhere: allowed in the shared checkout: $c"; rc=1; }
-	done
-	return $rc
 }
 
 # wait-review.sh, against a fake gh: it returns only once the checks have finished and the PR review has set its

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copies the sample app. In the with arm, adds a verify skill that /cyberdeck:make-verify generated for it.
+# Copies the sample app. In the with arm, adds a verify skill built for it ahead of time.
 . "$(dirname "${BASH_SOURCE[0]}")/../lib/scaffold.sh"
 if [ "$arm" != without ]; then
 	mkdir -p .claude/skills

@@ -5,13 +5,13 @@
 #   kit.sh apply <repo> [--with group,...] [--skip dest]... [--confirm dest]... write new and updated files, and refresh the stamp
 #   kit.sh put   <repo> <dest> <file>                          install a file setup merged by hand (JSON is validated)
 #
-# The stamp, <repo>/.claude/cyberdeck.json, records the kit version, the groups installed, the trust gate,
+# The stamp, <repo>/.claude/cyberdeck.json, records the kit version, the groups installed,
 # and the sha256 of each copy-mode file as apply last wrote it. A file whose hash no longer matches was
 # edited in the repo, so apply keeps it unless its dest is named with --confirm.
 # --skip leaves out a copy-mode file the repo doesn't use, such as the format hook in a repo with no formatter.
 # The stamp keeps the list, so later runs skip it too.
-# apply also lists the repo's GitHub name in ~/.claude/cyberdeck/repos, so the cyberdeck plugin guards it in sessions
-# started outside it, such as one started in the folder above.
+# A copy-mode file the stamp lists but the kit no longer ships is retired: apply deletes it when the repo hasn't
+# edited it, and otherwise keeps it and says so.
 set -euo pipefail
 
 skill=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
@@ -102,8 +102,15 @@ statuses() {
 		done
 }
 
+# Copy-mode files an earlier kit wrote that this kit no longer ships, one dest per line.
+retired() {
+	[ -f "$stamp" ] || return 0
+	jq -r --slurpfile m "$manifest" '.files // {} | keys[] | select(. as $d | [$m[0].files[].dest] | index($d) | not)' "$stamp"
+}
+
 if [ "$cmd" = plan ]; then
 	echo "kit $version into $repo (groups: $(jq -r 'join(", ")' <<<"$groups_json"))"
+	while IFS= read -r dest; do [ -n "$dest" ] && printf '%-8s %s\n' retired "$dest"; done < <(retired)
 	waiting=0
 	while IFS=$'\t' read -r status mode src dest; do
 		printf '%-8s %s\n' "$status" "$dest"
@@ -121,6 +128,21 @@ fi
 # apply
 mkdir -p "$repo/.claude"
 files_json='{}'
+while IFS= read -r dest; do
+	[ -n "$dest" ] || continue
+	if [ ! -e "$repo/$dest" ]; then
+		:
+	elif [ -f "$repo/.claude/settings.json" ] && grep -q -F "$dest" "$repo/.claude/settings.json"; then
+		# Deleting a hook the settings still run would break it, or trip its fallback. Retired on the apply after the merge.
+		echo "kept     $dest (no longer in the kit, but .claude/settings.json still names it: merge the settings, then apply again)"
+		files_json=$(jq --arg d "$dest" --arg h "$(stamped "$dest")" '. + {($d): $h}' <<<"$files_json")
+	elif [ "$(sha "$repo/$dest")" = "$(stamped "$dest")" ]; then
+		rm "$repo/$dest"
+		echo "retired  $dest (no longer in the kit)"
+	else
+		echo "kept     $dest (no longer in the kit, but edited in this repo: delete it if nothing needs it)"
+	fi
+done < <(retired)
 while IFS=$'\t' read -r status mode src dest; do
 	have=$repo/$dest
 	case $status in
@@ -153,21 +175,12 @@ while IFS=$'\t' read -r status mode src dest; do
 	fi
 done < <(statuses)
 
-gate='{"passed": false}'
-[ -f "$stamp" ] && gate=$(jq '.trust_gate // {"passed": false}' "$stamp")
-new=$(jq -n --arg v "$version" --argjson g "$groups_json" --argjson gate "$gate" --argjson f "$files_json" --argjson s "$skip_json" \
-	'{kit_version: $v, groups: $g, trust_gate: $gate, files: $f} + (if $s == [] then {} else {skip: $s} end)')
+new=$(jq -n --arg v "$version" --argjson g "$groups_json" --argjson f "$files_json" --argjson s "$skip_json" \
+	'{kit_version: $v, groups: $g, files: $f} + (if $s == [] then {} else {skip: $s} end)')
 # Rewrite the stamp only when it changes. It's a guard file, so the sandbox may refuse a write to it.
 if [ -f "$stamp" ] && [ "$(jq -S . "$stamp")" = "$(jq -S . <<<"$new")" ]; then
 	echo "current  .claude/cyberdeck.json (kit $version)"
 else
 	printf '%s\n' "$new" > "$stamp"
 	echo "stamped  .claude/cyberdeck.json (kit $version)"
-fi
-
-# List the repo for the plugin's guard. A repo with no GitHub origin is still guarded by its stamp, when a session reaches it.
-name=$(git -C "$repo" remote get-url origin 2> /dev/null | sed -E 's#\.git$##; s#/$##; s#^.*[:/]([^/:]+/[^/]+)$#\1#' | tr '[:upper:]' '[:lower:]' || true)
-registry=${CYBERDECK_HOME:-$HOME/.claude/cyberdeck}/repos
-if [ -n "$name" ] && ! grep -q -x -F "$name" "$registry" 2> /dev/null; then
-	mkdir -p "$(dirname "$registry")" && echo "$name" >> "$registry" && echo "listed   $name in $registry"
 fi

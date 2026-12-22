@@ -6,7 +6,7 @@ argument-hint: "<what went wrong> | weekly"
 
 # Learn from a miss
 
-Follow [the workflow](../../workflow.md): step 8 of the loop and [the quality ladder](../../workflow.md#quality-ladder).
+Follow [the workflow](../../workflow.md) and its [quality ladder](../../workflow.md#quality-ladder). A fixed miss leaves two things behind: a check, so it can't come back, and a line in `docs/how-it-works.md`, so the next agent and the owner know how that part works.
 
 What happened: `$ARGUMENTS`
 
@@ -19,6 +19,8 @@ Every miss during real work gets its row, not only the ones the owner brings her
 ## 1. Name the miss
 
 Write one sentence saying what the agent did wrong, and point to one real example: a `file:line`, a commit, or a quote from the session. If you can't point to an example, ask for one.
+
+Then find what the agent copied. Agents extend the patterns they read, so a mistake often has a source: an old example, a suppressed lint rule, a second way to do the same thing. Name the file it most likely followed. Fixing that source is part of step 5.
 
 Decide which kind of miss it is:
 - An **escaped bug** got past every check and was found later. It always gets a check and a log row.
@@ -51,7 +53,9 @@ If the check passes on the old code, it doesn't catch the mistake. Change the ch
 
 ## 5. Green: fix it, and show it passing
 
-Fix every instance the check found, not just the example. Run the check again, and keep the passing output. Then run the repo's test command, to confirm nothing else broke.
+Fix every instance the check found, not just the example, and the source the agent copied. Run the check again, and keep the passing output. Then run the repo's test command, to confirm nothing else broke.
+
+Update `docs/how-it-works.md` where it covers this part: how it's meant to be used, in plain words, and the trap the miss fell into. Add the part if the page doesn't cover it yet. Keep it to a few lines.
 
 ## 6. Make it run every time
 
@@ -61,11 +65,11 @@ The check has to run without anyone remembering it. Put it in the lint or test c
 
 Add the row to the right table in `docs/escaped-bugs.md`. For an escaped bug, record the layer that should have caught it and what the model didn't have in front of it.
 
-Report as a table of claim → evidence → confidence. It needs these rows: the check fails on the old code (with the output), the check passes after the fix (with the output), the full tests still pass, and the check runs every time (say where it's wired in).
+Report as a table of claim → evidence → confidence. It needs these rows: the check fails on the old code (with the output), the check passes after the fix (with the output), the full tests still pass, the check runs every time (say where it's wired in), and the `docs/how-it-works.md` lines that changed.
 
 ## Weekly
 
-1. **Prune `CLAUDE.md`.** For each line, ask: is it still true, could an agent infer it from the repo, and has a check replaced it? Cut the lines that fail. Keep the file under 200 lines.
+1. **Prune `CLAUDE.md`.** Run `/doctor prompt-audit` when the build has it, and weigh what it proposes. For each line, ask: is it still true, could an agent infer it from the repo, and has a check replaced it? Cut the lines that fail. Keep the file under 200 lines.
 2. **Prune the checks.** For each hook, rule and custom lint rule, ask whether it has caught anything, or whether it only adds noise. Propose cuts to the owner, and don't make them yourself.
 3. **Replay escaped bugs.** For each row in "Escaped bugs" that has a causing commit, add a scratch worktree at the commit's parent (`git worktree add <tmp> <commit>^`), and apply the commit there without committing it (`git cherry-pick -n <commit>`). Run `/code-review` on that diff, and record whether it named the bug. Remove the worktree afterwards.
 4. **Report** the cuts proposed, and the replay's caught count (caught / replayed). If the count went down since last week, say what changed in the review setup.

@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Set up a repo so a coding agent can work in it safely, prove its own work and hand back a verified PR. Writes or updates the cyberdeck kit (CLAUDE.md sections, permissions, sandbox, hooks including the push guard, PR template, escaped-bugs log, stamp). Rerun it to pick up kit updates. Pass "parallel" or "github" to add those groups.
+description: Set up a repo so a coding agent can work in it safely, prove its own work and hand back a verified PR. Writes or updates the cyberdeck kit (CLAUDE.md sections, permissions, sandbox, hooks including the push guard, PR template, REVIEW.md, escaped-bugs log, stamp). Rerun it to pick up kit updates. Pass "parallel" or "github" to add those groups.
 argument-hint: "[parallel] [github]"
 disable-model-invocation: true
 ---
@@ -14,7 +14,7 @@ The kit is in `kit/`, next to this file. `kit/manifest.json` lists every file, w
 - **seed** files are written once, and from then on the repo owns them.
 - **merge** files (`CLAUDE.md`, `.claude/settings.json`, and `.github/workflows/claude.yml` in the github group) you merge by hand in steps 3 and 4.
 
-The groups come from the arguments: `$ARGUMENTS`. `core` is always installed. `parallel` (worktree env files, and the install hook for cloud sessions and `claude -w` worktrees) comes after the trust gate. If the stamp's `trust_gate.passed` isn't `true`, say so once, and install it only if the owner asked for it by name. `github` adds the GitHub workflows: `@claude` answers, the PR review (layer 2), the PR guards (evidence and test count) and the main alarm. The two that run a model need the `CLAUDE_CODE_OAUTH_TOKEN` secret.
+The groups come from the arguments: `$ARGUMENTS`. `core` is always installed. `parallel` (worktree env files, and the install hook for cloud sessions and `claude -w` worktrees) is installed when the arguments name it. `github` adds the GitHub workflows: `@claude` answers, the PR review (layer 2), the PR guards (evidence and test count) and the main alarm. The two that run a model need the `CLAUDE_CODE_OAUTH_TOKEN` secret.
 
 ## 1. Read the repo
 
@@ -57,7 +57,7 @@ Start from `kit/settings.json`, plus `kit/settings.parallel.json` for the parall
 - Remove any line whose command the repo doesn't have. With no formatter, remove the whole `PostToolUse` entry. With no deploy command, remove its `ask` rule. With no safe staging, remove the `__STAGING__` allow rule here and the Staging line in `CLAUDE.md`.
 - The `deny` list names the GitHub MCP server's merge, push and file-write tools as `mcp__github__…`. If the repo's sessions reach GitHub through a server with another name, add the same tools under that name.
 
-Merge the result into the repo's `.claude/settings.json` if it has one. Keep every key and rule the repo already has, and add the kit's. Write the merged file to a temporary path, then install it:
+Merge the result into the repo's `.claude/settings.json` if it has one. Keep every key and rule the repo already has, and add the kit's. The exception is hooks an earlier kit wrote that this kit no longer has: drop any hook entry whose command runs `.claude/hooks/bash-guard.sh`, because the deny rules replace it. Write the merged file to a temporary path, then install it:
 
 ```bash
 bash "${CLAUDE_SKILL_DIR}/scripts/kit.sh" put "$PWD" .claude/settings.json <temp-file>
@@ -65,13 +65,14 @@ bash "${CLAUDE_SKILL_DIR}/scripts/kit.sh" put "$PWD" .claude/settings.json <temp
 
 With the github group, fill `__INSTALL__` in `kit/workflows/claude.yml` the same way, or remove its install step if the repo has no install command. An `@claude` run edits files, so the Stop hook runs the fast check, and that check fails when nothing was installed. Install it with `kit.sh put "$PWD" .github/workflows/claude.yml <temp-file>`. If the repo already has that file, merge into it.
 
-`put` refuses invalid JSON and any leftover `__PLACEHOLDER__`. The kit's sandbox allows local port binding (`sandbox.network.allowLocalBinding`), because test suites that start a server hang without it. Keep that setting. Use `put` rather than editing the file directly, because the protect-paths hook refuses edits to `.claude/settings.json` once it's installed.
+`put` refuses invalid JSON and any leftover `__PLACEHOLDER__`. The kit's sandbox allows local port binding (`sandbox.network.allowLocalBinding`), because test suites that start a server hang without it. Keep that setting. Use `put` rather than editing the file directly, because the protect-paths hook refuses edits to `.claude/settings.json` once it's installed. If step 2 printed `kept` for a file because the settings still named it, run `kit.sh apply` with the same groups once more now, so it retires that file.
 
 ## 4. CLAUDE.md
 
 Merge `kit/CLAUDE.md.sections.md` into the repo's `CLAUDE.md`. Create the file if there isn't one.
 
 - Fill every placeholder with what step 1 found, `__STAGING_URL__` included. List the High paths with their reasons in `__HIGH_PATHS__`, and the protected patterns in `__PROTECTED_LIST__`.
+- Replace each section an earlier kit wrote with the kit's current one, and delete the earlier kit's sections this kit no longer has: `How a request goes`, `Verifying a change`, `Risk tiers`, `Review rules`, `The PR is the report`, `Learning from misses`, `The owner's part`, `Risk`, `Protected paths`, `Gotchas`, `Non-goals` and the kit's `Commands`. Show the owner what you removed.
 - Keep the repo's own sections. Where one already says the same thing as a kit section, keep one copy.
 - Add a line only if an agent couldn't learn it by reading the repo. No directory tours, no restating `package.json`.
 - The file must stay under 200 lines.
@@ -88,7 +89,7 @@ Run each check, and keep its real output for the report:
    `echo '{"tool_input":{"file_path":"'"$PWD"'/.claude/settings.json"}}' | CLAUDE_PROJECT_DIR="$PWD" .claude/hooks/protect-paths.sh '.claude/settings.json'`
    The output must contain `"permissionDecision": "deny"`.
 5. The Stop check passes on the clean repo: `CLAUDE_PROJECT_DIR="$PWD" .claude/hooks/stop-check.sh <typecheck command> < /dev/null; echo $?` prints 0.
-6. The push guard is in place: `CLAUDE_PROJECT_DIR="$PWD" .claude/hooks/push-guard.sh < /dev/null` installs it, and `cmp .claude/hooks/pre-push.sh "$(git rev-parse --git-path hooks)/pre-push"` exits 0. The Bash hook refuses a force-push: `echo '{"tool_input":{"command":"git push --force"},"cwd":"'"$PWD"'"}' | .claude/hooks/bash-guard.sh` prints `"permissionDecision": "deny"`.
+6. The push guard is in place: `CLAUDE_PROJECT_DIR="$PWD" .claude/hooks/push-guard.sh < /dev/null` installs it, and `cmp .claude/hooks/pre-push.sh "$(git rev-parse --git-path hooks)/pre-push"` exits 0. The deny rules are in: `jq -e '.permissions.deny | index("Bash(git *push --force*)")' .claude/settings.json` exits 0, and `grep -c bash-guard .claude/settings.json` prints 0.
 7. The one-test command with a mistyped name exits non-zero.
 8. A failing test planted under `.claude/worktrees/x/` isn't run by the test command. Delete it afterwards.
 
@@ -96,7 +97,7 @@ New hooks and permission rules take effect in the next session. Don't try to pro
 
 ## 6. Build the proof
 
-A new repo gets its proof set up now, not later. If the repo has no `.claude/skills/verify/SKILL.md`, follow [make-verify](../../../../core/skills/make-verify/SKILL.md) in this session, from its first step. If the repo already has one, say so and skip this step.
+A new repo gets its proof set up now, not later. If the repo has no `.claude/skills/verify/SKILL.md`, build one: a skill there that starts the app, drives each main route with one bad input, and reports what it saw, ending with `commit <sha> clean` or `commit <sha> failed`. Run it once on the current code and show it catching a broken route before you trust it. If the repo already has one, say so and skip this step.
 
 Then write `docs/how-it-works.md`, if the repo has no such page: the whole project on about one page, for an owner who doesn't read code and wants to explain it to someone else. What it's for, its main parts in everyday words, what happens step by step when someone uses it, and what protects it. No file names, no setup steps, no code. Check every sentence against the code first.
 
@@ -106,7 +107,6 @@ Give the owner a table of claim → evidence → confidence, one row per step 5 
 
 - Files written, files kept, and any edited files still waiting for a yes.
 - The High paths and protected paths, so the owner can correct them.
-- Where the repo is guarded: `kit.sh apply` listed its GitHub name in `~/.claude/cyberdeck/repos`, so with the cyberdeck plugin on, its hooks also run in sessions started outside it, such as in the folder above.
 - Next steps: start a new session so the hooks load. After a week of real use, run `/fewer-permission-prompts` to pre-allow the safe commands the agent actually runs. Run `/sandbox` to look at the sandbox settings.
 
 Commit the kit files on a branch and open a PR when the owner asks. The guard files are protected, so this is a cyberdeck session's job, with the owner's yes.
@@ -114,7 +114,7 @@ Commit the kit files on a branch and open a PR when the owner asks. The guard fi
 With the github group, tell the owner that the PR guards fail red from the start. Setting the repository variable `CYBERDECK_GUARDS` to `observe` makes them only warn and stay green, for an owner who wants to watch them on real PRs first. With no GitHub rule on the default branch, a red check warns but can't stop a merge, so the owner looks before merging. The main alarm emails about any commit that lands on the default branch without a merged PR.
 
 **The hard stop on GitHub, where it's free.** GitHub Free gives a public repo the full feature set, rulesets included. A private repo needs a paid plan for them ([GitHub's plans](https://docs.github.com/en/get-started/learning-about-github/githubs-plans)).
-- **Public repo:** offer the owner two rulesets with nobody on their bypass list. One is on the default branch: a PR is required, and force-pushes and deletion are blocked. The other is on all tags: updates, force-pushes and deletion are blocked. The Bash guard refuses `gh api` ruleset writes, so the owner runs these, with their OK:
+- **Public repo:** offer the owner two rulesets with nobody on their bypass list. One is on the default branch: a PR is required, and force-pushes and deletion are blocked. The other is on all tags: updates, force-pushes and deletion are blocked. The kit's deny rules refuse `gh api` writes to refs and merges, and a ruleset is the owner's to set, so the owner runs these, with their OK:
 
   ```bash
   gh api repos/<owner>/<repo>/rulesets --input - <<'EOF'
@@ -135,7 +135,7 @@ With the github group, tell the owner that the PR guards fail red from the start
   ```
 
   Then `gh api repos/<owner>/<repo>/rules/branches/<default branch>` lists the rules in force.
-- **Private repo on GitHub Free:** there is no GitHub-side stop. The hard stop is the Bash guard, the pre-push hook and the main alarm. The first two refuse a slip before it leaves the machine, and the alarm reports anything that lands. Say so in the report, so the owner knows a push from outside Claude Code isn't checked.
+- **Private repo on GitHub Free:** there is no GitHub-side stop. The hard stop is the kit's deny rules, the pre-push hook and the main alarm. The first two refuse a slip before it leaves the machine, and the alarm reports anything that lands. Say so in the report, so the owner knows a push from outside Claude Code isn't checked.
 
 ## Gotchas
 
@@ -143,5 +143,5 @@ With the github group, tell the owner that the PR guards fail red from the start
 - Matching in the protect-paths hook ignores case, and `*` also matches `/`. So `'src/auth*'` covers `src/auth.ts` and everything under `src/auth/`.
 - The sandbox `denyWrite` list makes a Bash write to a guard file fail until the owner allows that one command. That's by design, so `kit.sh` writes to those files may ask for permission.
 - A `Read(...)` deny also blocks `cat` and other file commands Claude can recognize, but not every indirect read. The sandbox `denyRead` entry covers Bash at the OS level.
-- The push guard stops a slip by a cooperative agent, not a hostile one. `.git/hooks` and `.git/config` are protected so the agent can't remove it. In a Bash call that mentions git or gh, the Bash hook allows only git, gh, cd and commands that print or read (echo, grep, cat, jq), and git push, git commit and gh writes take only plain words. It refuses `--no-verify`, `git -c` and other git global options, and code built at run time anywhere. A refused command gets a hint: rewrite it plainly, or run the other part in its own call.
+- The push guard stops a slip by a cooperative agent, not a hostile one. `.git/hooks` and `.git/config` are protected so the agent can't remove it. The deny rules refuse the slips that can't be undone, by the command's text: a merge, a force-push, a push that names main or master, `--no-verify`. They load only in sessions started in this repo, and an unusual spelling gets past them, so the pre-push hook and the main alarm stay the backstop. If the default branch has another name, add `Bash(git *push * <name>)` and `Bash(git *push *:<name>)`.
 - The sandbox allows `github.com` and `api.github.com`, so a push and `gh` run inside it. Without that, Claude has to rerun them outside the sandbox.

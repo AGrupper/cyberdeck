@@ -4,12 +4,12 @@
 # It allows only a fast-forward push of the current branch to the same branch name (from a detached HEAD, to any
 # branch but the default one), and never the default branch.
 # It refuses: the default branch (main, master or the remote's HEAD), any other branch, a tag, a delete and a force-push.
-# It stops a slip by a cooperative agent. `git push --no-verify` skips it, so the kit's Bash hook refuses that flag.
+# It stops a slip by a cooperative agent. `git push --no-verify` skips it, so the kit's deny rules refuse that flag.
 set -uo pipefail
 
 # It guards Claude Code's pushes only. The hook sits in the git folder every checkout of the repo shares, so outside
-# Claude Code (no CLAUDECODE) it stands aside, and the owner's own pushes and tags go through. The Bash hook refuses
-# any command that changes CLAUDECODE.
+# Claude Code (no CLAUDECODE) it stands aside, and the owner's own pushes and tags go through. Clearing CLAUDECODE
+# turns it off too: it stops slips, not an agent set on getting past it.
 [ -n "${CLAUDECODE:-}" ] || exit 0
 
 remote=${1:-origin}

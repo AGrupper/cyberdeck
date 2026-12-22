@@ -6,7 +6,7 @@ argument-hint: "<the ask, in your own words>"
 
 # Brief the ask
 
-Follow [the workflow](../../workflow.md): [the risk tiers](../../workflow.md#risk-tiers), [the brief](../../workflow.md#the-brief) and [throughput](../../workflow.md#throughput).
+Follow [the workflow](../../workflow.md): [the risk tiers](../../workflow.md#risk-tiers), and [the brief](../../workflow.md#the-brief).
 
 The ask: `$ARGUMENTS`
 
@@ -15,7 +15,6 @@ Your first output, before any edit, is the brief. That holds for a trivial ask t
 ## 1. Read what the repo says
 
 - `CLAUDE.md`: the commands, the High paths, the protected paths, and the verifying rules. If it has no risk tiers, use the ones in the workflow, and say that the repo has none.
-- `.claude/cyberdeck.json`: whether `trust_gate.passed` is `true`. If the file is missing, the gate hasn't passed.
 - Whether `.claude/skills/verify/` exists. If it does, the proof can use `/verify`.
 - **The mode.** A local session is at the desk. A cloud session (`CLAUDE_CODE_REMOTE=true`) is a walk-away: the owner isn't watching, and the Claude app tells them when you ask with the question box (the AskUserQuestion tool).
 - **Whether it's a question.** "Is X true?", "does it do Y?", "why does Z happen?" asks for an answer, not a change. That's an [investigation](#investigations).
@@ -77,7 +76,7 @@ Leave out step-by-step instructions, and your theory of the cause. List the fact
 | Tier | Route | Review |
 |---|---|---|
 | trivial | Make the change in your own worktree from the latest default branch, check the diff, then commit, push and open the PR | The diff |
-| well-scoped | Your own worktree from the latest default branch (`git fetch origin`, then `git worktree add .claude/worktrees/<task> -b <task> origin/<default branch>`): build, prove, review, commit, push, open the PR, then wait for CI and the PR review on the final commit | `/code-review`, after `/simplify` when the diff is over about 20 lines |
+| well-scoped | Your own worktree from the latest default branch (`git fetch origin`, then `git worktree add .claude/worktrees/<task> -b <task> origin/<default branch>`): build, prove, review, commit, push, open the PR, then wait for CI and the PR review on the final commit | `/code-review`, after `/simplify` when the diff is over about 200 lines |
 | vague or big | Write a draft `SPEC.md` (requirements, non-goals, how to verify, open questions) and stop to ask about the open questions. Once it's agreed, build it in a fresh session from `SPEC.md`. The PR review checks the diff against it | `/code-review` and `/simplify` |
 | high | Like vague or big if it isn't clear yet, otherwise like well-scoped, plus your own staging run with made-up data, when the repo has staging | Everything above, plus `/security-review` and a deeper `/code-review` level, and a plain explanation in the PR of what could go wrong and how you tested it |
 
@@ -87,7 +86,7 @@ Before the first edit, run the repo's test command once, so a failure already on
 
 An ask that would come to more than about 1,000 lines is split into parts that each ship on their own. Brief the first part, and list the rest.
 
-Offer parallel routes only when `trust_gate.passed` is `true`. Then a well-scoped task can also go to its own worktree (`claude -w <name>`) or to a cloud session (`claude --cloud "<goal>. Done means <done check>."`, after pushing the branch). When the gate hasn't passed, don't mention parallel routes at all.
+A well-scoped task can also go to its own worktree (`claude -w <name>`) or to a cloud session (`claude --cloud "<goal>. Done means <done check>."`, after pushing the branch).
 
 If a protected path is in the way, say so under Constraints. An agent can't edit it, so the owner has to make that change, or decide to lift the protection.
 

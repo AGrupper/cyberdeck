@@ -2,7 +2,7 @@
 
 My own workflow kit for building software with coding agents: a lot of output, at very high quality.
 
-**Status:** 0.3.1. Hand over a task in plain words. Claude says back what it understood, waits for a yes, builds only that, tests it itself and comes back with a PR written for someone who doesn't read code. The owner keeps merge and going live. `PLAN.md` §11 is v0.3's plan and record, and the release history is in [`CHANGELOG.md`](CHANGELOG.md).
+**Status:** 0.4.0. Hand over a task in plain words. Claude says back what it understood, waits for a yes, builds only that, tests it itself and comes back with a PR written for someone who doesn't read code. The owner keeps merge and going live. `PLAN.md` §12 is v0.4's plan and measured record, and the release history is in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Use it
 
@@ -15,8 +15,7 @@ Then, inside the repo you want to work in:
 
 | Command | What it does |
 |---|---|
-| `/cyberdeck:setup` | Writes the kit into the repo: `CLAUDE.md` sections (including the request loop and the review rules), permissions and sandbox, the hooks (protected paths, format, Stop check, proof line, push guard), a PR template, and an escaped-bugs log, then builds the verify skill if the repo has none. Rerun it to update the kit. With the plugin on, the repo's hooks also run in sessions started outside it. Add `parallel` for worktrees and cloud sessions, or `github` for the PR review, the PR guards and the main alarm. |
-| `/cyberdeck:make-verify` | Builds the repo's `verify` skill: a driver script that runs the app and checks each feature. |
+| `/cyberdeck:setup` | Writes the kit into the repo: `CLAUDE.md` sections (the request loop and the owner's part), `REVIEW.md` (the review rules), permissions and sandbox, the hooks (protected paths, format, Stop check, proof line, push guard), a PR template, and an escaped-bugs log, then builds the verify skill if the repo has none. Rerun it to update the kit. Add `parallel` for worktrees and cloud sessions, or `github` for the PR review, the PR guards and the main alarm. |
 | `/cyberdeck:brief <ask>` | Sizes an ask against the repo's risk tiers, and writes a brief with a done check that can fail. |
 | `/cyberdeck:learn <what went wrong>` | Turns a repeated correction into the strongest check that works. `weekly` prunes the checks. |
 

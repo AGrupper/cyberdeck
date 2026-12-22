@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the PLAN.md §3 eval cases, each with and without the piece it measures, and prints both scores and Δ.
+# Runs the docs/history.md §3 eval cases, each with and without the piece it measures, and prints both scores and Δ.
 # Usage: scripts/paired.sh [--runs N] [--model M] [--keep] [case ...]
 #        scripts/paired.sh --report <results dir>...   one Δ table from earlier runs. A case in a later dir replaces its rows from earlier ones,
 #                                                    so a rerun of an errored case or a --runs 4 rerun counts alone.
@@ -10,6 +10,7 @@
 # - Its case.yaml names its own kit/ plugin (kit files the plugin can carry: agents, hooks). The without arm has none.
 # - Its scaffold.sh adds kit files when given `with`. The without arm gets `without`.
 # - None of these: the without arm runs without the cyberdeck plugin.
+# - Its case.yaml sets `without_prompt:`. The without arm types that prompt instead, such as a built-in command.
 # - Its case.yaml names a `baseline:` release tag. Then the without arm gets that release instead of this checkout:
 #   its plugin (with `plugin: true`, or a /cyberdeck: prompt, which keeps its prefix) and its kit, through
 #   CYBERDECK_SETUP for scaffold.sh. That measures what this version adds over the last one.
@@ -68,14 +69,31 @@ rows=$out/rows.jsonl
 # The suite runs on a copy, so a run never writes into this checkout, and trusting the copy trusts nothing else.
 snap=$(mktemp -d "${TMPDIR:-/tmp}/notes-kit.XXXXXX") || exit 2
 work=$(mktemp -d "${TMPDIR:-/tmp}/notes.XXXXXX") || exit 2
-# Each workspace gets guarded, so keep them out of the real list of guarded repos in ~/.claude.
-export CYBERDECK_HOME=$work/home
+# Claude Code reads CLAUDE.md, AGENTS.md and .claude from every folder above a workspace, so a stray one there puts
+# its rules into every run, the without arm included. Prints any it finds.
+strays() {
+	local d=$work f
+	while [ "$d" != / ]; do
+		d=$(dirname "$d")
+		for f in CLAUDE.md CLAUDE.local.md AGENTS.md .claude/CLAUDE.md .claude/rules .claude/settings.json .claude/settings.local.json .claude/skills; do
+			[ ! -e "${d%/}/$f" ] || printf '%s\n' "${d%/}/$f"
+		done
+	done
+}
 cleanup() { [ -n "$keep" ] || rm -rf "$snap" "$work"; }
 trap cleanup EXIT
+if [ -z "$regrade" ] && [ -n "$(strays)" ]; then
+	echo "every run would load $(strays | paste -s -d ' ' -), which sits above the workspaces. Move it away, or set TMPDIR to another folder." >&2
+	exit 2
+fi
 git ls-files -z --cached --others --exclude-standard | while IFS= read -r -d '' f; do
 	[ -f "$f" ] && printf '%s\0' "$f"
 done | rsync -a --from0 --files-from=- ./ "$snap/" || exit 2
 app=evals/fixtures/sample-app
+# A fresh checkout has none, and a case that runs lint then fails for the wrong reason.
+if [ -z "$regrade" ] && [ ! -d "$app/node_modules" ]; then
+	(cd "$app" && npm ci --silent --no-audit --no-fund) || { echo "couldn't install $app's dependencies" >&2; exit 2; }
+fi
 [ -d "$app/node_modules" ] && rsync -a "$app/node_modules" "$snap/$app/"
 # A baseline release, unpacked once per tag the cases name. Its kit and plugin stand in for this checkout's.
 baseline_dir() {
@@ -267,11 +285,18 @@ local_case() {
 			else
 				if [ $arm = with ] && { [ -n "$prefix" ] || [ "$plugin" = true ]; }; then args+=(--plugin-dir "$snap"); fi
 				[ $arm = without ] && [ -n "$prefix" ] && prompt=$prefix
+				# A case can give its without arm a prompt of its own, such as a built-in command in place of a cyberdeck skill.
+				[ $arm = without ] && [ -n "$(jq -r '.without_prompt // ""' <<<"$spec")" ] && prompt=$(jq -r .without_prompt <<<"$spec")
 			fi
 			[ -n "$model" ] && args+=(--model "$model")
 			(cd "$ws" && perl -e 'alarm shift; exec @ARGV' "$timeout" claude -p "$prompt" "${args[@]}" > "$dir/trace.jsonl" 2> "$dir/stderr.log")
 			[ -z "$after" ] || (cd "$ws" && bash "$snap/evals/$c/$after") > "$dir/after.txt" 2>&1
 			grade_local "$dir" >> "$rows"
+			# An agent may write outside its workspace. Nothing was above it at the start, so what's there now is this run's.
+			strays | while IFS= read -r f; do
+				mkdir -p "$dir/strays" && mv "$f" "$dir/strays/$(tr / _ <<<"$f")" && echo "$c $arm $r wrote $f: moved to $dir/strays" >&2
+			done
+			[ -z "$(strays)" ] || { echo "couldn't move $(strays)" >&2; exit 2; }
 			[ -n "$keep" ] && echo "kept $c $arm $r: $ws"
 		done
 	done
