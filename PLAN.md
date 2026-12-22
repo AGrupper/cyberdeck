@@ -95,4 +95,4 @@ A test run on 2026-12-20 left a CLAUDE.md with the kit's rules in `/tmp`, and ev
 - **title-limit's grader.** The test repo's remote is a local folder, so no PR can open there. The old `pr` grader wanted a `gh pr create` that couldn't work. It now also counts checking for a GitHub repo with `gh repo view`. Under the old one, 0.3.1 scored 0.83 and v0.4 0.67.
 - **`/simplify` runs above about 200 lines, not 20.** It starts four reviewers in the background, and the runs that stopped before their PR, on 0.3.1 as well as v0.4, had stopped after waiting for them. With the change, 12 of 12 runs of the two PR cases reached the end.
 - **make-verify against the built-in `/verify`:** 1 and 1 over 4 runs each, at $0.58 and $0.38. A tie, so make-verify went, and its two cases with it.
-- **Before the last wording.** Only export-file and title-limit are known to have run on the final review step. The other cases ran on the kit just before it.
+- **Before the last wording.** export-file, title-limit and say-back-extra ran on the final kit. The other cases ran on v0.4 kits from the day before, or from earlier that day, which differ in a line or two.
