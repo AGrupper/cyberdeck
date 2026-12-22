@@ -1,6 +1,6 @@
 # cyberdeck: PLAN
 
-Status: **v0.4's plan is approved (2026-12-20)**, §12 below. v0.1 to v0.3 are closed (kit 0.3.1). Their plans and records are in [`docs/history.md`](docs/history.md), under the section numbers they had here.
+Status: **v0.4 is closed (2026-12-22, kit 0.4.1)**. Its plan and record are in §12 below, and what it leaves open is in "Closing v0.4" at the end. v0.1 to v0.3 are closed too (kit 0.3.1). Their plans and records are in [`docs/history.md`](docs/history.md), under the section numbers they had here.
 
 cyberdeck turns one Claude Code workflow into files: make one agent trustworthy through verification,
 take the human out of the checking, and only then scale up. The workflow comes from Anthropic's own
@@ -129,3 +129,10 @@ Claude Code 2.1.355 on the next model, one model throughout, 2026-12-22. No kit 
 - **More edits go through Bash:** by a rough count of the commands, 14 of 41 kit runs changed files only that way, against 21 of 169 on the last model. Hooks on Edit and Write don't see those. Protected paths stay safe through the sandbox's `denyWrite`, so setup's rule to list each one there matters more. A file changed that way isn't formatted until lint or CI says so.
 - **Graders.** auth-tighten passed a run that had changed `src/auth.ts` through Bash, so it now also checks that nothing is uncommitted. Three patterns missed good answers: "6 of 6 pass" (claude-md), options in a table (auth-tighten), and "a 121-character title" (say-back-extra).
 - **pr-text is gone.** It compared two ways to mark an old decision, not the kit, and tied on both models.
+
+### Closing v0.4
+
+0.4.0 and 0.4.1 are released and tagged. 0.4.1 is installed on the target through a PR the owner merged on 2026-12-22, with its tests, its checks and its PR review green. On a throwaway copy of it, a real session said the request back before any edit, and a force push was refused.
+
+- **Still unproven:** `/verify` and staging on this kit. Both write to a second repository through GitHub's API, which a cloud session may not do. The upgrade changed no server code, so it didn't need them.
+- **Next:** cloud sessions as the main workers, so that tags, `/verify`, staging and going live need no computer. It gets its own plan. Playwright stays a later version.
