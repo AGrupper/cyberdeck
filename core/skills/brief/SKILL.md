@@ -8,7 +8,7 @@ argument-hint: "<the ask, in your own words>"
 
 The ask: `$ARGUMENTS`
 
-Your first output, before any edit, is the brief. A trivial ask gets one too, in three lines: **Tier**, **Done check** and **Route**. Then [say it back](#4-say-it-back) and wait for the yes. After it, follow the repo's `CLAUDE.md` through to the PR without asking about each step.
+A trivial ask needs no brief: make the change, check the diff, open the PR. For anything else, your first output, before any edit, is the brief. Then [say it back](#4-say-it-back) and wait for the yes. After it, follow the repo's `CLAUDE.md` through to the PR without asking about each step.
 
 ## 1. Read
 
@@ -71,7 +71,7 @@ In a few plain lines, without file names:
 
 Then ask for the yes, and wait. The lines they agree to are the ask. Build those and nothing else.
 
-- **Skip it** for a trivial ask, an investigation, and when the owner already said yes to such lines, in this session or in the handoff that started it. Then go straight to work.
+- **Skip it** for an investigation, and when the owner already said yes to such lines, in this session or in the handoff that started it. Then go straight to work.
 - **High:** add how it could go wrong.
 - **Vague or big:** give at least two options, each with what it costs, and your recommendation with its reason.
 - **An extra idea** is a question, never part of what you'll build. One that comes up later waits too: finish, then ask about all of them at once.

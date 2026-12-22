@@ -4,6 +4,8 @@
 #        Two runs with different cases can go side by side.
 #        --baseline TAG                        the without arm is that release of cyberdeck, in every case. Use it to see what a
 #                                              change to the kit does.
+#        --model M                             every run uses it, in both runners (default: opus). Left to themselves the two
+#                                              runners pick different models. The summary names the models that really ran.
 #        --no-kit                              the without arm gets no kit at all, even in a case that names a baseline release.
 #                                              Use it on a new model, to see which pieces it no longer needs.
 #        scripts/paired.sh --report <results dir>...   one Δ table from earlier runs. A case in a later dir replaces its rows from earlier ones,
@@ -47,7 +49,7 @@ summarize() {
 		| .[]' "$@"
 }
 
-runs= model= keep= regrade= nokit= against=
+runs= model=opus keep= regrade= nokit= against=
 cases=()
 while [ $# -gt 0 ]; do
 	case $1 in
@@ -349,4 +351,5 @@ for c in "${cases[@]}"; do
 done
 
 summarize "$rows" | tee "$out/summary.md"
+echo "models: $(find "$out" -name '*trace.jsonl' -exec jq -r 'select(.type == "system" and .subtype == "init") | .model' {} + 2> /dev/null | sort | uniq -c | awk '{printf "%s (%s runs) ", $2, $1}')" | tee -a "$out/summary.md"
 echo "total cost: \$$(spent | jq -r '. * 100 | round / 100')   results: $out"
