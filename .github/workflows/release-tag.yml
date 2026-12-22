@@ -1,6 +1,6 @@
 # Publishes a release, with its tag, when a merge brings a new version. Cloud sessions can't push tags, and the owner may
 # have only a phone: merging the version change is their yes. An ordinary merge finds its version already tagged and does
-# nothing. It runs only on the default branch, with the job's own short-lived token, so no key is saved and a PR can't start it.
+# nothing. It runs only on the default branch, with the job's own short-lived token, so no key is saved and an open PR doesn't start it.
 name: Release tag
 
 on:

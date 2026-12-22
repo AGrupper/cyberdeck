@@ -650,6 +650,8 @@ check_workflows() {
 	mkdir -p "$d/app/.claude/skills/verify"
 	app() { printf '#!/bin/sh\necho "%s"\nexit %s\n' "$1" "$2" > "$d/app/.claude/skills/verify/run.sh"; chmod +x "$d/app/.claude/skills/verify/run.sh"; : > "$d/summary"
 		step_script "$w/app-check.yml" check "Run the project's check" > "$d/step.sh" && (cd "$d/app" && GITHUB_STEP_SUMMARY="$d/summary" bash -eo pipefail "$d/step.sh") > "$d/out" 2>&1; }
+	git -C "$d/app" init -q; echo '.claude' > "$d/app/.git/info/exclude"
+	app "PASS notes" 0 && [ -z "$(git -C "$d/app" status --porcelain)" ] || { echo "app check: it leaves files in the checkout, so the check calls the tree dirty"; rc=1; }
 	app "PASS notes" 0 && grep -q "PASS notes" "$d/summary" || { echo "app check: not green on a passing check: $(cat "$d/out")"; rc=1; }
 	app "FAIL notes" 1 && { echo "app check: green on a failing check"; rc=1; }
 	grep -q "FAIL notes" "$d/summary" || { echo "app check: a failing row isn't in the summary"; rc=1; }

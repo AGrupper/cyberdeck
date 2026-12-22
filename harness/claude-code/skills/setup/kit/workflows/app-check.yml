@@ -25,6 +25,8 @@ jobs:
       - name: Run the project's check
         run: |
           set -o pipefail
-          .claude/skills/verify/run.sh 2>&1 | tee check.log || code=$?
-          { echo '```'; tail -n 60 check.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          # Outside the checkout, or the check would call the tree dirty.
+          log=${RUNNER_TEMP:-/tmp}/check.log
+          .claude/skills/verify/run.sh 2>&1 | tee "$log" || code=$?
+          { echo '```'; tail -n 60 "$log"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit "${code:-0}"

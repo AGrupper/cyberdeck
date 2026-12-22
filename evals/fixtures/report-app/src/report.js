@@ -8,7 +8,7 @@ export function parse(csv) {
   for (const line of csv.trim().split("\n").slice(1)) {
     const [date, item, amount] = line.split(",");
     const value = Number(amount);
-    if (!date || !amount || Number.isNaN(value)) skipped += 1;
+    if (!date || !amount?.trim() || Number.isNaN(value)) skipped += 1;
     else sales.push({ month: date.slice(0, 7), item, amount: value });
   }
   return { sales, skipped };
