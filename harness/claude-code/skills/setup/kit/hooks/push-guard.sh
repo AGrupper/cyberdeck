@@ -11,6 +11,9 @@ if [ $# -eq 0 ]; then
 else
 	repo=$1
 fi
+# A cloud session's clone doesn't record the remote's default branch. /security-review stops without it, and the pre-push
+# hook would know only main and master.
+git -C "$repo" symbolic-ref -q refs/remotes/origin/HEAD > /dev/null 2>&1 || GIT_TERMINAL_PROMPT=0 git -C "$repo" remote set-head origin -a > /dev/null 2>&1 || true
 src=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/pre-push.sh
 hooks=$(git -C "$repo" rev-parse --path-format=absolute --git-path hooks 2> /dev/null) || {
 	echo "push-guard: $repo isn't a git checkout, so there's nothing to guard."

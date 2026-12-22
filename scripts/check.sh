@@ -358,6 +358,8 @@ check_guard() {
 	git_w() { CLAUDECODE=1 git -C "$d/work" "${g[@]}" "$@"; }
 	git_w commit -q --allow-empty -m one && git_w push -q origin main 2> /dev/null
 	out=$(echo '{}' | CLAUDE_PROJECT_DIR=$d/work "$d/work/.claude/hooks/push-guard.sh")
+	git --git-dir="$d/remote.git" symbolic-ref HEAD refs/heads/main && git -C "$d/work" remote set-head origin -d && echo '{}' | CLAUDE_PROJECT_DIR=$d/work "$h/push-guard.sh" > /dev/null
+	[ "$(git -C "$d/work" symbolic-ref -q --short refs/remotes/origin/HEAD)" = origin/main ] || { echo "push-guard didn't record the remote's default branch, so /security-review can't run in the cloud"; rc=1; }
 	cmp -s "$h/pre-push.sh" "$d/work/.git/hooks/pre-push" || { echo "push-guard didn't install the pre-push hook: $out"; return 1; }
 	# The pre-push hook, with git itself sending the refs.
 	refused() { git_w "$@" > "$tmp/push.log" 2>&1 && { echo "the pre-push hook allowed: git $*"; rc=1; }
@@ -693,7 +695,7 @@ check_kit_text() {
 	# The ask is said back and agreed before any edit, only the owner's own words are quoted as theirs, and no test is
 	# left for the owner (docs/history.md §11).
 	for f in "$s" core/skills/brief/SKILL.md; do
-		for want in "I'll build" "I won't" 'whose words' "never the owner's job"; do
+		for want in "I'll build" "I won't" "in the owner's name" "never the owner's job"; do
 			grep -q -i -F "$want" "$f" || { echo "$f doesn't say: $want"; rc=1; }
 		done
 	done
