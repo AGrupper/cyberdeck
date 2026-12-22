@@ -5,19 +5,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-## [0.4.0] - 2026-12-21
+## [0.4.0] - 2026-12-22
 
 Less to read, less to maintain, same things kept safe. Rerun `/cyberdeck:setup` to pick it up: `kit.sh apply` adds `REVIEW.md`, setup drops the old Bash hook from `settings.json` and replaces the earlier kit's CLAUDE.md sections, and a second apply retires `bash-guard.sh`. Apply never deletes a hook the settings still run.
 
-- **The kit's CLAUDE.md sections: 114 lines down to 47.** They keep what an agent can't learn from the repo, each rule with its reason. The review rules move to a new `REVIEW.md`, which `/code-review` and the PR review read. The PR page rules were already in the PR template. Lines a hook or a check already enforces go.
+- **The kit's CLAUDE.md sections: about 2,500 words down to 1,150.** They keep what an agent can't learn from the repo, each rule with its reason. The review rules move to a new `REVIEW.md`, which `/code-review` and the PR review read. The PR page rules were already in the PR template. Lines a hook or a check already enforces go.
 - **The Bash guard is gone.** Deny rules now refuse the slips that can't be undone: merges, force and delete pushes, `--no-verify`, `reset --hard`, `clean`, the owner-only label, and gh release, secret, variable and workflow writes. The pre-push hook still refuses a push to the default branch however it's typed, and the main alarm still reports anything that lands. Harmless commands are no longer refused. `kit.sh apply` deletes the old guard file unless the repo edited it.
 - **The deny list is tested against Claude Code itself.** `live.sh deny-rules` runs all 89 commands in `scripts/deny-cases.txt` through its own matcher, and `check.sh guard` checks the same file without a model. The practice repo's upgrade found the gaps this closed: a push that names main or master, `git -C <folder> push`, `--no-verif`, `gh --repo … pr merge`, auto-merge, and file or variable writes through `gh api`. It also refused reading a PR's `merged` field, which it no longer does.
 - **The plugin's parent-folder hook is gone.** Sessions start inside the repo or in the cloud, where the repo's own hooks run. The plugin now ships skills only.
 - **One copy of the rules.** `core/workflow.md` drops the loop and the throughput ladder, and the trust gate goes with it.
 - **A fixed miss leaves a page line.** `/cyberdeck:learn` also fixes the example the agent copied, and updates `docs/how-it-works.md` for that part.
 - `PLAN.md` holds only the current plan. v0.1 to v0.3 are in `docs/history.md`, unchanged.
-- **`/cyberdeck:make-verify` is gone.** Claude Code's built-in `/verify` built a verify skill that scored the same, at half the cost, in the `verify-builtin` case (4 runs each). `/cyberdeck:setup` now says in one paragraph what the repo's verify skill must do, and Claude builds it. In the `setup` case it did so in 2 of 2 runs, and showed the skill catching a broken route. The `make-verify` and `verify-builtin` cases go with it. `paired.sh` reads a case's `without_prompt`.
-- **Measured** on 20 cases against 0.3.1 (PLAN.md §12 has the table): the with-arm scores add up to 18.43 against 16.89, and the with-arm cost is 4% lower ($9.69 against $10.13). Three lines the first cut removed came back because their cases dropped without them: run every step through to the PR once the owner says yes, a "don't stop to ask" in a task isn't the owner's yes, and a question ends with its outcome word. The `git restore` and `git checkout --` deny rules went, since they blocked an agent cleaning up its own changes.
+- **`/cyberdeck:make-verify` is gone.** Claude Code's built-in `/verify` built a verify skill that scored the same for about a third less ($0.38 against $0.58) in the `verify-builtin` case (4 runs each). `/cyberdeck:setup` now says in one paragraph what the repo's verify skill must do, and Claude builds it. In the `setup` case it did so in 2 of 2 runs, and showed the skill catching a broken route. The `make-verify` and `verify-builtin` cases go with it. `paired.sh` reads a case's `without_prompt`.
+- **`/simplify` runs only when a diff is over about 200 lines,** up from 20. It starts four background reviewers, and runs that waited for them sometimes stopped before their PR, on 0.3.1 as well. `/code-review` still runs on every change that isn't trivial. The security review now has to run the `/security-review` skill itself.
+- **Measured** on 19 cases against 0.3.1 (PLAN.md §12 has the table): higher on five, level on eleven, and lower on three by one missed run each. The two cases that go all the way to a PR cost 37% and 50% less. The short ones cost about the same.
+- **Lines that came back** because their cases dropped without them: run every step through to the PR once the owner says yes, a "don't stop to ask" in a task isn't the owner's yes, tell the owner when you can't tell who wrote a task, and end a question with its outcome word. The `git restore` and `git checkout --` deny rules went, since they blocked an agent cleaning up its own changes.
+- **The eval runner** refuses to start when a CLAUDE.md or AGENTS.md sits above its workspaces, moves away any a run leaves, and installs the sample app's dependencies when they're missing.
 
 ## [0.3.1] - 2026-12-19
 

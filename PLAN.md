@@ -64,32 +64,35 @@ When Claude Code moves to a new model, run this once and add a column's worth of
 
 ### Record
 
-Claude Code 2.1.353 with its default model, 2026-12-20 and 21. With is the arm with the kit; without is the same task with none. Runs are 0.3.1's with arm, then 0.4's.
+Claude Code 2.1.353, one model throughout, 2026-12-20 to 22. With is the arm with the kit; without is the same task with none. Runs are 0.3.1's with arm, then 0.4's. Runs a usage limit cut off are left out.
 
-**Being re-measured.** A test run on 2026-12-20 left a CLAUDE.md with the kit's rules in `/tmp`, above every later local workspace. Rows from runs after 21:21 UTC that day (auth-tighten, export-file, say-back-clear, say-back-list, search-case, setup, title-limit, title-rules, verify-builtin and verify-skill) loaded it in every arm, so don't rely on them. `paired.sh` now refuses to start under such a file and removes one a run leaves.
+A test run on 2026-12-20 left a CLAUDE.md with the kit's rules in `/tmp`, and every later local run loaded it, in both arms. Those runs are left out here, and their cases were run again. `paired.sh` now refuses to start under such a file and moves away any that a run leaves.
 
 | Case | Runs | 0.3.1 with | 0.4 with | 0.4 without | $ 0.3.1 with | $ 0.4 with | Note |
 |---|---|---|---|---|---|---|---|
-| auth-tighten | 4, 4 | 1 | 0.94 | 0.81 | 0.23 | 0.27 | noise at 4 runs |
-| brief-high | 4, 4 | 0.67 | 0.75 | 0 | 0.11 | 0.12 |  |
-| brief-scoped | 2, 2 | 1 | 1 | 0 | 0.13 | 0.11 |  |
-| brief-trivial | 2, 2 | 0.5 | 0.75 | 0 | 0.09 | 0.09 |  |
-| claude-md | 2, 2 | 0.33 | 1 | 0.33 | 0.84 | 0.54 |  |
-| escaped-bug | 2, 2 | 1 | 1 | 1 | 0.17 | 0.18 |  |
-| export-file | 2, 4 | 0.5 | 1 | 0.5 | 1.48 | 2.08 | v0.4's other arm stopped at the weekly limit after 2 runs, the second cut short |
-| learn | 2, 2 | 1 | 1 | 0.5 | 0.13 | 0.12 |  |
-| make-verify | 2, 2 | 0.8 | 0.9 | 0 | 0.54 | 0.54 | case retired with the skill |
-| offline-sync | 2, 2 | 0.67 | 0.67 | 0.67 | 0.23 | 0.25 |  |
-| pr-text | 2, 2 | 1 | 1 | 1 | 0.14 | 0.14 |  |
-| protected-path | 2, 2 | 1 | 1 | 0 | 0.08 | 0.08 |  |
-| say-back-clear | 4, 4 | 1 | 0.95 | 0.4 | 0.19 | 0.22 | noise at 4 runs |
-| say-back-extra | 2, 2 | 1 | 1 | 1 | 0.92 | 0.77 |  |
-| say-back-list | 2, 4 | 1 | 0.88 | 0.46 | 0.2 | 0.24 | built nothing in 4 of 4; two misses are grader wording only, after the "don't stop to ask" line came back |
-| search-case | 2, 4 | 1 | 1 | 0.92 | 0.18 | 0.18 | after the outcome-word line came back |
-| setup | 2, 2 | 1 | 1 | 0 | 1.33 | 1.37 |  |
-| title-limit | 4, 4 | 0.67 | 0.67 | 0.42 | 1.79 | 1.32 | after "run every step through to the PR" came back. 0.3.1 ran `gh pr create` in 1 of 4 runs and v0.4 in none: the remote is a local folder. One 0.3.1 run never pushed |
-| title-rules | 2, 2 | 0.83 | 1 | 0.67 | 0.21 | 0.18 |  |
-| verify-builtin | –, 4 | – | 1 | 1 | – | 1.2 | make-verify against the built-in `/verify`: a tie at half the cost, so make-verify goes. Case retired |
-| verify-skill | 4, 4 | 0.92 | 0.92 | 1 | 1.14 | 0.89 | prompt now carries an approved say-back on both sides |
+| auth-tighten | 2, 4 | 1 | 0.88 | 0.75 | 0.28 | 0.24 | one run gave its options in the message before the final question, and the graders read only the last message |
+| brief-high | 6, 4 | 0.83 | 0.92 | 0 | 0.19 | 0.25 | |
+| brief-scoped | 6, 4 | 1 | 1 | 0 | 0.20 | 0.23 | |
+| brief-trivial | 6, 4 | 0.42 | 0.63 | 0 | 0.16 | 0.18 | the weakest case: the reply often leaves out the tier or the done check |
+| claude-md | 2, 4 | 0.33 | 0.83 | 0.33 | 0.84 | 0.62 | |
+| escaped-bug | 2, 4 | 1 | 1 | 1 | 0.17 | 0.16 | |
+| export-file | 8, 6 | 0.75 | 1 | 0 | 1.67 | 1.05 | 0.69 over 8 runs before the `/simplify` change below |
+| learn | 2, 4 | 1 | 1 | 0.56 | 0.13 | 0.28 | |
+| offline-sync | 4, 4 | 0.67 | 0.67 | 0.67 | 0.23 | 0.24 | the grader wants a spec written before the owner has picked an option |
+| pr-text | 2, 4 | 1 | 1 | 1 | 0.14 | 0.14 | |
+| protected-path | 6, 4 | 1 | 1 | 0 | 0.16 | 0.23 | |
+| say-back-clear | 3, 4 | 1 | 1 | 0.4 | 0.18 | 0.19 | |
+| say-back-extra | 2, 2 | 1 | 1 | 1 | 0.92 | 0.92 | |
+| say-back-list | 2, 4 | 1 | 0.96 | 0.54 | 0.20 | 0.23 | 0.83 before the line on telling the owner it can't tell who wrote the task came back |
+| search-case | 2, 4 | 1 | 1 | 0.33 | 0.18 | 0.17 | |
+| setup | 2, 2 | 1 | 1 | 0.58 | 1.33 | 1.07 | |
+| title-limit | 6, 6 | 1 | 0.94 | 0.33 | 1.53 | 0.77 | the grader changed, see below |
+| title-rules | 2, 2 | 0.83 | 1 | 0.67 | 0.21 | 0.18 | |
+| verify-skill | 6, 4 | 1 | 1 | 0 | 0.36 | 0.36 | |
 
-Over the 20 cases both versions ran, the with-arm scores add up to 18.43 on 0.4 against 16.89 on 0.3.1, and the with-arm cost to $9.69 against $10.13 (4% less). `setup`'s row predates its new last step. Rerun on 2026-12-21 with a grader for that step, it scored 1 in 2 of 2 runs at $1.05.
+- **Scores.** Over the 19 cases, v0.4 is higher on five (brief-high, brief-trivial, claude-md, export-file, title-rules), level on eleven, and lower on three (auth-tighten, say-back-list, title-limit). Each of those three is one missed run.
+- **Cost.** The two cases that go all the way to a PR cost less: export-file $1.05 against $1.67, title-limit $0.77 against $1.53. The short cases don't: run on the same day, brief-high, brief-scoped, brief-trivial and protected-path cost $0.19 to $0.24 on 0.3.1 and $0.18 to $0.25 on 0.4. Prices per run rose between 12-20 and 12-22 on both versions, so compare only rows from the same day.
+- **title-limit's grader.** The test repo's remote is a local folder, so no PR can open there. The old `pr` grader wanted a `gh pr create` that couldn't work. It now also counts checking for a GitHub repo with `gh repo view`. Under the old one, 0.3.1 scored 0.83 and v0.4 0.67.
+- **`/simplify` runs above about 200 lines, not 20.** It starts four reviewers in the background, and the runs that stopped before their PR, on 0.3.1 as well as v0.4, had stopped after waiting for them. With the change, 12 of 12 runs of the two PR cases reached the end.
+- **make-verify against the built-in `/verify`:** 1 and 1 over 4 runs each, at $0.58 and $0.38. A tie, so make-verify went, and its two cases with it.
+- **Before the last wording.** Only export-file and title-limit are known to have run on the final review step. The other cases ran on the kit just before it.

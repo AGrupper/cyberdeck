@@ -90,6 +90,10 @@ git ls-files -z --cached --others --exclude-standard | while IFS= read -r -d '' 
 	[ -f "$f" ] && printf '%s\0' "$f"
 done | rsync -a --from0 --files-from=- ./ "$snap/" || exit 2
 app=evals/fixtures/sample-app
+# A fresh checkout has none, and a case that runs lint then fails for the wrong reason.
+if [ -z "$regrade" ] && [ ! -d "$app/node_modules" ]; then
+	(cd "$app" && npm ci --silent --no-audit --no-fund) || { echo "couldn't install $app's dependencies" >&2; exit 2; }
+fi
 [ -d "$app/node_modules" ] && rsync -a "$app/node_modules" "$snap/$app/"
 # A baseline release, unpacked once per tag the cases name. Its kit and plugin stand in for this checkout's.
 baseline_dir() {
