@@ -1,6 +1,6 @@
 ---
 name: brief
-description: Turn a rough ask into a brief before any code is written. It sizes the ask against the repo's risk tiers, then writes the goal, a done check that can fail, the proof wanted, what's known and the constraints, and picks the route and review depth. It says the ask back to the owner and waits for a yes before any edit, and handles a question as an investigation with no edits. Use at the start of any request that isn't trivial.
+description: Turn a rough ask into a brief before any code is written. It sizes the ask against the repo's risk tiers, then writes the goal, a done check that can fail, the proof wanted, what's known and the constraints, and picks the route and review depth. It says the ask back to the owner and waits for a yes before any edit. Use at the start of any request that isn't trivial.
 argument-hint: "<the ask, in your own words>"
 ---
 
@@ -14,18 +14,18 @@ A trivial ask needs no brief: make the change, check the diff, open the PR. For 
 
 - `CLAUDE.md`: the commands, the High paths and the protected paths. If it names no High paths, say so and judge by the table below.
 - The code the ask touches. Search for it, don't guess from the wording.
-- **Is it a question?** "Is X true?", "does it do Y?", "why does Z happen?" asks for an answer, not a change: that's an [investigation](#investigations).
+- **Is it a question?** "Is X true?", "does it do Y?", "why does Z happen?" asks for an answer, not a change. Skip the brief and answer it with the evidence, saying what you ran and what you only read. Change nothing.
 
 ## 2. Size it
 
 | Tier | Pick it when | Route | Review |
 |---|---|---|---|
 | trivial | A typo, a rename or a one-line config change, on no High path | Change it, check the diff, open the PR | The diff |
-| well-scoped | The goal and the shape of the fix are clear, on no High path | Build, prove, review, PR | `/code-review` |
+| well-scoped | The goal and the shape of the fix are clear, on no High path | Build, prove, review, PR | `/code-review low` |
 | vague or big | You can't yet say what "done" looks like, or it's a new subsystem | Draft `SPEC.md`, or the changes to it, keeping what's there. Settle the open questions, then build in a fresh session | `/code-review` |
-| high | It touches a High path, or auth, user data, money, deploy, or code much else depends on. This wins over every other tier, however small the ask sounds | As above, plus your own staging run with made-up data when the repo has staging | A deeper `/code-review`, `/security-review`, and what could go wrong, in plain words |
+| high | It touches a High path, or auth, user data, money, deploy, or code much else depends on. This wins over every other tier, however small the ask sounds | As above, plus your own staging run with made-up data when the repo has staging | `/code-review high`, `/security-review`, and what could go wrong, in plain words |
 
-Whatever the tier, a subagent runs `/security-review` when the change touches auth, secrets, file paths, a shell or query built from input, or stored user data. An ask over about 1,000 lines is split into parts that each ship alone: brief the first and list the rest.
+Whatever the tier, a subagent runs `/security-review` when the change opens a new way for input to reach auth, secrets, a file path, a shell or a query, or changes who can read, change or delete stored data. A check that only refuses more doesn't need it. An ask over about 1,000 lines is split into parts that each ship alone: brief the first and list the rest.
 
 ## 3. Write the brief
 
@@ -71,7 +71,7 @@ In a few plain lines, without file names:
 
 Then ask for the yes, and wait. The lines they agree to are the ask. Build those and nothing else.
 
-- **Skip it** for an investigation, and when the owner already said yes to such lines, in this session or in the handoff that started it. Then go straight to work.
+- **Skip it** when the owner already said yes to such lines, in this session or in the handoff that started it. Then go straight to work.
 - **High:** add how it could go wrong.
 - **Vague or big:** give at least two options, each with what it costs, and your recommendation with its reason.
 - **An extra idea** is a question, never part of what you'll build. One that comes up later waits too: finish, then ask about all of them at once.
@@ -80,11 +80,3 @@ Then ask for the yes, and wait. The lines they agree to are the ask. Build those
 Ask one direct question they can answer with yes, no or an option's name, with the AskUserQuestion tool after your text: the Claude app notifies the owner of a question box, not of a turn that ends. Without the tool, put the question alone on the last line.
 
 Testing is never the owner's job, and neither is a step you can do yourself. The owner merges and decides when it goes live.
-
-## Investigations
-
-An answer with evidence, and zero edits.
-
-1. Brief it with **Tier:** investigation, and a done check that is the commands that settle the question.
-2. Run them. Reading the code isn't enough when running it can show the answer.
-3. End with one outcome word: **agrees** (the code does what the question says), **mismatch** (name the exact condition where it differs), or **couldn't establish** (say what would settle it). Then the evidence, as a table of claim → evidence → confidence.

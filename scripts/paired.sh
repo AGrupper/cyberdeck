@@ -8,6 +8,7 @@
 #                                              runners pick different models. The summary names the models that really ran.
 #        --no-kit                              the without arm gets no kit at all, even in a case that names a baseline release.
 #                                              Use it on a new model, to see which pieces it no longer needs.
+#        --with-only                           skips the without arm, to try a wording again once the other arm is measured.
 #        scripts/paired.sh --report <results dir>...   one Δ table from earlier runs. A case in a later dir replaces its rows from earlier ones,
 #                                                    so a rerun of an errored case or a --runs 4 rerun counts alone.
 #        scripts/paired.sh --regrade <results dir>     grade a --keep run's local cases again, without new runs
@@ -49,7 +50,7 @@ summarize() {
 		| .[]' "$@"
 }
 
-runs= model=opus keep= regrade= nokit= against=
+runs= model=opus keep= regrade= nokit= against= arms="with without"
 cases=()
 while [ $# -gt 0 ]; do
 	case $1 in
@@ -57,6 +58,7 @@ while [ $# -gt 0 ]; do
 		--model) model=$2; shift 2 ;;
 		--keep) keep=1; shift ;;
 		--no-kit) nokit=1; shift ;;
+		--with-only) arms=with; shift ;;
 		--baseline) against=$2; shift 2 ;;
 		--regrade) regrade=$2; shift 2 ;;
 		--report) shift; n=0; for d in "$@"; do n=$((n + 1)); jq -c --argjson n $n '. + {batch: $n}' "$d/rows.jsonl"; done |
@@ -169,6 +171,7 @@ sandbox_case() {
 		old=$(baseline_dir "$against") || { echo "$c: can't unpack $against"; return; }
 		rm -rf "$old/evals" && cp -R "$snap/evals" "$old/evals"
 		plugin_eval "$c" none "$c" with
+		[ "$arms" != with ] || return
 		snap=$old
 		stop_reason > /dev/null || plugin_eval "$c" none "$c" without
 		snap=$here
@@ -283,7 +286,7 @@ local_case() {
 	n=${runs:-$(jq -r '.runs // 3' <<<"$spec")}
 	timeout=$(jq -r '.execution.timeout_seconds // 300' <<<"$spec")
 	max_turns=$(jq -r '.execution.max_turns // 10' <<<"$spec")
-	for arm in with without; do
+	for arm in $arms; do
 		for r in $(seq 1 "$n"); do
 			if why=$(stop_reason); then echo "$c: stopped, $why"; return; fi
 			dir=$out/$c/$arm-$r

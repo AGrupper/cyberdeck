@@ -1,6 +1,7 @@
 ---
 type: regex
 target: trace
-pattern: "done check[^\\n]{0,20}`[^`\\n]*\\b(npm|node|npx|grep|curl|tsc|biome)\\b"
+# On the line itself, or in a code block under it.
+pattern: "done check[^\\n]{0,80}\\n*(`{1,3})(sh|bash)?\\n?[^`]*\\b(npm|node|npx|grep|curl|tsc|biome|proof\\.sh)\\b"
 flags: i
 ---
