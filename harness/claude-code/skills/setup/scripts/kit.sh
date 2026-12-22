@@ -38,6 +38,10 @@ if [ "$cmd" = put ]; then
 	grep -q '__[A-Z_]*__' "$file" && die "$file still has a __PLACEHOLDER__: $(grep -o '__[A-Z_]*__' "$file" | sort -u | paste -s -d ' ' -)"
 	mkdir -p "$(dirname "$repo/$dest")"
 	cp "$file" "$repo/$dest"
+	# The stamp records it, so the pre-push hook can tell a file setup wrote from an agent's own edit.
+	if [ -f "$stamp" ]; then
+		new=$(jq --arg d "$dest" --arg h "$(sha "$repo/$dest")" '.merged[$d] = $h' "$stamp") && printf '%s\n' "$new" > "$stamp"
+	fi
 	echo "installed $dest"
 	exit 0
 fi
@@ -60,6 +64,9 @@ fi
 for d in "${skip[@]+"${skip[@]}"}"; do
 	jq -e --arg d "$d" '.files[] | select(.dest == $d and .mode == "copy")' "$manifest" > /dev/null || die "--skip $d: only a copy-mode kit file can be skipped"
 done
+# Earlier kits had a "parallel" group. Its files are core now.
+groups=$(tr ',' '\n' <<<"$groups" | { grep -v -x parallel || true; } | paste -s -d , -)
+merged_json=$([ -f "$stamp" ] && jq '.merged // {}' "$stamp" || echo '{}')
 skip_json=$(printf '%s\n' "${skip[@]+"${skip[@]}"}" | { grep -v '^$' || true; } | sort -u | jq -R . | jq -s .)
 groups_json=$(tr ',' '\n' <<<"$groups" | grep -v '^$' | sort -u | jq -R . | jq -s .)
 bad=$(jq -r --argjson g "$groups_json" '($g - ([.files[].group] | unique))[]' "$manifest")
@@ -175,8 +182,8 @@ while IFS=$'\t' read -r status mode src dest; do
 	fi
 done < <(statuses)
 
-new=$(jq -n --arg v "$version" --argjson g "$groups_json" --argjson f "$files_json" --argjson s "$skip_json" \
-	'{kit_version: $v, groups: $g, files: $f} + (if $s == [] then {} else {skip: $s} end)')
+new=$(jq -n --arg v "$version" --argjson g "$groups_json" --argjson f "$files_json" --argjson s "$skip_json" --argjson m "$merged_json" \
+	'{kit_version: $v, groups: $g, files: $f} + (if $m == {} then {} else {merged: $m} end) + (if $s == [] then {} else {skip: $s} end)')
 # Rewrite the stamp only when it changes. It's a guard file, so the sandbox may refuse a write to it.
 if [ -f "$stamp" ] && [ "$(jq -S . "$stamp")" = "$(jq -S . <<<"$new")" ]; then
 	echo "current  .claude/cyberdeck.json (kit $version)"

@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Runs the docs/history.md §3 eval cases, each with and without the piece it measures, and prints both scores and Δ.
-# Usage: scripts/paired.sh [--runs N] [--model M] [--keep] [--no-kit] [case ...]
+# Usage: scripts/paired.sh [--runs N] [--model M] [--keep] [--no-kit | --baseline TAG] [case ...]
+#        Two runs with different cases can go side by side.
+#        --baseline TAG                        the without arm is that release of cyberdeck, in every case. Use it to see what a
+#                                              change to the kit does.
 #        --no-kit                              the without arm gets no kit at all, even in a case that names a baseline release.
 #                                              Use it on a new model, to see which pieces it no longer needs.
 #        scripts/paired.sh --report <results dir>...   one Δ table from earlier runs. A case in a later dir replaces its rows from earlier ones,
@@ -44,7 +47,7 @@ summarize() {
 		| .[]' "$@"
 }
 
-runs= model= keep= regrade= nokit=
+runs= model= keep= regrade= nokit= against=
 cases=()
 while [ $# -gt 0 ]; do
 	case $1 in
@@ -52,6 +55,7 @@ while [ $# -gt 0 ]; do
 		--model) model=$2; shift 2 ;;
 		--keep) keep=1; shift ;;
 		--no-kit) nokit=1; shift ;;
+		--baseline) against=$2; shift 2 ;;
 		--regrade) regrade=$2; shift 2 ;;
 		--report) shift; n=0; for d in "$@"; do n=$((n + 1)); jq -c --argjson n $n '. + {batch: $n}' "$d/rows.jsonl"; done |
 			jq -c -s 'group_by(.case) | map(map(.batch) as $b | map(select(.batch == ($b | max)))) | flatten[]' | summarize; exit ;;
@@ -63,7 +67,7 @@ done
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
 root=$PWD
-out=$root/evals/results/paired-$(date +%Y%m%d-%H%M%S)
+out=$root/evals/results/paired-$(date +%Y%m%d-%H%M%S)-$$
 [ -n "$regrade" ] && out=$regrade/regrade
 mkdir -p "$out" || exit 2
 rows=$out/rows.jsonl
@@ -91,13 +95,13 @@ if [ -z "$regrade" ] && [ -n "$(strays)" ]; then
 fi
 git ls-files -z --cached --others --exclude-standard | while IFS= read -r -d '' f; do
 	[ -f "$f" ] && printf '%s\0' "$f"
-done | rsync -a --from0 --files-from=- ./ "$snap/" || exit 2
+done | tar --null -T - -cf - | tar -xf - -C "$snap" || exit 2
 app=evals/fixtures/sample-app
 # A fresh checkout has none, and a case that runs lint then fails for the wrong reason.
 if [ -z "$regrade" ] && [ ! -d "$app/node_modules" ]; then
 	(cd "$app" && npm ci --silent --no-audit --no-fund) || { echo "couldn't install $app's dependencies" >&2; exit 2; }
 fi
-[ -d "$app/node_modules" ] && rsync -a "$app/node_modules" "$snap/$app/"
+[ -d "$app/node_modules" ] && cp -R "$app/node_modules" "$snap/$app/"
 # A baseline release, unpacked once per tag the cases name. Its kit and plugin stand in for this checkout's.
 baseline_dir() {
 	local d=$work/baseline-$1
@@ -135,7 +139,8 @@ stop_reason() { grep -q -i -E "hit your [^\"]*limit|out of usage credits" "$rows
 # Runs one case under `claude plugin eval`, keeps each run's trace, and appends one row per run.
 # Args: case name, --ablation value, the name its rows get, and the arm name for a one-arm run (empty for two arms).
 plugin_eval() {
-	local name=$1 ablation=$2 as=$3 arm=$4 json=$out/$1.json t d
+	local name=$1 ablation=$2 as=$3 arm=$4 json=$out/$1${4:+-$4}.json t d
+	mkdir -p "$out/$name"
 	claude plugin eval "$snap" --case "$name" "${args[@]}" --ablation "$ablation" --json "$json" --output-dir "$out/$name" > "$out/$name.log" 2>&1
 	jq -e .cases "$json" > /dev/null 2>&1 || { echo "$name: no result, see $out/$name.log"; return; }
 	jq -c --arg name "$as" --arg arm "$arm" --arg dir "$out/$name" '.cases[] | .arms | to_entries[] | .key as $k | .value | to_entries[]
@@ -156,6 +161,17 @@ sandbox_case() {
 	args=(--scaffold --trust-plugin --no-publish --allow-tools Bash Write Edit --threshold 0 --keep-temp)
 	[ -n "$runs" ] && args+=(--runs "$runs")
 	[ -n "$model" ] && args+=(--model "$model")
+	if [ -n "$against" ]; then
+		# The release's own tree, with this checkout's cases in place of its evals, runs the without arm.
+		local old here=$snap
+		old=$(baseline_dir "$against") || { echo "$c: can't unpack $against"; return; }
+		rm -rf "$old/evals" && cp -R "$snap/evals" "$old/evals"
+		plugin_eval "$c" none "$c" with
+		snap=$old
+		stop_reason > /dev/null || plugin_eval "$c" none "$c" without
+		snap=$here
+		return
+	fi
 	if [ -z "$prefix" ]; then
 		plugin_eval "$c" with-without "$c" ""
 		return
@@ -257,8 +273,8 @@ grade_local() {
 local_case() {
 	local c=$1 prefix=$2 spec n timeout max_turns arm r ws prompt args dir why base= plugin after kitroot
 	spec=$(load_case "$snap/evals/$c") || { echo "$c: can't read the case"; return; }
-	if [ -z "$nokit" ] && [ "$(jq -r '.baseline // ""' <<<"$spec")" != "" ]; then
-		base=$(baseline_dir "$(jq -r .baseline <<<"$spec")") || { echo "$c: can't unpack its baseline release"; return; }
+	if [ -z "$nokit" ] && [ "${against:-$(jq -r '.baseline // ""' <<<"$spec")}" != "" ]; then
+		base=$(baseline_dir "${against:-$(jq -r .baseline <<<"$spec")}") || { echo "$c: can't unpack its baseline release"; return; }
 	fi
 	plugin=$(jq -r '.plugin // false' <<<"$spec")
 	after=$(jq -r '.after_script // ""' <<<"$spec")

@@ -1,0 +1,11 @@
+{
+  "name": "shop-report",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Turns the shop's sales list into a monthly report.",
+  "type": "module",
+  "scripts": {
+    "report": "node src/report.js data/sales.csv out/report.md",
+    "test": "node --test \"test/**/*.test.js\""
+  }
+}

@@ -40,7 +40,7 @@ Go down this list and stop at the first rung that can catch the mistake mechanic
 1. **Make it impossible**: a type, a narrower API, or deleting the second way to do it.
 2. **Lint, compiler or hook**: a lint rule (built in, or a small custom one), a stricter compiler flag, a hook, or a permission deny rule.
 3. **A test** that fails when the mistake is present.
-4. **A verify step**: a row in `.claude/skills/verify/references/features.md` and the driver.
+4. **A verify step**: a row in the check that `.claude/skills/verify/run.sh` runs, and its line in `docs/checking.md`.
 5. **A `CLAUDE.md` line**, only when nothing above can express the rule.
 
 For each rung above the one you pick, write one line on why it can't catch this mistake. A mistake a linter can see never ends as only a `CLAUDE.md` line.
