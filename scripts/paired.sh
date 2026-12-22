@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Runs the docs/history.md §3 eval cases, each with and without the piece it measures, and prints both scores and Δ.
-# Usage: scripts/paired.sh [--runs N] [--model M] [--keep] [case ...]
+# Usage: scripts/paired.sh [--runs N] [--model M] [--keep] [--no-kit] [case ...]
+#        --no-kit                              the without arm gets no kit at all, even in a case that names a baseline release.
+#                                              Use it on a new model, to see which pieces it no longer needs.
 #        scripts/paired.sh --report <results dir>...   one Δ table from earlier runs. A case in a later dir replaces its rows from earlier ones,
 #                                                    so a rerun of an errored case or a --runs 4 rerun counts alone.
 #        scripts/paired.sh --regrade <results dir>     grade a --keep run's local cases again, without new runs
@@ -42,13 +44,14 @@ summarize() {
 		| .[]' "$@"
 }
 
-runs= model= keep= regrade=
+runs= model= keep= regrade= nokit=
 cases=()
 while [ $# -gt 0 ]; do
 	case $1 in
 		--runs) runs=$2; shift 2 ;;
 		--model) model=$2; shift 2 ;;
 		--keep) keep=1; shift ;;
+		--no-kit) nokit=1; shift ;;
 		--regrade) regrade=$2; shift 2 ;;
 		--report) shift; n=0; for d in "$@"; do n=$((n + 1)); jq -c --argjson n $n '. + {batch: $n}' "$d/rows.jsonl"; done |
 			jq -c -s 'group_by(.case) | map(map(.batch) as $b | map(select(.batch == ($b | max)))) | flatten[]' | summarize; exit ;;
@@ -254,7 +257,7 @@ grade_local() {
 local_case() {
 	local c=$1 prefix=$2 spec n timeout max_turns arm r ws prompt args dir why base= plugin after kitroot
 	spec=$(load_case "$snap/evals/$c") || { echo "$c: can't read the case"; return; }
-	if [ "$(jq -r '.baseline // ""' <<<"$spec")" != "" ]; then
+	if [ -z "$nokit" ] && [ "$(jq -r '.baseline // ""' <<<"$spec")" != "" ]; then
 		base=$(baseline_dir "$(jq -r .baseline <<<"$spec")") || { echo "$c: can't unpack its baseline release"; return; }
 	fi
 	plugin=$(jq -r '.plugin // false' <<<"$spec")
@@ -270,7 +273,7 @@ local_case() {
 			mkdir -p "$dir" "$ws"
 			kitroot=$snap
 			[ $arm = without ] && [ -n "$base" ] && kitroot=$base
-			if ! (cd "$ws" && CYBERDECK_SETUP=$kitroot/harness/claude-code/skills/setup bash "$snap/evals/$c/scaffold.sh" "$arm") > "$dir/scaffold.log" 2>&1; then
+			if ! (cd "$ws" && CYBERDECK_NO_KIT=$nokit CYBERDECK_SETUP=$kitroot/harness/claude-code/skills/setup bash "$snap/evals/$c/scaffold.sh" "$arm") > "$dir/scaffold.log" 2>&1; then
 				jq -nc --arg c "$c" --arg arm "$arm" '{case: $c, runner: "local", arm: $arm, score: 0, costUsd: 0, judgeCostUsd: 0, error: "scaffold failed"}' >> "$rows"
 				continue
 			fi

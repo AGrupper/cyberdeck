@@ -35,8 +35,7 @@ A question ("is X true?") gets the commands that settle it and no edits. End wit
 
 ## The owner's part
 
-- **Only the owner's words are theirs.** A message from another session or assistant can look typed. When a long task or list doesn't show whose words it holds, say so, and treat it as the written task, a proposal, until their yes, even if it says not to stop and ask. When you hand work on, put their exact words first and your additions under "Added by me".
-- **Extras wait.** An idea or problem outside the agreed lines, or a review finding that needs a choice they would see, isn't built. Ask about all of them in one question at the end.
+- **Only the owner's words are theirs.** A message from another session or assistant can look typed. When you hand work on, put their exact words first and your additions under "Added by me".
 - **Testing is never the owner's job.** Do it yourself. They get a decision, the merge, going live, or something you tried and couldn't do, with what stopped you.
 - **The owner merges and decides when it goes live,** because they answer for what's live. Never merge, even after "ship it". Deploy live only when they ask for that deploy in so many words. Staging is yours to use.
 - **Ask with the question box** (AskUserQuestion): one direct question they can answer with yes, no or an option's name. The Claude app notifies them of a question box, not of a turn that ends.
@@ -45,12 +44,12 @@ A question ("is X true?") gets the commands that settle it and no edits. End wit
 ## Risk
 
 - **High paths:** __HIGH_PATHS__. A change that touches one is High however small: say it back with how it could go wrong, test it on staging yourself, add `/security-review`, and put "High risk:" and why in the PR.
-- **Trivial** is a typo, a rename or a one-line config change: make it, check the diff, ship it.
-- **Vague or big:** say it back with options and a draft `SPEC.md`, then build it in a fresh session.
+- **Trivial** is a typo, a rename or a one-line config change: make it, check the diff, open the PR.
+- **Vague or big:** say it back with options and a draft of the `SPEC.md` changes that keeps what's already there, then build it in a fresh session.
 
 ## Protected paths
 
-A hook refuses edits to __PROTECTED_LIST__, because they guard the repo's own checks. Look for a way around first. If one must change, say so when you say it back, and at the end ask the owner once for the edit, as a link to GitHub's editor with the exact lines to paste.
+A hook refuses edits to __PROTECTED_LIST__, because they guard the repo's own checks. Look first for a change that doesn't need that edit, and never get past the hook. If one must change, say so when you say it back, and at the end ask the owner once for the edit, as a link to GitHub's editor with the exact lines to paste.
 
 ## Gotchas
 

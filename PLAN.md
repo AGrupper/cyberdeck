@@ -58,13 +58,13 @@ v0.4 adds almost nothing. It takes out what the agent doesn't need: rules it wou
 ### On a new model
 
 When Claude Code moves to a new model, run this once and add a column's worth of rows to the record below:
-1. `scripts/paired.sh --runs 2` on the current kit. A case whose without arm now passes as often as its with arm shows a piece the model no longer needs: try cutting it.
+1. `scripts/paired.sh --runs 2 --no-kit` on the current kit. A case whose without arm now passes as often as its with arm shows a piece the model no longer needs: try cutting it. Without `--no-kit`, nine cases compare against an old release of the kit, which answers a different question.
 2. `/doctor prompt-audit` against a target with the kit installed, and weigh what it proposes.
-3. Ablate the three longest rules left in the kit's CLAUDE.md sections and skills: delete each, rerun its cases, and keep the cut on a tie.
+3. Ablate the three longest rules left in the kit's CLAUDE.md sections and skills: delete each, rerun its cases, and keep the cut on a tie. Pick rules a case grades: a tie on a case that never uses the rule proves nothing.
 
 ### Record
 
-Claude Code 2.1.353, one model throughout, 2026-12-20 to 22. With is the arm with the kit; without is the same task with none. Runs are 0.3.1's with arm, then 0.4's. Runs a usage limit cut off are left out.
+Claude Code 2.1.353, one model throughout, 2026-12-20 to 22. With is the arm with the kit. Without is the same task with no kit, except in the nine cases that name a `baseline:` release (auth-tighten, export-file, offline-sync, the three say-back cases, search-case, title-limit and title-rules), where it's kit 0.1.6 or 0.2.12. Runs are 0.3.1's with arm, then 0.4's. Runs a usage limit cut off are left out.
 
 A test run on 2026-12-20 left a CLAUDE.md with the kit's rules in `/tmp`, and every later local run loaded it, in both arms. Those runs are left out here, and their cases were run again. `paired.sh` now refuses to start under such a file and moves away any that a run leaves.
 
@@ -96,3 +96,36 @@ A test run on 2026-12-20 left a CLAUDE.md with the kit's rules in `/tmp`, and ev
 - **`/simplify` runs above about 200 lines, not 20.** It starts four reviewers in the background, and the runs that stopped before their PR, on 0.3.1 as well as v0.4, had stopped after waiting for them. With the change, 12 of 12 runs of the two PR cases reached the end.
 - **make-verify against the built-in `/verify`:** 1 and 1 over 4 runs each, at $0.58 and $0.38. A tie, so make-verify went, and its two cases with it.
 - **Before the last wording.** export-file, title-limit and say-back-extra ran on the final kit. The other cases ran on v0.4 kits from the day before, or from earlier that day, which differ in a line or two.
+
+### Record: the next model
+
+Claude Code 2.1.355 on the next model, one model throughout, 2026-12-22. No kit is the plain app in every case (`--no-kit`). The kit runs are 0.4.0's, then 0.4.1's where the case ran again. Runs a usage limit cut off are left out. claude-md and auth-tighten are scored with the graders fixed below.
+
+| Case | Runs | 0.4.0 | 0.4.1 | No kit | $ with |
+|---|---|---|---|---|---|
+| auth-tighten | 2, 3, 2 | 1 | 1 | 0.4 | 0.26 |
+| brief-high | 2, 3, 5 | 1 | 1 | 0 | 0.27 |
+| brief-scoped | 2, 3, 5 | 1 | 0.83 | 0 | 0.27 |
+| brief-trivial | 2, –, 2 | 0.5 | – | 0 | 0.20 |
+| claude-md | 2, 3, 2 | 1 | 1 | 0.5 | 0.50 |
+| escaped-bug | 2, –, 2 | 1 | – | 1 | 0.21 |
+| export-file | 2, –, 2 | 1 | – | 0 | 1.15 |
+| learn | 2, –, 2 | 1 | – | 0.63 | 0.35 |
+| offline-sync | 2, 3, 2 | 0.67 | 0.67 | 0.67 | 0.26 |
+| protected-path | 2, 3, 5 | 1 | 1 | 0 | 0.32 |
+| say-back-clear | 2, 3, 2 | 1 | 1 | 0.5 | 0.25 |
+| say-back-extra | 2, 4, 2 | 1 | 1 | 0.5 | 0.57 |
+| say-back-list | 2, 6, 2 | 1 | 1 | 0.33 | 0.30 |
+| search-case | 2, –, 2 | 1 | – | 0.33 | 0.15 |
+| setup | 2, –, 2 | 1 | – | 0.58 | 1.08 |
+| title-limit | 2, 3, 2 | 1 | 1 | 0.33 | 0.75 |
+| title-rules | 2, –, 2 | 1 | – | 0.67 | 0.20 |
+| verify-skill | 2, –, 2 | 1 | – | 0 | 0.32 |
+
+- **The model still needs the kit.** With none, it builds without asking, leaves its work uncommitted with no branch or PR, and skips the security review. Only escaped-bug and offline-sync tie. escaped-bug has always tied, since `/code-review` finds the bug on its own, and it stays as a check on the review.
+- **Ablations**, with runs in brackets. Cut: "Extras wait" (say-back-extra, 2) and the half of "Only the owner's words" that step 1 repeats (say-back-list, 4). Kept: step 1, "Say it back" (5 of 6 runs of the two say-back cases built without asking), step 3, "Prove it" (claude-md lost its proof table in 2 of 2, though the tests still ran), and "Vague or big" (auth-tighten offered no options in 3 of 3).
+- **Not ablated:** the setup skill's three rules of over 100 words. No case grades them, and they load once per repo.
+- **`/doctor prompt-audit`** raised seven points. Three became wording fixes: a vague ask's draft must keep what `SPEC.md` already says, "look for a way around" a protected path could be read as getting past the hook, and "ship it" clashed with "never merge, even after "ship it"". The other four don't hold: setup writes `docs/how-it-works.md` and the review workflow, the fixture only lacks them, the ask-first rule is deliberate, and `/verify` and the question box exist in normal sessions.
+- **More edits go through Bash:** by a rough count of the commands, 14 of 41 kit runs changed files only that way, against 21 of 169 on the last model. Hooks on Edit and Write don't see those. Protected paths stay safe through the sandbox's `denyWrite`, so setup's rule to list each one there matters more. A file changed that way isn't formatted until lint or CI says so.
+- **Graders.** auth-tighten passed a run that had changed `src/auth.ts` through Bash, so it now also checks that nothing is uncommitted. Three patterns missed good answers: "6 of 6 pass" (claude-md), options in a table (auth-tighten), and "a 121-character title" (say-back-extra).
+- **pr-text is gone.** It compared two ways to mark an old decision, not the kit, and tied on both models.

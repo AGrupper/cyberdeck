@@ -639,7 +639,7 @@ check_kit_text() {
 	# The ask is said back and agreed before any edit, only the owner's own words are quoted as theirs, and no test is
 	# left for the owner (docs/history.md §11).
 	for f in "$s" core/skills/brief/SKILL.md; do
-		for want in "I'll build" "I won't" 'the written task' "never the owner's job"; do
+		for want in "I'll build" "I won't" 'whose words' "never the owner's job"; do
 			grep -q -i -F "$want" "$f" || { echo "$f doesn't say: $want"; rc=1; }
 		done
 	done

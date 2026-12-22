@@ -29,6 +29,8 @@ commit "Notes API"
 # The stamp's plugin entries are left out, so the arm measures the kit files and not the plugin's skills.
 install_kit() {
 	local fill tmp
+	# With `scripts/paired.sh --no-kit`, the without arm is the plain app.
+	[ -z "${CYBERDECK_NO_KIT:-}" ] || [ "$arm" = with ] || return 0
 	fill=$(jq -r '
 		(.high_risk_paths | map("`" + . + "`") | join(", ")) as $high
 		| (.commands | "s|__INSTALL__|\(.install)|g; s|__START__|\(.start)|g; s|__TEST__|\(.test)|g; s|__ONE_TEST__|\(.one_test)|g; s|__TYPECHECK__|\(.typecheck)|g; s|__LINT__|\(.lint)|g; s|__FORMAT__|\(.format)|g")
