@@ -17,7 +17,7 @@ The change sets the tier. Who or what wrote it doesn't ([code-review post][revie
 | Tier | Looks like | Route | Review depth |
 |---|---|---|---|
 | **Trivial** | A typo, a rename, a one-line config change | Do it. Check the diff. | The diff |
-| **Well-scoped** (Low or Medium) | A clear bug, or a feature with an obvious shape | A [brief](#the-brief), then build, prove and review | `/code-review`, then `/simplify` when the diff is over about 20 lines |
+| **Well-scoped** (Low or Medium) | A clear bug, or a feature with an obvious shape | A [brief](#the-brief), then build, prove and review | `/code-review`, after `/simplify` when the diff is over about 200 lines |
 | **Vague or big** | A new subsystem, "add offline mode" | A spec interview writes `SPEC.md`. Then a **fresh session** builds it. | `/code-review` and `/simplify` |
 | **High** | Auth, user data, deploy, money, or code that other code builds on | Like vague or big, plus a staging run the agent does itself | All of the above, plus `/security-review`, and the PR explains in plain words what could go wrong |
 
