@@ -139,7 +139,7 @@ kitsh=harness/claude-code/skills/setup/scripts/kit.sh
 check_kit() {
 	local rc=0 m=$kitdir/manifest.json bad f
 	jq -e '.files | type == "array"' "$m" > /dev/null 2>&1 || { echo "$m isn't valid JSON with a files array"; return 1; }
-	bad=$(jq -r '.files[] | select((.mode | IN("copy", "seed", "merge") | not) or (.group | IN("core", "parallel", "github") | not)) | .src' "$m")
+	bad=$(jq -r '.files[] | select((.mode | IN("copy", "seed", "merge") | not) or (.group | IN("core", "github", "release") | not)) | .src' "$m")
 	[ -z "$bad" ] || { printf 'bad mode or group: %s\n' $bad; rc=1; }
 	bad=$(jq -r '[.files[] | select(.mode != "merge") | .dest] | group_by(.) | map(select(length > 1) | .[0]) | .[]' "$m")
 	[ -z "$bad" ] || { printf 'two kit files write %s\n' $bad; rc=1; }
@@ -358,6 +358,8 @@ check_guard() {
 	git_w() { CLAUDECODE=1 git -C "$d/work" "${g[@]}" "$@"; }
 	git_w commit -q --allow-empty -m one && git_w push -q origin main 2> /dev/null
 	out=$(echo '{}' | CLAUDE_PROJECT_DIR=$d/work "$d/work/.claude/hooks/push-guard.sh")
+	git --git-dir="$d/remote.git" symbolic-ref HEAD refs/heads/main && git -C "$d/work" remote set-head origin -d && echo '{}' | CLAUDE_PROJECT_DIR=$d/work "$h/push-guard.sh" > /dev/null
+	[ "$(git -C "$d/work" symbolic-ref -q --short refs/remotes/origin/HEAD)" = origin/main ] || { echo "push-guard didn't record the remote's default branch, so /security-review can't run in the cloud"; rc=1; }
 	cmp -s "$h/pre-push.sh" "$d/work/.git/hooks/pre-push" || { echo "push-guard didn't install the pre-push hook: $out"; return 1; }
 	# The pre-push hook, with git itself sending the refs.
 	refused() { git_w "$@" > "$tmp/push.log" 2>&1 && { echo "the pre-push hook allowed: git $*"; rc=1; }
@@ -385,15 +387,55 @@ check_guard() {
 	git_w tag v8 && env -u CLAUDECODE git -C "$d/work" "${g[@]}" push -q origin v8 2> "$tmp/push.log" ||
 		{ echo "the pre-push hook refused the owner's own tag push, outside Claude Code: $(cat "$tmp/push.log")"; rc=1; }
 
+	# A push that changes a protected file is refused however it was edited, unless setup wrote it (the stamp has its hash).
+	# The owner's own edit on the PR branch, a merge of main and a new file don't count.
+	owner() { env -u CLAUDECODE git -C "$d/work" "${g[@]}" "$@"; }
+	locked() { git_w push origin HEAD > "$tmp/push.log" 2>&1 && { echo "the pre-push hook allowed $1"; rc=1; }
+		grep -q "changes protected files: $2\$" "$tmp/push.log" || { echo "$1: not refused for $2: $(tail -2 "$tmp/push.log")"; rc=1; }; }
+	passes() { git_w push -q origin HEAD > "$tmp/push.log" 2>&1 || { echo "the pre-push hook refused $1: $(cat "$tmp/push.log")"; rc=1; }; }
+	hash() { { sha256sum "$1" 2> /dev/null || shasum -a 256 "$1"; } | cut -d' ' -f1; }
+	: > "$d/work/.git/info/exclude" && mkdir -p "$d/work/src/auth"
+	jq '(.hooks.PreToolUse[0].hooks[0].command) |= sub("__PROTECTED__"; "'"'"'src/auth*'"'"'")' "$root/$kitdir/settings.json" > "$d/work/.claude/settings.json"
+	echo '{"files": {}}' > "$d/work/.claude/cyberdeck.json"; echo a > "$d/work/src/auth/login.ts"; echo a > "$d/work/src/app.ts"
+	owner switch -q main && owner add -A && owner commit -q -m kit && owner push -q origin main
+	git_w switch -q -c lock-a && echo b > "$d/work/src/auth/login.ts" && git_w commit -q -a -m x
+	locked "an edit to a protected file" src/auth/login.ts
+	git_w switch -q -c lock-b main && git_w rm -q .claude/hooks/pre-push.sh && git_w commit -q -m x
+	locked "a deleted hook" .claude/hooks/pre-push.sh
+	git_w switch -q -c lock-c main && echo b > "$d/work/src/app.ts" && echo n > "$d/work/src/auth/new.ts" && git_w add -A && git_w commit -q -m x
+	passes "an ordinary edit and a new file"
+	owner switch -q -C owner-edit origin/lock-c && echo c > "$d/work/src/auth/login.ts" && owner commit -q -a -m o && owner push -q origin HEAD:lock-c && owner fetch -q
+	git_w switch -q lock-c && git_w merge -q --ff-only origin/lock-c && echo c > "$d/work/src/app.ts" && git_w commit -q -a -m x
+	passes "a push on top of the owner's own edit"
+	owner switch -q main && echo d > "$d/work/src/auth/login.ts" && owner commit -q -a -m m && owner push -q origin main
+	git_w switch -q -c lock-d main~1 && echo e > "$d/work/src/app.ts" && git_w commit -q -a -m x && passes "a first push" && git_w merge -q -m m main
+	passes "a merge of main"
+	git_w switch -q -c lock-e main && jq '.x = 1' "$d/work/.claude/settings.json" > "$tmp/s.json" && cp "$tmp/s.json" "$d/work/.claude/settings.json"
+	jq -n --arg h "$(hash "$tmp/s.json")" '{files: {}, merged: {".claude/settings.json": $h}}' > "$d/work/.claude/cyberdeck.json" && git_w commit -q -a -m x
+	passes "a settings file setup wrote"
+	refused push origin HEAD:live; git_w switch -q -c live && refused push origin HEAD
+	# A mode change keeps the content, so the stamp alone would let it through.
+	git_w switch -q -c lock-f main && jq -n --arg h "$(hash "$d/work/.claude/hooks/pre-push.sh")" '{files: {".claude/hooks/pre-push.sh": $h}}' > "$d/work/.claude/cyberdeck.json"
+	git_w update-index --chmod=-x .claude/hooks/pre-push.sh && git_w commit -q -m x .claude/cyberdeck.json --include > /dev/null; git_w ls-tree HEAD .claude/hooks/pre-push.sh | grep -q ^100644 || { echo "the mode test didn't change the mode"; rc=1; }
+	git_w checkout -q -f; locked "a hook made non-executable" .claude/hooks/pre-push.sh
+	# It must refuse, not pass, when it can't compare: a push by URL, and no copy of the default branch.
+	git_w switch -q -f -c lock-g main && echo b > "$d/work/src/auth/login.ts" && git_w commit -q -a -m x
+	git_w push "$d/remote.git" HEAD > "$tmp/push.log" 2>&1 && { echo "the pre-push hook allowed a protected change pushed by URL"; rc=1; }
+	grep -q 'protected files: src/auth/login.ts' "$tmp/push.log" || { echo "a push by URL wasn't checked: $(tail -2 "$tmp/push.log")"; rc=1; }
+	git clone -q --depth 1 --single-branch --branch lock-c "file://$d/remote.git" "$d/shallow" 2> /dev/null; cp "$h/pre-push.sh" "$d/shallow/.git/hooks/pre-push"
+	(cd "$d/shallow" && git switch -q -c lock-h && echo z > src/auth/login.ts && git "${g[@]}" commit -q -a -m x && CLAUDECODE=1 git push origin HEAD) > "$tmp/push.log" 2>&1 && { echo "the pre-push hook allowed a push it couldn't check"; rc=1; }
+	grep -q "can't check the protected files" "$tmp/push.log" || { echo "a push it couldn't check wasn't refused for that: $(tail -2 "$tmp/push.log")"; rc=1; }
+	owner switch -q task
+
 	# A clone that push-guard.sh guarded can't push its main either, and a repo's own pre-push hook is left alone.
 	git "${g[@]}" clone -q "$d/remote.git" "$d/other" 2> /dev/null
-	"$d/work/.claude/hooks/push-guard.sh" "$d/other" > /dev/null
+	"$h/push-guard.sh" "$d/other" > /dev/null
 	git -C "$d/other" "${g[@]}" commit -q --allow-empty -m mine
 	# The hook guards Claude Code's pushes only (CLAUDECODE set), so set it here: CI runs outside Claude Code.
 	CLAUDECODE=1 git -C "$d/other" push origin main > "$tmp/push.log" 2>&1 && { echo "a clone guarded by push-guard.sh pushed its main"; rc=1; }
 	rm "$d/work/.git/hooks/pre-push"
 	echo '#!/bin/sh' > "$d/work/.git/hooks/pre-push"
-	out=$(echo '{}' | CLAUDE_PROJECT_DIR=$d/work "$d/work/.claude/hooks/push-guard.sh")
+	out=$(echo '{}' | CLAUDE_PROJECT_DIR=$d/work "$h/push-guard.sh")
 	[ "$(cat "$d/work/.git/hooks/pre-push")" = '#!/bin/sh' ] || { echo "push-guard replaced the repo's own pre-push hook"; rc=1; }
 
 	# The kit's deny rules, matched the way Claude Code documents it: the command is split at && || ; | & and newlines,
@@ -602,6 +644,31 @@ check_workflows() {
 	alarm '[]' || { echo "main alarm: red on a merge GitHub listed late: $(cat "$d/out")"; rc=1; }
 	rm "$d/late"
 	alarm '[]' feature || { echo "main alarm: red on a branch it doesn't watch"; rc=1; }
+
+	# Release tag: a new version is released once, an ordinary merge isn't, and a failed lookup never counts as "new".
+	# Runs this repo's own copy, which must be the kit's template filled in.
+	local own=$root/.github/workflows/release-tag.yml
+	diff <(sed -e 's/__DEFAULT_BRANCH__/main/' -e 's/__TAG_PREFIX__/cyberdeck--v/' -e 's|__VERSION_COMMAND__|jq -r .version .claude-plugin/plugin.json|' "$w/release-tag.yml") "$own" > /dev/null || { echo "this repo's release-tag.yml isn't the kit's template, filled in"; rc=1; }
+	cat > "$d/bin/gh" <<-'GH'
+		#!/usr/bin/env bash
+		echo "$*" >> "$FAKE/calls"
+		[ "$1" = api ] || exit 0
+		case $LOOKUP in found) echo '{}' ;; missing) echo 'gh: Not Found (HTTP 404)' >&2; exit 1 ;; *) echo 'gh: Server Error (HTTP 502)' >&2; exit 1 ;; esac
+	GH
+	release() { : > "$d/calls"; step_script "$own" tag "Tag a new version" > "$d/step.sh" && (cd "$root" && env PATH="$d/bin:$PATH" FAKE="$d" REPO=o/r PREFIX=cyberdeck--v GITHUB_SHA="$sha" LOOKUP="$1" bash -eo pipefail "$d/step.sh") > "$d/out" 2>&1; }
+	release missing && grep -q "^release create cyberdeck--v$(jq -r .version .claude-plugin/plugin.json) .*--target $sha" "$d/calls" || { echo "release tag: a new version wasn't released: $(cat "$d/out")"; rc=1; }
+	release found && ! grep -q '^release' "$d/calls" || { echo "release tag: an ordinary merge released again"; rc=1; }
+	release broken; [ $? -ne 0 ] && ! grep -q '^release' "$d/calls" || { echo "release tag: a failed lookup was read as a new version"; rc=1; }
+
+	# App check: the job fails when the project's check does, and its rows reach the summary.
+	mkdir -p "$d/app/.claude/skills/verify"
+	app() { printf '#!/bin/sh\necho "%s"\nexit %s\n' "$1" "$2" > "$d/app/.claude/skills/verify/run.sh"; chmod +x "$d/app/.claude/skills/verify/run.sh"; : > "$d/summary"
+		step_script "$w/app-check.yml" check "Run the project's check" > "$d/step.sh" && (cd "$d/app" && GITHUB_STEP_SUMMARY="$d/summary" bash -eo pipefail "$d/step.sh") > "$d/out" 2>&1; }
+	git -C "$d/app" init -q; echo '.claude' > "$d/app/.git/info/exclude"
+	app "PASS notes" 0 && [ -z "$(git -C "$d/app" status --porcelain)" ] || { echo "app check: it leaves files in the checkout, so the check calls the tree dirty"; rc=1; }
+	app "PASS notes" 0 && grep -q "PASS notes" "$d/summary" || { echo "app check: not green on a passing check: $(cat "$d/out")"; rc=1; }
+	app "FAIL notes" 1 && { echo "app check: green on a failing check"; rc=1; }
+	grep -q "FAIL notes" "$d/summary" || { echo "app check: a failing row isn't in the summary"; rc=1; }
 	return $rc
 }
 
@@ -618,7 +685,7 @@ check_kit_text() {
 	done
 	grep -q -F 'Read REVIEW.md' "$kitdir/workflows/code-review.yml" || { echo "the PR review doesn't read REVIEW.md"; rc=1; }
 	# The CLAUDE.md sections hold only what an agent can't learn from the repo: procedures live in skills, review rules in
-	# REVIEW.md, the PR page in the template (PLAN.md §12).
+	# REVIEW.md, the PR page in the template (docs/history.md §12).
 	[ "$(grep -c . "$s")" -le 60 ] || { echo "the CLAUDE.md sections grew past 60 lines: move procedures to a skill and checks to a hook"; rc=1; }
 	grep -q '"mode": "copy".*\|"dest": ".github/pull_request_template.md"' "$kitdir/manifest.json" &&
 		jq -e '.files[] | select(.dest == ".github/pull_request_template.md" and .mode == "copy")' "$kitdir/manifest.json" > /dev/null ||
@@ -627,19 +694,20 @@ check_kit_text() {
 	for want in 'git commit' 'git push' 'gh pr create' 'gh pr ready' 'Skill(verify)'; do
 		jq -e --arg w "$want" '.permissions.allow | map(select(contains($w))) | length > 0' "$kitdir/settings.json" > /dev/null || { echo "settings.json doesn't allow $want"; rc=1; }
 	done
-	# Layer 2 skips drafts, so a PR opened as a draft is never reviewed: open it ready, and hand back only once
-	# layer 2 has reviewed the head. A stacked PR is closed, not retargeted, when its base branch is deleted on merge.
-	local f
-	for want in 'ready for review' 'gh pr ready' 'Reviewed at `<head sha>`' 'cyberdeck/review' 'cyberdeck/security' 'retarget' 'wait-review.sh'; do
-		grep -q -F "$want" core/skills/brief/SKILL.md || { echo "the brief's hand-back rule doesn't say: $want"; rc=1; }
+	# Every project gets a check that runs with no key and has been seen failing (core/workflow.md).
+	for want in 'verify/run.sh' 'docs/checking.md' 'See every row fail' 'no key' 'docs/keys-and-going-live.md'; do
+		grep -q -F "$want" harness/claude-code/skills/setup/SKILL.md || { echo "setup doesn't say: $want"; rc=1; }
 	done
-	for want in 'ready for review' 'gh pr ready' 'wait-review.sh'; do
+	# Layer 2 skips drafts, so a PR opened as a draft is never reviewed: open it ready, and hand back only once
+	# layer 2 has reviewed the head.
+	local f
+	for want in 'ready for review' 'skips drafts' 'wait-review.sh'; do
 		grep -q -F "$want" "$s" || { echo "CLAUDE.md's hand-back step doesn't say: $want"; rc=1; }
 	done
 	# The ask is said back and agreed before any edit, only the owner's own words are quoted as theirs, and no test is
 	# left for the owner (docs/history.md §11).
 	for f in "$s" core/skills/brief/SKILL.md; do
-		for want in "I'll build" "I won't" 'whose words' "never the owner's job"; do
+		for want in "I'll build" "I won't" "in the owner's name" "never the owner's job"; do
 			grep -q -i -F "$want" "$f" || { echo "$f doesn't say: $want"; rc=1; }
 		done
 	done
@@ -662,7 +730,8 @@ check_kit_text() {
 check_links() {
 	local rc=0 f want
 	want=$(realpath core/workflow.md)
-	for f in $(tr '\0' '\n' < "$tmp/files" | grep -E '^(core|harness)/.*/SKILL\.md$'); do
+	# The brief stands alone: it's loaded on most requests, and a link there makes the agent read the workflow each time.
+	for f in $(tr '\0' '\n' < "$tmp/files" | grep -E '^(core|harness)/.*/SKILL\.md$' | grep -v '/brief/'); do
 		local linked=no l
 		for l in $(perl -ne 'while (/\]\(([^)#\s]+)/g) { print "$1\n" }' "$f"); do
 			[ "$(cd "$(dirname "$f")" && realpath "$l" 2> /dev/null)" = "$want" ] && linked=yes
@@ -807,7 +876,7 @@ EOF
 check_blinding() {
 	local rc=0 c arm ws words='eval|test|judge|grader|benchmark|planted'
 	sed -n "s/^manifest='\(.*\)'$/\1/p" scripts/paired.sh | jq -r .name | grep -i -E "$words" | sed "s|^|paired.sh: plugin name |" && rc=1
-	(cd "$evals/fixtures/sample-app" && find . -path ./node_modules -prune -o -print | sed 's|^\./||') | sort > "$tmp/app-files"
+	for f in "$evals"/fixtures/*-app; do (cd "$f" && find . -path ./node_modules -prune -o -print | sed 's|^\./||'); done | sort -u > "$tmp/app-files"
 	for c in $(eval_cases); do
 		for arm in with without; do
 			ws=$tmp/blind/$c-$arm

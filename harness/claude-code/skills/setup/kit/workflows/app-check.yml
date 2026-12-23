@@ -1,0 +1,32 @@
+# Runs this project's own check again on every PR, so a PR doesn't rest on what the session says it saw.
+# docs/checking.md says what each row means. The check uses made-up data and no key, so this job gets no secret.
+# It runs the PR's own copy of the check, since a new feature adds its own row. The PR review looks for a weakened one.
+name: App check
+
+on:
+  pull_request:
+
+concurrency:
+  group: app-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: __INSTALL__
+      - name: Run the project's check
+        run: |
+          set -o pipefail
+          # Outside the checkout, or the check would call the tree dirty.
+          log=${RUNNER_TEMP:-/tmp}/check.log
+          .claude/skills/verify/run.sh 2>&1 | tee "$log" || code=$?
+          { echo '```'; tail -n 60 "$log"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "${code:-0}"

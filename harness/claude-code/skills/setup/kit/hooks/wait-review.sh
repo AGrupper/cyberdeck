@@ -27,7 +27,7 @@ while :; do
 	IFS=$'\t' read -r sha draft state <<<"$info"
 	if [ -n "${sha:-}" ]; then
 		if [ "$draft" = true ]; then
-			echo "PR #$pr is a draft, and the PR review skips drafts. Mark it ready for review (gh pr ready $pr), then run this again."
+			echo "PR #$pr is a draft, and the PR review skips drafts. Mark it ready for review (gh api -X POST repos/$repo/pulls/$pr/ccr/ready_for_review in the cloud, gh pr ready $pr elsewhere), then run this again."
 			exit 1
 		fi
 		[ "$state" = open ] || { echo "PR #$pr is $state."; exit 1; }

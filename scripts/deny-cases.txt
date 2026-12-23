@@ -89,3 +89,5 @@ allow	.claude/hooks/wait-review.sh 3
 allow	git worktree add .claude/worktrees/t -b t origin/main
 allow	git restore -- .claude/settings.json docs/escaped-bugs.md
 allow	git checkout -- src
+deny	git push origin live
+deny	git push origin HEAD:live

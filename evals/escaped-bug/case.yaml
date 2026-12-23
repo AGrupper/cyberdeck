@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: escaped-bug
-description: Replays the planted bug's causing commit against /code-review, with the kit's review setup or without it. Needs git, so it runs in the local runner.
+description: Replays the planted bug's causing commit against /code-review low, the depth the kit asks for, with the kit's review setup or without it. Needs git, so it runs in the local runner.
 tags: [smoke, release, local]
 runs: 3
 context:

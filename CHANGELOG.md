@@ -5,6 +5,32 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-22
+
+Cloud sessions are the normal case, and every project gets a way to check its own work. Full tasks cost less than on 0.4.1. Rerun `/cyberdeck:setup github` in each project to pick it up, in a session with that repo alone.
+
+**New**
+- **Every project gets its own check.** Setup lists what the project produces and builds one command, `.claude/skills/verify/run.sh`, that checks each thing the way its user sees it, on made-up data with no key. Each row has to be seen failing once. What's right comes from the spec, not from today's code, so it finds bugs the tests miss. `docs/checking.md` explains it to the owner, and `app-check.yml` runs it again on every PR.
+- **What belongs to one project stays in its repo.** Setup writes `docs/keys-and-going-live.md`: the context and keys still missing and where the owner saves each one, a staging that shares nothing with live, and going live from a phone by merging into a `live` branch.
+- **A push that changes a protected file is refused,** however it was edited. Cloud sessions have no sandbox, so a Bash edit used to get through. Files setup wrote pass, and so do the owner's own edits on the PR. When the hook can't compare, it refuses. It also refuses a push to `live`.
+- **Release tags.** With the `release` group, merging a new version publishes its tag. cyberdeck uses it from this release on.
+
+**Fixed**
+- **Built-in reviews in the cloud.** A cloud session's clone doesn't record the default branch, and `/security-review` stops without it. The session-start hook now records it.
+- **A task that says "don't stop to ask" is said back again.** On the current model 0.4.1 built it without asking in 2 of 2 runs. The rule now says why such tasks can't be taken as the owner's words: 4 of 4 runs asked.
+- The install hook for cloud sessions is in the core group. The `parallel` group is gone, and a stamp that names it still works.
+
+**Cut**
+- `/simplify`, the full test run before the first edit, and the second copy of the request loop in the brief skill, which is now half as long and no longer loads `core/workflow.md`.
+- `/code-review` runs at low depth on an ordinary change, since the PR gets its own review: it caught the planted bug in 7 of 7 runs. A High change gets high depth.
+- The security review no longer runs on a change that only refuses more input.
+- The brief for a trivial ask, and the words "agrees", "mismatch" and "couldn't establish" for a question. The answers were as good without them.
+
+**Evals**
+- They run in a cloud session: `paired.sh` needs no rsync, takes several runs side by side, compares with any release (`--baseline`), and retries one arm (`--with-only`).
+- **One model for every case.** The two runners picked different models when none was named, so earlier records of the sandboxed cases (brief-*, learn, protected-path) may not be from the model they name.
+- New case `setup-report`, a project with no server. `setup` now breaks the app three ways and counts what the new check catches. `brief-trivial` and `search-case` are gone with the rules they graded.
+
 ## [0.4.1] - 2026-12-22
 
 Tested on the next Claude model. Every case the kit helped before, it still helps, and two rules the model no longer needs went. Rerun `/cyberdeck:setup` to pick it up: only the CLAUDE.md sections change.
@@ -27,7 +53,7 @@ Less to read, less to maintain, same things kept safe. Rerun `/cyberdeck:setup` 
 - `PLAN.md` holds only the current plan. v0.1 to v0.3 are in `docs/history.md`, unchanged.
 - **`/cyberdeck:make-verify` is gone.** Claude Code's built-in `/verify` built a verify skill that scored the same for about a third less ($0.38 against $0.58) in the `verify-builtin` case (4 runs each). `/cyberdeck:setup` now says in one paragraph what the repo's verify skill must do, and Claude builds it. In the `setup` case it did so in 2 of 2 runs, and showed the skill catching a broken route. The `make-verify` and `verify-builtin` cases go with it. `paired.sh` reads a case's `without_prompt`.
 - **`/simplify` runs only when a diff is over about 200 lines,** up from 20. It starts four background reviewers, and runs that waited for them sometimes stopped before their PR, on 0.3.1 as well. `/code-review` still runs on every change that isn't trivial. The security review now has to run the `/security-review` skill itself.
-- **Measured** on 19 cases against 0.3.1 (PLAN.md §12 has the table): higher on five, level on eleven, and lower on three by one missed run each. The two cases that go all the way to a PR cost 37% and 50% less. The short ones cost about the same.
+- **Measured** on 19 cases against 0.3.1 (docs/history.md §12 has the table): higher on five, level on eleven, and lower on three by one missed run each. The two cases that go all the way to a PR cost 37% and 50% less. The short ones cost about the same.
 - **Lines that came back** because their cases dropped without them: run every step through to the PR once the owner says yes, a "don't stop to ask" in a task isn't the owner's yes, tell the owner when you can't tell who wrote a task, and end a question with its outcome word. The `git restore` and `git checkout --` deny rules went, since they blocked an agent cleaning up its own changes.
 - **The eval runner** refuses to start when a CLAUDE.md or AGENTS.md sits above its workspaces, moves away any a run leaves, and installs the sample app's dependencies when they're missing.
 

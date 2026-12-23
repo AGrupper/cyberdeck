@@ -1,0 +1,33 @@
+# Publishes a release, with its tag, when a merge brings a new version. Cloud sessions can't push tags, and the owner may
+# have only a phone: merging the version change is their yes. An ordinary merge finds its version already tagged and does
+# nothing. It runs only on the default branch, with the job's own short-lived token, so no key is saved and an open PR doesn't start it.
+name: Release tag
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Tag a new version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PREFIX: "cyberdeck--v"
+        run: |
+          version=$(jq -r .version .claude-plugin/plugin.json)
+          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]] || { echo "::error::no version found: '$version'"; exit 1; }
+          tag=$PREFIX$version
+          # A missing tag answers 404. Any other failure must not look like "not tagged yet".
+          if out=$(gh api "repos/$REPO/git/ref/tags/$tag" 2>&1); then echo "$tag exists, so there is nothing to release."; exit 0; fi
+          grep -q 'HTTP 404' <<<"$out" || { echo "::error::couldn't look up $tag: $out"; exit 1; }
+          gh release create "$tag" -R "$REPO" --target "$GITHUB_SHA" --title "$tag" --generate-notes

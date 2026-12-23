@@ -12,6 +12,8 @@
       "Bash(.claude/hooks/push-guard.sh *)",
       "Bash(.claude/hooks/wait-review.sh)",
       "Bash(.claude/hooks/wait-review.sh *)",
+      "Bash(.claude/skills/verify/run.sh)",
+      "Bash(.claude/skills/verify/run.sh *)",
       "Bash(.claude/skills/verify/scripts/*)",
       "Skill(verify)",
       "Bash(git status *)",
@@ -79,8 +81,10 @@
       "Bash(git *push * --delete*)",
       "Bash(git *push * main)",
       "Bash(git *push * master)",
+      "Bash(git *push * live)",
       "Bash(git *push *:main)",
       "Bash(git *push *:master)",
+      "Bash(git *push *:live)",
       "Bash(git *push *:refs/*)",
       "Bash(git *push --tags*)",
       "Bash(git *push * --tags*)",
@@ -105,10 +109,16 @@
     "enabled": true,
     "network": {
       "allowLocalBinding": true,
-      "allowedDomains": ["github.com", "api.github.com"]
+      "allowedDomains": [
+        "github.com",
+        "api.github.com"
+      ]
     },
     "filesystem": {
-      "denyRead": ["./.env", "./.env.local"],
+      "denyRead": [
+        "./.env",
+        "./.env.local"
+      ],
       "denyWrite": [
         "./.claude/settings.json",
         "./.claude/settings.local.json",
@@ -133,6 +143,16 @@
           {
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/push-guard.sh"
+          }
+        ]
+      },
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/session-start-cloud.sh __INSTALL__",
+            "timeout": 600
           }
         ]
       }
@@ -177,7 +197,11 @@
   },
   "extraKnownMarketplaces": {
     "cyberdeck": {
-      "source": { "source": "github", "repo": "AGrupper/cyberdeck", "ref": "__KIT_TAG__" }
+      "source": {
+        "source": "github",
+        "repo": "AGrupper/cyberdeck",
+        "ref": "__KIT_TAG__"
+      }
     }
   }
 }
