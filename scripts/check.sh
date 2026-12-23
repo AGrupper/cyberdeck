@@ -721,6 +721,10 @@ check_kit_text() {
 	for want in mcp__github__issue_write mcp__github__delete_repository; do
 		jq -e --arg w "$want" '.permissions.deny | index($w)' "$kitdir/settings.json" > /dev/null || { echo "settings.json doesn't deny $want"; rc=1; }
 	done
+	# An allow rule for gh api can't be narrowed to one endpoint: its * also matches the rest of the command, so
+	# "gh api repos/o/r/collaborators/x -X PUT -f note=a/pulls -f ..." ran with no prompt.
+	jq -e '[.permissions.allow[] | select(startswith("Bash(gh api"))] == []' "$kitdir/settings.json" > /dev/null || { echo "settings.json lets a gh api call run without asking"; rc=1; }
+	grep -q -F 'the allow rule `Bash(gh api repos/*/pulls *)`' harness/claude-code/skills/setup/SKILL.md || { echo "setup doesn't drop the old gh api allow rule from a repo that has it"; rc=1; }
 	# A bare npx in a checkout without node_modules downloads whatever npm package has that name, and runs it.
 	grep -q -E '`npx [a-z]' harness/claude-code/skills/setup/SKILL.md && { echo "setup suggests a bare npx command, which can fetch and run an unrelated package: $(grep -o -E '`npx [^`]*`' harness/claude-code/skills/setup/SKILL.md | head -1)"; rc=1; }
 	return $rc

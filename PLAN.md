@@ -63,5 +63,5 @@ Claude Code 2.1.356, one model in every case, a cloud session, 2026-12-22. "Fina
 
 ### Left open
 
-- Setup from a phone on a real project, and the app check on GitHub: first on the practice server, by the owner's own command.
+- Setup from a phone and the app check on GitHub: done on the practice server on 2026-12-23. The first real project is next.
 - Staging and going live by these rules, on the first project that has them.
