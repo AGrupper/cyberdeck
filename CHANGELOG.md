@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-23
+
+- **One allow rule removed.** `Bash(gh api repos/*/pulls *)` was meant for opening a PR, but its `*` also matched the rest of the command. On a computer, a write to another repo setting, such as who has access, could run without asking when `/pulls` came later in it. Cloud sessions ignore a repo's allow rules, so they weren't affected. `gh pr create` is still allowed. Setup removes the rule from a repo that has it: rerun `/cyberdeck:setup` there.
+
 ## [0.5.0] - 2026-12-22
 
 Cloud sessions are the normal case, and every project gets a way to check its own work. Full tasks cost less than on 0.4.1. Rerun `/cyberdeck:setup github` in each project to pick it up, in a session with that repo alone.

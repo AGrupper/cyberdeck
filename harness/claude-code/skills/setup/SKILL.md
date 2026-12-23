@@ -57,7 +57,7 @@ Start from `kit/settings.json`. Fill in the placeholders:
 - Remove any line whose command the repo doesn't have. With no formatter, remove the whole `PostToolUse` entry. With no deploy command, remove its `ask` rule. With no safe staging, remove the `__STAGING__` allow rule here and the Staging line in `CLAUDE.md`.
 - The `deny` list names the GitHub MCP server's merge, push and file-write tools as `mcp__github__…`. If the repo's sessions reach GitHub through a server with another name, add the same tools under that name.
 
-Merge the result into the repo's `.claude/settings.json` if it has one. Keep every key and rule the repo already has, and add the kit's. The exception is hooks an earlier kit wrote that this kit no longer has: drop any hook entry whose command runs `.claude/hooks/bash-guard.sh`, because the deny rules replace it. Write the merged file to a temporary path, then install it:
+Merge the result into the repo's `.claude/settings.json` if it has one. Keep every key and rule the repo already has, and add the kit's. The exception is what an earlier kit wrote and this one dropped. Drop any hook entry whose command runs `.claude/hooks/bash-guard.sh`, because the deny rules replace it, and the allow rule `Bash(gh api repos/*/pulls *)`, because it also let through writes to other repo settings when `/pulls` came later in the command. Write the merged file to a temporary path, then install it:
 
 ```bash
 bash "${CLAUDE_SKILL_DIR}/scripts/kit.sh" put "$PWD" .claude/settings.json <temp-file>
